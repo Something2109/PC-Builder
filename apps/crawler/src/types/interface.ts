@@ -108,6 +108,19 @@ interface APIWebsiteInfo<Raw, Final = Raw, Fetched = Response> {
   delayMs?: number;
 
   /**
+   * Extra attempts for a fetch that fails with a retryable error (network failure,
+   * timeout, 408/425/429/5xx, or any thrown error with such a numeric `status`).
+   * Defaults to 3; set 0 to disable retries.
+   */
+  retries?: number;
+
+  /**
+   * Timeout in milliseconds for one attempt of the default fetch, body included.
+   * Defaults to 30 000. Not applied to a custom {@link fetch}.
+   */
+  timeoutMs?: number;
+
+  /**
    * The list of products supported by this crawler config.
    */
   supportedProducts?: Products[];

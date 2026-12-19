@@ -20,10 +20,14 @@ import {
   RequestOptions,
   isCrawlInfoObject,
 } from "../types/interface";
-import { defaultStealthFetch } from "./fetcher";
+import { DEFAULT_TIMEOUT_MS, defaultStealthFetch } from "./fetcher";
 import { PipelineTransform } from "./pipeline-transform";
 import { HostRateLimiter } from "./rate-limiter";
 import { ScraperRegistry } from "./registry";
+import { withRetry } from "./retry";
+
+/** Extra fetch attempts after the first, unless the scraper sets `retries`. */
+const DEFAULT_RETRIES = 3;
 
 /**
  * The crawl stream extending the Node's {@link Duplex} class.
@@ -47,6 +51,8 @@ class CrawlStream<Raw, Final = Raw, Fetched = Response> extends Duplex {
    * because until then extract may still feed new links back into the input stage.
    */
   private pending = 0;
+  /** Keys (see {@link requestKey}) of every request accepted so far in this crawl. */
+  private readonly seenRequests = new Set<string>();
   private inputEnded = false;
   private pipelineEnding = false;
   private finalCallback?: (error?: Error | null) => void;
@@ -224,6 +230,15 @@ class CrawlStream<Raw, Final = Raw, Fetched = Response> extends Duplex {
             requestObject = request;
           }
 
+          // Drop requests already seen in this crawl, e.g. pagination looping back
+          const key = requestKey(requestObject);
+          if (self.seenRequests.has(key)) {
+            self.track(-1);
+            callback();
+            return;
+          }
+          self.seenRequests.add(key);
+
           const info: CrawlInfo<InternalStage.Init> = {
             request,
             product,
@@ -262,27 +277,33 @@ class CrawlStream<Raw, Final = Raw, Fetched = Response> extends Duplex {
         const url = info.data[InternalStage.Init].url;
         const api = this.info || (await ScraperRegistry.getScraper(url.hostname));
 
-        // Respect scraper rate limit and delay per domain name
         const delayMs = api.delayMs !== undefined ? api.delayMs : 1000;
-        if (delayMs > 0) {
-          await this.rateLimiter.wait(url, delayMs);
-        }
-
+        const timeoutMs = api.timeoutMs ?? DEFAULT_TIMEOUT_MS;
         const fetcher: FetchFunction<Fetched> =
           (api.fetch as FetchFunction<Fetched> | undefined) ||
-          (defaultStealthFetch as unknown as FetchFunction<Fetched>);
+          ((request: RequestObject) =>
+            defaultStealthFetch(request, timeoutMs) as unknown as Promise<Fetched>);
 
-        const response = await fetcher(info.data[InternalStage.Init]);
+        // Fetching and reading the body are retried together: either can fail transiently
+        const payload = await withRetry(
+          async () => {
+            // Respect scraper rate limit and delay per domain name, retries included
+            if (delayMs > 0) {
+              await this.rateLimiter.wait(url, delayMs);
+            }
 
-        // Cache heavy response body on disk
-        let payload = "";
-        if (response && typeof (response as any).text === "function") {
-          payload = await (response as any).text();
-        } else if (response && typeof (response as any).json === "function") {
-          payload = JSON.stringify(await (response as any).json());
-        } else if (response) {
-          payload = String(response);
-        }
+            const response = await fetcher(info.data[InternalStage.Init]);
+
+            // Cache heavy response body on disk
+            if (response && typeof (response as any).text === "function") {
+              return (await (response as any).text()) as string;
+            } else if (response && typeof (response as any).json === "function") {
+              return JSON.stringify(await (response as any).json());
+            }
+            return response ? String(response) : "";
+          },
+          { retries: api.retries ?? DEFAULT_RETRIES, baseDelayMs: Math.max(delayMs, 1000) }
+        );
 
         const cacheKey = `response:${info.product}:${info.index}:${Date.now()}:${Math.random()}`;
         await this.cache.set(cacheKey, payload);
@@ -484,6 +505,19 @@ class CrawlStream<Raw, Final = Raw, Fetched = Response> extends Duplex {
 
     return { ...prev, stage, data: newData };
   }
+}
+
+/**
+ * Identity of a request for de-duplication: method, URL without fragment and with sorted
+ * query parameters, and the body when it is a string.
+ */
+function requestKey(request: RequestObject): string {
+  const url = new URL(request.url.toString());
+  url.hash = "";
+  url.searchParams.sort();
+  const method = (request.method ?? "GET").toUpperCase();
+  const body = typeof request.body === "string" ? request.body : "";
+  return `${method} ${url.href} ${body}`;
 }
 
 export { CrawlStream };
