@@ -100,9 +100,10 @@ export interface PartServiceInterface {
    *
    * @param part - The product type for which the part is being created.
    * @param data - Partial details of the part to create.
-   * @returns A promise resolving to the created part detail, or null if creation failed.
+   * @returns A promise resolving to the created part detail.
+   * @throws ConflictException if the code name is already used.
    */
-  create(part: Products, data: Partial<Part.DTO>): Promise<Part.Model | null>;
+  create(part: Products, data: Partial<Part.DTO>): Promise<Part.Model>;
 
   /**
    * Retrieves the details of a specific part by its ID and product type.

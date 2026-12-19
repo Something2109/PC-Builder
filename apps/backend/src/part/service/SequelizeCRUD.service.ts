@@ -1,4 +1,4 @@
-import { Injectable } from "@nestjs/common";
+import { ConflictException, Injectable } from "@nestjs/common";
 import Part, { Infos, Products } from "@pc-builder/shared/part";
 import { Includeable, Model, ModelStatic, Transaction } from "sequelize";
 import { Sequelize } from "sequelize-typescript";
@@ -104,11 +104,9 @@ class SequelizeCRUDService implements DatabaseCRUDInterface {
 
   async create(data: Part.DTO, infos?: Infos[]): Promise<Part.Model> {
     return (await this.sequelize.transaction(async (transaction) => {
-      let instance =
-        (await this.validateCodename(data.code_name, undefined, transaction)) ||
-        PartInformation.build(data);
+      await this.validateCodename(data.code_name, undefined, transaction);
 
-      instance.set(data);
+      let instance = PartInformation.build(data);
 
       await this.processImage(instance, data);
 
@@ -178,20 +176,18 @@ class SequelizeCRUDService implements DatabaseCRUDInterface {
   /**
    * Validate if the code name of the model has existed or not
    * @param code_name
-   * @param id The optional id for validating if the model
-   * @returns The part instance if the code name and id mapped to one object else null.
+   * @param id The optional id of the part being updated (excluded from the check).
+   * @throws ConflictException if another part already uses the code name.
    */
   protected async validateCodename(code_name: string, id?: string, transaction?: Transaction) {
-    if (!code_name) return undefined;
+    if (!code_name) return;
 
     const instance = await this.PartModel.findOne({
       where: { code_name },
       transaction,
     });
     if (instance && instance.id !== id)
-      throw new Error(`Part already exists with the code name: ${code_name}`);
-
-    return instance;
+      throw new ConflictException(`Part already exists with the code name: ${code_name}`);
   }
 
   /**
@@ -222,7 +218,7 @@ class SequelizeCRUDService implements DatabaseCRUDInterface {
 
     // If data is null (delete the info)
     if (data === null) {
-      instances.forEach((value) => value.destroy({ transaction }));
+      await Promise.all(instances.map((value) => value.destroy({ transaction })));
       return;
     }
 
@@ -234,7 +230,6 @@ class SequelizeCRUDService implements DatabaseCRUDInterface {
       [key in string]: Model<any, any>;
     }>((acc, value) => {
       const key = this.hashByAttributes(value, primaryKeys);
-      console.log(info, key);
       acc[key] = value;
       return acc;
     }, {});

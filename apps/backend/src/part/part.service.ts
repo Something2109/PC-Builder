@@ -1,4 +1,4 @@
-import { BadRequestException, Inject, Injectable, Logger } from "@nestjs/common";
+import { Inject, Injectable, Logger } from "@nestjs/common";
 import Part, { Products, Mapping } from "@pc-builder/shared/part";
 
 import {
@@ -55,18 +55,7 @@ class PartService implements PartServiceInterface {
   }
 
   async create(product: Products, data: Part.DTO) {
-    try {
-      const instance = await this.CRUDService.create(
-        { ...data, part: product },
-        product ? Mapping.Info[product] : undefined
-      );
-
-      if (!instance) return null;
-
-      return instance;
-    } catch (err) {
-      throw new BadRequestException((err as Error).message);
-    }
+    return await this.CRUDService.create({ ...data, part: product }, Mapping.Info[product]);
   }
 
   async get(id: string, product?: Products) {
@@ -80,23 +69,11 @@ class PartService implements PartServiceInterface {
   }
 
   async set(id: string, product: Products, data: Part.DTO) {
-    try {
-      const instance = await this.CRUDService.get(id);
+    const instance = await this.CRUDService.get(id);
 
-      if (instance && instance.part !== product) return null;
+    if (instance && instance.part !== product) return null;
 
-      const newData = await this.CRUDService.set(
-        id,
-        data,
-        product ? Mapping.Info[product] : undefined
-      );
-
-      if (!newData) return null;
-
-      return newData;
-    } catch (err) {
-      throw new BadRequestException((err as Error).message);
-    }
+    return await this.CRUDService.set(id, data, Mapping.Info[product]);
   }
 
   async delete(id: string, product: Products) {

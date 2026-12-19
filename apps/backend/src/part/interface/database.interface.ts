@@ -72,9 +72,10 @@ export interface DatabaseCRUDInterface {
    * Creates a new part in the database.
    * @param data - The details of the part to create.
    * @param infos - Optional array of `Infos` specifying which details to return.
-   * @returns A promise resolving to the created part details or null if creation failed.
+   * @returns A promise resolving to the created part details.
+   * @throws ConflictException if the code name is already used.
    */
-  create(data: Part.DTO, infos?: readonly Infos[]): Promise<Part.Model | null>;
+  create(data: Part.DTO, infos?: readonly Infos[]): Promise<Part.Model>;
 
   /**
    * Deletes a part from the database by its ID.
