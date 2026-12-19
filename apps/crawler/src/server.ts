@@ -17,8 +17,10 @@ import fs from "node:fs";
 import path from "node:path";
 import { ZodError } from "zod";
 
-import { defaultStealthFetch } from "./core/fetcher";
-import { APIWebsiteInfo, InternalStage } from "./types/interface";
+import { ScraperRegistry } from "./core/registry";
+import { CrawlStream } from "./core/stream";
+import { HybridCrawlCache } from "./storage/cache";
+import { APIWebsiteInfo, RequestOptions } from "./types/interface";
 
 const app = express();
 const PORT = process.env.PORT || 5001;
@@ -59,52 +61,10 @@ async function fetchWithRetry(
   }
 }
 
-// Helper to resolve scraper configurations
-const crawlersDir = path.join(__dirname, "crawlers");
-
-function getScrapersList() {
-  const scrapers: Array<{
-    name: string;
-    domain: string;
-    type: ScraperType;
-    path: string;
-    supportedProducts?: Products[];
-  }> = [];
-  const subdirs = ["sellers", "parts"] as const;
-
-  for (const dir of subdirs) {
-    const dirPath = path.join(crawlersDir, dir);
-    if (!fs.existsSync(dirPath)) continue;
-
-    const files = fs.readdirSync(dirPath);
-    for (const file of files) {
-      if ((file.endsWith(".ts") || file.endsWith(".js")) && !file.endsWith(".d.ts")) {
-        const name = path.basename(file, path.extname(file));
-        const filePath = path.join(dirPath, file);
-        try {
-          const config = require(filePath).default;
-          if (config && config.domain) {
-            scrapers.push({
-              name,
-              domain: config.domain,
-              type: dir === "sellers" ? ScraperType.SELLERS : ScraperType.PARTS,
-              path: filePath,
-              supportedProducts: config.supportedProducts || [],
-            });
-          }
-        } catch (err) {
-          console.error(`Failed to load scraper config ${file}:`, err);
-        }
-      }
-    }
-  }
-  return scrapers;
-}
-
 // 1. GET /scrapers - List available scrapers
 app.get("/scrapers", (req: Request, res: Response) => {
   try {
-    const list = getScrapersList().map(({ name, domain, type, supportedProducts }) => ({
+    const list = ScraperRegistry.list().map(({ name, domain, type, supportedProducts }) => ({
       name,
       domain,
       type,
@@ -121,8 +81,7 @@ app.post("/start", (req: Request, res: Response) => {
   try {
     const { name, products } = CrawlStartSchema.parse(req.body);
 
-    const scrapers = getScrapersList();
-    const scraper = scrapers.find((s) => s.name === name);
+    const scraper = ScraperRegistry.findByName(name);
 
     if (!scraper) {
       return res.status(404).json({ error: `Scraper '${name}' not found` });
@@ -328,80 +287,62 @@ app.get("/status", (req: Request, res: Response) => {
   res.json(list);
 });
 
-// Inprocess manual extraction helper
+/**
+ * Crawl a single page in-process through the same pipeline as a full crawl (rate limit,
+ * retries, timeout, parse), without following the links `extract` returns.
+ * @returns The parsed items, and the messages of items that failed.
+ * @throws The first error when nothing could be extracted at all.
+ */
 async function runManualExtraction(
   scraper: APIWebsiteInfo<unknown, unknown>,
-  urlStr: string,
+  request: RequestOptions["request"],
   product: Products
-) {
-  const url = new URL(urlStr);
-  const fetcher = scraper.fetch || defaultStealthFetch;
-
-  const requestObject = { url };
-  const response = await fetcher(requestObject as any);
-
-  let payload = "";
-  if (response && typeof (response as any).text === "function") {
-    payload = await (response as any).text();
-  } else if (response && typeof (response as any).json === "function") {
-    payload = JSON.stringify(await (response as any).json());
-  } else if (response) {
-    payload = String(response);
-  }
-
-  const mockResponse = {
-    text: async () => payload,
-    json: async () => JSON.parse(payload),
-    ok: true,
-    status: 200,
-  } as any;
-
-  const info: any = {
-    request: url,
-    product,
-    stage: InternalStage.Fetch,
-    data: {
-      [InternalStage.Init]: requestObject,
-      [InternalStage.Fetch]: payload,
+): Promise<{ items: unknown[]; errors: string[] }> {
+  const singlePage: APIWebsiteInfo<unknown, unknown> = {
+    ...scraper,
+    async extract(response, info) {
+      const result = await scraper.extract.call(scraper, response, info);
+      return Array.isArray(result) ? result : result.raw;
     },
-    index: 0,
   };
 
-  const extractResult = await scraper.extract(mockResponse, info);
+  const cache = new HybridCrawlCache();
+  const stream = new CrawlStream(singlePage, { cache, sessionId: "manual-run" });
+  const items: unknown[] = [];
+  const errors: Error[] = [];
 
-  const raw = Array.isArray(extractResult) ? extractResult : extractResult.raw;
+  stream.on("data", (item) => items.push(item));
+  stream.monitorStream.on("data", (chunk) => {
+    if (chunk?.error) errors.push(chunk.error);
+  });
 
-  const parsedItems: any[] = [];
+  const finished = new Promise<void>((resolve, reject) => {
+    stream.once("end", resolve);
+    stream.once("error", reject);
+  });
+  stream.end({ request, product });
 
-  for (let i = 0; i < raw.length; i++) {
-    const rawItem = raw[i];
-    let parsed = rawItem;
-    if (scraper.parse) {
-      const extractInfo = {
-        ...info,
-        stage: InternalStage.Extract,
-        data: { ...info.data, [InternalStage.Extract]: rawItem },
-      };
-      parsed = await scraper.parse(rawItem, extractInfo);
-    }
-    parsedItems.push(parsed);
+  try {
+    await finished;
+  } finally {
+    cache.dispose?.();
   }
 
-  return parsedItems;
+  if (items.length === 0 && errors.length > 0) throw errors[0];
+  return { items, errors: errors.map((error) => error.message) };
 }
 
 // 5. POST /test - Test a crawl on the first page in-process (does not save to DB)
 app.post("/test", async (req: Request, res: Response) => {
   try {
     const { name, product } = CrawlTestSchema.parse(req.body);
-    const scrapers = getScrapersList();
-    const scraperConfig = scrapers.find((s) => s.name === name);
+    const scraperConfig = ScraperRegistry.findByName(name);
 
     if (!scraperConfig) {
       return res.status(404).json({ error: `Scraper '${name}' not found` });
     }
 
-    const scraper: APIWebsiteInfo<any, any> = require(scraperConfig.path).default;
+    const scraper = scraperConfig.config;
     if (!scraper.path) {
       return res.status(400).json({ error: `Scraper '${name}' does not support path generation` });
     }
@@ -413,17 +354,9 @@ app.post("/test", async (req: Request, res: Response) => {
       });
     }
 
-    const url =
-      typeof requestOptions.request === "string" || requestOptions.request instanceof URL
-        ? requestOptions.request.toString()
-        : (requestOptions.request as any).url?.toString();
-
-    if (!url) {
-      return res.status(400).json({ error: "Could not resolve URL from scraper config" });
-    }
-
-    const results = await runManualExtraction(scraper, url, product);
-    res.json({ success: true, count: results.length, items: results });
+    // The request is passed as the scraper built it, headers and method included
+    const { items, errors } = await runManualExtraction(scraper, requestOptions.request, product);
+    res.json({ success: true, count: items.length, items, errors });
   } catch (err: any) {
     if (err instanceof ZodError) {
       return res.status(400).json({ error: "Validation failed", details: err.issues });
@@ -437,14 +370,13 @@ app.post("/test", async (req: Request, res: Response) => {
 app.post("/extract", async (req: Request, res: Response) => {
   try {
     const { url, product, name } = CrawlExtractSchema.parse(req.body);
-    const scrapers = getScrapersList();
-    const scraperConfig = scrapers.find((s) => s.name === name);
+    const scraperConfig = ScraperRegistry.findByName(name);
 
     if (!scraperConfig) {
       return res.status(404).json({ error: `Scraper '${name}' not found` });
     }
 
-    const scraper: APIWebsiteInfo<any, any> = require(scraperConfig.path).default;
+    const scraper = scraperConfig.config;
 
     // Check if the domain matches the URL domain
     const urlHostname = new URL(url).hostname.replace("www.", "");
@@ -456,11 +388,11 @@ app.post("/extract", async (req: Request, res: Response) => {
       });
     }
 
-    const results = await runManualExtraction(scraper, url, product);
+    const { items, errors } = await runManualExtraction(scraper, url, product);
 
     // Save results to DB via ingestion endpoint if we found items and it's a seller scraper
-    if (results.length > 0 && scraperConfig.type === ScraperType.SELLERS) {
-      const itemsToIngest = results.map((item) => ({
+    if (items.length > 0 && scraperConfig.type === ScraperType.SELLERS) {
+      const itemsToIngest = items.map((item) => ({
         result: item,
         info: { product, url },
       }));
@@ -476,7 +408,7 @@ app.post("/extract", async (req: Request, res: Response) => {
       }
     }
 
-    res.json({ success: true, count: results.length, items: results });
+    res.json({ success: true, count: items.length, items, errors });
   } catch (err: any) {
     if (err instanceof ZodError) {
       return res.status(400).json({ error: "Validation failed", details: err.issues });

@@ -57,7 +57,21 @@ interface CrawlInfo<S extends InternalStage = InternalStage> {
   request: BaseRequestOptions;
   index: number;
   product: Products;
+  /** Measurements collected along the pipeline, for telemetry. */
+  meta?: CrawlMeta;
 }
+
+/** Telemetry collected while a unit moves through the pipeline. */
+type CrawlMeta = {
+  /** HTTP status of the successful fetch, when the fetched object exposes one. */
+  statusCode?: number;
+  /** Duration of the successful fetch attempt, body included. */
+  responseTimeMs?: number;
+  /** Number of fetch attempts made, retries included. */
+  attempts?: number;
+  /** Number of raw items extracted from the page this unit came from. */
+  itemsCount?: number;
+};
 
 /** Describe the type for the output object. */
 
@@ -99,11 +113,6 @@ interface APIWebsiteInfo<Raw, Final = Raw, Fetched = Response> {
    * The website domain.
    */
   domain: string;
-
-  /**
-   * The save path of the crawled data.
-   */
-  save: string;
 
   /**
    * The minimum sequential delay in milliseconds between requests.
@@ -210,8 +219,23 @@ export interface CrawlCache {
   set<T = any>(key: string, value: T): Promise<void> | void;
   get<T = any>(key: string): Promise<T> | T;
   delete(key: string): Promise<void> | void;
+  /** Release everything the cache holds, e.g. its temp directory. */
+  dispose?(): void;
 }
 
-export type { APIWebsiteInfo, CrawlInfo, RequestObject, RequestOptions, ErrorObject };
+export type { APIWebsiteInfo, CrawlInfo, CrawlMeta, RequestObject, RequestOptions, ErrorObject };
 
 export { InternalStage, isAPIWebsiteInfo, isCrawlInfoObject };
+
+/**
+ * The part of a {@link CrawlInfo} worth sending to the parent process: identifies the
+ * request without the raw item or parsed result it may carry.
+ */
+export function summarizeCrawlInfo(info: CrawlInfo) {
+  return {
+    product: info.product,
+    stage: info.stage,
+    request: info.request,
+    data: { [InternalStage.Init]: info.data?.[InternalStage.Init] },
+  };
+}

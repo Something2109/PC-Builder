@@ -100,12 +100,10 @@ export class HybridCrawlCache implements CrawlCache {
   private sizeThreshold = 50 * 1024; // 50 KB
 
   async set<T = any>(key: string, value: T): Promise<void> {
-    const payload = JSON.stringify({
-      type: typeof value,
-      data: value,
-    });
+    // Response bodies are strings: measure them without serializing a copy
+    const size = typeof value === "string" ? value.length : (JSON.stringify(value)?.length ?? 0);
 
-    if (payload.length > this.sizeThreshold) {
+    if (size > this.sizeThreshold) {
       await this.fileCache.set(key, value);
     } else {
       this.memoryCache.set(key, { type: typeof value, data: value });
@@ -117,6 +115,12 @@ export class HybridCrawlCache implements CrawlCache {
       return this.memoryCache.get(key)!.data as T;
     }
     return await this.fileCache.get<T>(key);
+  }
+
+  /** Drop every entry and delete the backing temp directory now. */
+  dispose(): void {
+    this.memoryCache.clear();
+    this.fileCache.dispose();
   }
 
   async delete(key: string): Promise<void> {

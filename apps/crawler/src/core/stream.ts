@@ -14,11 +14,13 @@ import {
   CrawlCache,
   CrawlData,
   CrawlInfo,
+  CrawlMeta,
   FetchFunction,
   InternalStage,
   RequestObject,
   RequestOptions,
   isCrawlInfoObject,
+  summarizeCrawlInfo,
 } from "../types/interface";
 import { DEFAULT_TIMEOUT_MS, defaultStealthFetch } from "./fetcher";
 import { PipelineTransform } from "./pipeline-transform";
@@ -284,31 +286,54 @@ class CrawlStream<Raw, Final = Raw, Fetched = Response> extends Duplex {
           ((request: RequestObject) =>
             defaultStealthFetch(request, timeoutMs) as unknown as Promise<Fetched>);
 
+        const meta: CrawlMeta = { attempts: 0 };
+        let attemptStartedAt = 0;
+
         // Fetching and reading the body are retried together: either can fail transiently
-        const payload = await withRetry(
-          async () => {
-            // Respect scraper rate limit and delay per domain name, retries included
-            if (delayMs > 0) {
-              await this.rateLimiter.wait(url, delayMs);
-            }
+        let payload: string;
+        try {
+          payload = await withRetry(
+            async () => {
+              // Respect scraper rate limit and delay per domain name, retries included
+              if (delayMs > 0) {
+                await this.rateLimiter.wait(url, delayMs);
+              }
 
-            const response = await fetcher(info.data[InternalStage.Init]);
+              meta.attempts = (meta.attempts ?? 0) + 1;
+              attemptStartedAt = Date.now();
+              const response = await fetcher(info.data[InternalStage.Init]);
+              const status = (response as { status?: unknown } | undefined)?.status;
+              meta.statusCode = typeof status === "number" ? status : undefined;
 
-            // Cache heavy response body on disk
-            if (response && typeof (response as any).text === "function") {
-              return (await (response as any).text()) as string;
-            } else if (response && typeof (response as any).json === "function") {
-              return JSON.stringify(await (response as any).json());
-            }
-            return response ? String(response) : "";
-          },
-          { retries: api.retries ?? DEFAULT_RETRIES, baseDelayMs: Math.max(delayMs, 1000) }
-        );
+              let body: string;
+              if (response && typeof (response as any).text === "function") {
+                body = (await (response as any).text()) as string;
+              } else if (response && typeof (response as any).json === "function") {
+                body = JSON.stringify(await (response as any).json());
+              } else {
+                body = response ? String(response) : "";
+              }
+              meta.responseTimeMs = Date.now() - attemptStartedAt;
+              return body;
+            },
+            { retries: api.retries ?? DEFAULT_RETRIES, baseDelayMs: Math.max(delayMs, 1000) }
+          );
+        } catch (error) {
+          // Keep the measurements of the last attempt for the error trace
+          if (error && typeof error === "object") {
+            Object.assign(error, {
+              attempts: meta.attempts,
+              responseTimeMs: attemptStartedAt ? Date.now() - attemptStartedAt : 0,
+            });
+          }
+          throw error;
+        }
 
+        // Cache heavy response body on disk
         const cacheKey = `response:${info.product}:${info.index}:${Date.now()}:${Math.random()}`;
         await this.cache.set(cacheKey, payload);
 
-        return this.createNextCrawlInfo(info, InternalStage.Fetch, cacheKey);
+        return { ...this.createNextCrawlInfo(info, InternalStage.Fetch, cacheKey), meta };
       },
       {
         concurrency: this.streamOptions?.concurrency ?? 10,
@@ -350,9 +375,11 @@ class CrawlStream<Raw, Final = Raw, Fetched = Response> extends Duplex {
         const nextRequests = (next ?? []).filter((item): item is RequestOptions => Boolean(item));
 
         // Items stay in memory: they are small next to the page they came from
-        const extracted = raw.map((item) =>
-          this.createNextCrawlInfo(info, InternalStage.Extract, item)
-        );
+        const meta: CrawlMeta = { ...info.meta, itemsCount: raw.length };
+        const extracted = raw.map((item) => ({
+          ...this.createNextCrawlInfo(info, InternalStage.Extract, item),
+          meta,
+        }));
         await this.cache.delete(fetchCacheKey);
 
         // This unit becomes one unit per extracted item plus one per next link. Nothing may
@@ -437,12 +464,13 @@ class CrawlStream<Raw, Final = Raw, Fetched = Response> extends Duplex {
                 url: chunk.data.init.url.toString(),
                 status: "SUCCESS",
                 fetchStage: {
-                  statusCode: 200,
-                  responseTimeMs: 0,
+                  // 0 when a custom fetch returns an object without a status
+                  statusCode: chunk.meta?.statusCode ?? 0,
+                  responseTimeMs: chunk.meta?.responseTimeMs ?? 0,
                 },
                 extractStage: {
                   success: true,
-                  itemsCount: 1,
+                  itemsCount: chunk.meta?.itemsCount ?? 1,
                 },
                 parseStage: {
                   success: true,
@@ -516,16 +544,6 @@ function requestKey(request: RequestObject): string {
   const method = (request.method ?? "GET").toUpperCase();
   const body = typeof request.body === "string" ? request.body : "";
   return `${method} ${url.href} ${body}`;
-}
-
-/** The part of a {@link CrawlInfo} worth sending to the parent process. */
-function summarizeCrawlInfo(info: CrawlInfo) {
-  return {
-    product: info.product,
-    stage: info.stage,
-    request: info.request,
-    data: { [InternalStage.Init]: info.data[InternalStage.Init] },
-  };
 }
 
 export { CrawlStream };

@@ -3,6 +3,10 @@ import path from "node:path";
 import { Writable, WritableOptions } from "node:stream";
 
 import { CrawlInfo, ErrorObject, InternalStage } from "../types/interface";
+import { safeStringify } from "./safe-json";
+
+/** Minimum time between two progress messages sent to the parent process. */
+const PROGRESS_INTERVAL_MS = 500;
 
 type MonitorOptions = WritableOptions & {
   logPath?: string;
@@ -18,10 +22,13 @@ export class StreamMonitor extends Writable {
     failed: number;
     success: number;
   };
+  private lastProgressAt = 0;
+  private progressTimer?: NodeJS.Timeout;
 
   constructor(options?: MonitorOptions) {
-    super({ objectMode: true, ...options });
-    const logDir = options?.logPath ?? "./logs";
+    const { logPath, ...writableOptions } = options ?? {};
+    super({ objectMode: true, ...writableOptions });
+    const logDir = logPath ?? "./logs";
 
     if (!existsSync(logDir)) {
       mkdirSync(logDir, { recursive: true });
@@ -58,11 +65,34 @@ export class StreamMonitor extends Writable {
 
     const logLine = `[${timestamp}] ${statsLog} [${type}] ${message}\n`;
     this.logStream.write(logLine, (err) => {
-      if (process.connected) {
-        process.send?.({ progress: this.stats });
-      }
+      this.scheduleProgress();
       callback(err);
     });
+  }
+
+  /**
+   * Send progress to the parent at most once per {@link PROGRESS_INTERVAL_MS}, plus a
+   * trailing update, instead of one IPC message for every pipeline event.
+   */
+  private scheduleProgress() {
+    if (!process.connected || this.progressTimer) return;
+
+    const elapsed = Date.now() - this.lastProgressAt;
+    if (elapsed >= PROGRESS_INTERVAL_MS) {
+      this.sendProgress();
+    } else {
+      this.progressTimer = setTimeout(() => {
+        this.progressTimer = undefined;
+        this.sendProgress();
+      }, PROGRESS_INTERVAL_MS - elapsed);
+    }
+  }
+
+  private sendProgress() {
+    this.lastProgressAt = Date.now();
+    if (process.connected) {
+      process.send?.({ progress: { ...this.stats } });
+    }
   }
 
   /**
@@ -79,17 +109,18 @@ export class StreamMonitor extends Writable {
       const err = chunk instanceof Error ? chunk : chunk.error;
       return {
         type: "ERROR",
-        message: err.message || JSON.stringify(err),
+        message: err.message || safeStringify(err),
       };
     }
 
     this.stats[chunk.stage]++;
+    if (chunk.stage === InternalStage.Parse) this.stats.success++;
     const type = chunk.stage.toUpperCase();
 
-    let message = JSON.stringify(chunk);
+    let message = "";
     switch (chunk.stage) {
       case InternalStage.Init: {
-        message = `Initiated info from ${JSON.stringify(chunk.request)}`;
+        message = `Initiated info from ${safeStringify(chunk.request)}`;
         break;
       }
       case InternalStage.Fetch: {
@@ -101,9 +132,7 @@ export class StreamMonitor extends Writable {
         break;
       }
       case InternalStage.Parse:
-        message = `Parsed data: ${JSON.stringify(
-          (chunk.data as any)[InternalStage.Parse]
-        ).substring(0, 50)}...`;
+        message = `Parsed data: ${safeStringify(chunk.data[InternalStage.Parse]).substring(0, 50)}...`;
         break;
     }
 
@@ -112,10 +141,13 @@ export class StreamMonitor extends Writable {
 
   /**
    * Finalizes the monitor stream.
-   * Closes the file write stream.
+   * Sends the final progress and closes the file write stream.
    * @param callback Callback when finished.
    */
   _final(callback: (error?: Error | null) => void): void {
+    clearTimeout(this.progressTimer);
+    this.progressTimer = undefined;
+    this.sendProgress();
     this.logStream.end(callback);
   }
 }
