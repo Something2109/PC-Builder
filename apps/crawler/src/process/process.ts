@@ -3,7 +3,7 @@ import { ChildProcess, fork } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 
-import { CrawlInfo, isCrawlInfo, InternalStage } from "../types/interface";
+import { CrawlInfo, isAPIWebsiteInfo, InternalStage } from "../types/interface";
 
 type ProgressInfo = {
   created: Record<InternalStage, number>;
@@ -154,7 +154,7 @@ class CrawlerChildProcess {
     }
 
     const info = require(filepath).default;
-    if (!isCrawlInfo(info)) {
+    if (!isAPIWebsiteInfo(info)) {
       throw new Error(`The object in the file is not implemented the crawler Website API.`);
     }
 

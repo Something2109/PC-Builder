@@ -11,13 +11,14 @@ import {
 import { HybridCrawlCache } from "../storage/cache";
 import {
   APIWebsiteInfo,
+  CrawlCache,
   CrawlData,
   CrawlInfo,
   FetchFunction,
   InternalStage,
   RequestObject,
   RequestOptions,
-  isCrawlInfo,
+  isCrawlInfoObject,
 } from "../types/interface";
 import { defaultStealthFetch } from "./fetcher";
 import { PipelineTransform } from "./pipeline-transform";
@@ -34,10 +35,21 @@ import { ScraperRegistry } from "./registry";
  */
 class CrawlStream<Raw, Final = Raw, Fetched = Response> extends Duplex {
   private readonly info?: APIWebsiteInfo<Raw, Final, Fetched>;
-  private readonly cache = new HybridCrawlCache();
+  private readonly cache: CrawlCache;
   private readonly rateLimiter = new HostRateLimiter();
   public readonly monitorStream: PassThrough;
   private readonly sessionId?: string;
+
+  /**
+   * Number of crawl units still in flight: requests written to the stream (or queued as
+   * `next` links) plus extracted items, which have not yet produced a result or an error.
+   * The pipeline is ended once the writable side has ended and this count reaches zero,
+   * because until then extract may still feed new links back into the input stage.
+   */
+  private pending = 0;
+  private inputEnded = false;
+  private pipelineEnding = false;
+  private finalCallback?: (error?: Error | null) => void;
 
   // Pipeline stages
   private readonly inputTransform: Transform;
@@ -70,12 +82,15 @@ class CrawlStream<Raw, Final = Raw, Fetched = Response> extends Duplex {
       concurrency?: number;
       logPath?: string;
       sessionId?: string;
+      /** Cache shared with consumers of {@link monitorStream} (e.g. the error handler). */
+      cache?: CrawlCache;
     }
   ) {
     super({ objectMode: true, ...options });
 
     this.info = info;
     this.sessionId = options?.sessionId;
+    this.cache = options?.cache ?? new HybridCrawlCache();
 
     this.streamOptions = {
       concurrency: options?.concurrency ?? 10,
@@ -114,18 +129,25 @@ class CrawlStream<Raw, Final = Raw, Fetched = Response> extends Duplex {
       }
     });
 
+    // Every stage has ended once the last one has: close the monitor and readable side
+    this.outputTransform.on("end", () => {
+      this.monitorStream.end();
+      this.push(null);
+    });
+
     // Handle errors logic (Monitor stream)
     this.monitorStream.on("error", (err) => this.emit("error", err));
   }
 
   /**
    * Writes data to the stream (input for the pipeline).
-   * Passed chunks are written to the internal `fetchStream`.
+   * Passed chunks are written to the internal `inputTransform`.
    * @param chunk The data chunk to write (usually CrawlInfo).
    * @param encoding The encoding (ignored for object mode).
    * @param callback Callback when write is complete.
    */
   _write(chunk: any, encoding: BufferEncoding, callback: (error?: Error | null) => void): void {
+    this.track(1);
     if (this.inputTransform.write(chunk, encoding)) {
       callback();
     } else {
@@ -135,13 +157,31 @@ class CrawlStream<Raw, Final = Raw, Fetched = Response> extends Duplex {
 
   /**
    * Finalizes the stream.
-   * Ends the internal `fetchStream`, which triggers a cascade of endings through the pipeline.
+   * The internal pipeline is only ended once every in-flight unit has settled
+   * (see {@link pending}); ending it earlier would reject the `next` links extract emits.
    * @param callback Callback when finalization is complete.
    */
   _final(callback: (error?: Error | null) => void): void {
-    this.inputTransform.end(() => {
-      callback();
-    });
+    this.inputEnded = true;
+    this.finalCallback = callback;
+    this.endPipelineIfDone();
+  }
+
+  /**
+   * Adjusts the in-flight counter and ends the pipeline when nothing is left to do.
+   * Increase before the work is handed on, decrease once a unit has settled.
+   * @param delta The change in the number of in-flight units.
+   */
+  private track(delta: number) {
+    this.pending += delta;
+    this.endPipelineIfDone();
+  }
+
+  private endPipelineIfDone() {
+    if (!this.inputEnded || this.pending > 0 || this.pipelineEnding) return;
+
+    this.pipelineEnding = true;
+    this.inputTransform.end(() => this.finalCallback?.());
   }
 
   /**
@@ -161,40 +201,53 @@ class CrawlStream<Raw, Final = Raw, Fetched = Response> extends Duplex {
    * Transforms raw `RequestOptions` (or existing `CrawlInfo`) into `CrawlInfo<Init>`.
    */
   private readonly createInputTransform = () => {
+    const self = this;
     return new Transform({
       objectMode: true,
-      transform(chunk: RequestOptions, encoding, callback) {
-        if (isCrawlInfo(chunk)) {
+      transform(chunk: RequestOptions | CrawlInfo, encoding, callback) {
+        if (isCrawlInfoObject(chunk)) {
           this.push(chunk);
           callback();
           return;
         }
 
-        let { request, product } = chunk;
+        const { request, product } = chunk;
 
-        // Normalize RequestOptions to RequestObject
-        let requestObject: RequestObject;
-        if (typeof request === "string" || request instanceof URL) {
-          requestObject = { url: new URL(request.toString()) };
-        } else if ("url" in request && !(request.url instanceof URL)) {
-          requestObject = { ...request, url: new URL(request.url) };
-        } else {
-          requestObject = request;
+        try {
+          // Normalize RequestOptions to RequestObject
+          let requestObject: RequestObject;
+          if (typeof request === "string" || request instanceof URL) {
+            requestObject = { url: new URL(request.toString()) };
+          } else if ("url" in request && !(request.url instanceof URL)) {
+            requestObject = { ...request, url: new URL(request.url) };
+          } else {
+            requestObject = request;
+          }
+
+          const info: CrawlInfo<InternalStage.Init> = {
+            request,
+            product,
+            stage: InternalStage.Init,
+            data: { [InternalStage.Init]: requestObject },
+            index: 0,
+          };
+
+          this.push(info);
+        } catch (error) {
+          // An invalid request must not tear down the whole pipeline: report and settle it
+          self.monitorStream.write({
+            info: { request, product, stage: InternalStage.Init, data: {}, index: 0 },
+            error: error instanceof Error ? error : new Error(String(error)),
+          });
+          self.track(-1);
         }
-
-        const info: CrawlInfo<InternalStage.Init> = {
-          request,
-          product,
-          stage: InternalStage.Init,
-          data: { [InternalStage.Init]: requestObject },
-          index: 0,
-        };
-
-        this.push(info);
         callback();
       },
     });
   };
+
+  /** Settles a unit whose processing failed in a {@link PipelineTransform} stage. */
+  private readonly onStageError = () => this.track(-1);
 
   /**
    * Creates the Fetch stream.
@@ -239,6 +292,7 @@ class CrawlStream<Raw, Final = Raw, Fetched = Response> extends Duplex {
       {
         concurrency: this.streamOptions?.concurrency ?? 10,
         highWaterMark: this.streamOptions?.highWaterMark ?? 64,
+        onError: this.onStageError,
       }
     );
   };
@@ -250,40 +304,48 @@ class CrawlStream<Raw, Final = Raw, Fetched = Response> extends Duplex {
    * @returns The configured extract stream.
    */
   private readonly createExtractStream = () => {
-    return new PipelineTransform(async (info: CrawlInfo<InternalStage.Fetch>) => {
-      // Resolve scraper configuration dynamically
-      const url = info.data[InternalStage.Init].url;
-      const api = this.info || (await ScraperRegistry.getScraper(url.hostname));
+    return new PipelineTransform(
+      async (info: CrawlInfo<InternalStage.Fetch>) => {
+        // Resolve scraper configuration dynamically
+        const url = info.data[InternalStage.Init].url;
+        const api = this.info || (await ScraperRegistry.getScraper(url.hostname));
 
-      // Retrieve from cache
-      const fetchCacheKey = info.data.fetch;
-      const htmlText = await this.cache.get<string>(fetchCacheKey);
+        // Retrieve from cache
+        const fetchCacheKey = info.data.fetch;
+        const htmlText = await this.cache.get<string>(fetchCacheKey);
 
-      const mockResponse = {
-        text: async () => htmlText,
-        json: async () => JSON.parse(htmlText),
-        ok: true,
-        status: 200,
-      } as any;
+        const mockResponse = {
+          text: async () => htmlText,
+          json: async () => JSON.parse(htmlText),
+          ok: true,
+          status: 200,
+        } as any;
 
-      // Corrected arguments order: response first, info second
-      const result = await api.extract(mockResponse, info);
-      await this.cache.delete(fetchCacheKey);
+        // Corrected arguments order: response first, info second
+        const result = await api.extract(mockResponse, info);
 
-      const { raw, next } = Array.isArray(result) ? { raw: result, next: [] } : result;
+        const { raw, next } = Array.isArray(result) ? { raw: result, next: [] } : result;
+        // Scrapers may return null from `path()` when there is no next page
+        const nextRequests = (next ?? []).filter((item): item is RequestOptions => Boolean(item));
 
-      if (next) {
-        next.forEach((item: RequestOptions) => this.inputTransform.write(item));
-      }
+        const extracted = await Promise.all(
+          raw.map(async (item, index) => {
+            const extractCacheKey = `extract:${info.product}:${info.index}:${index}:${Date.now()}:${Math.random()}`;
+            await this.cache.set(extractCacheKey, item);
+            return this.createNextCrawlInfo(info, InternalStage.Extract, extractCacheKey);
+          })
+        );
+        await this.cache.delete(fetchCacheKey);
 
-      return await Promise.all(
-        raw.map(async (item, index) => {
-          const extractCacheKey = `extract:${info.product}:${info.index}:${index}:${Date.now()}:${Math.random()}`;
-          await this.cache.set(extractCacheKey, item);
-          return this.createNextCrawlInfo(info, InternalStage.Extract, extractCacheKey);
-        })
-      );
-    });
+        // This unit becomes one unit per extracted item plus one per next link. Nothing may
+        // throw after this point, or the unit would be settled twice.
+        this.track(extracted.length + nextRequests.length - 1);
+        nextRequests.forEach((item) => this.inputTransform.write(item));
+
+        return extracted;
+      },
+      { onError: this.onStageError }
+    );
   };
 
   /**
@@ -292,24 +354,27 @@ class CrawlStream<Raw, Final = Raw, Fetched = Response> extends Duplex {
    * @returns The configured parse stream, or undefined if api.parse is irrelevant.
    */
   private readonly createParseStream = () => {
-    return new PipelineTransform(async (info: CrawlInfo<InternalStage.Extract>) => {
-      // Resolve scraper configuration dynamically
-      const url = info.data[InternalStage.Init].url;
-      const api = this.info || (await ScraperRegistry.getScraper(url.hostname));
+    return new PipelineTransform(
+      async (info: CrawlInfo<InternalStage.Extract>) => {
+        // Resolve scraper configuration dynamically
+        const url = info.data[InternalStage.Init].url;
+        const api = this.info || (await ScraperRegistry.getScraper(url.hostname));
 
-      const extractCacheKey = info.data.extract;
-      const rawData = await this.cache.get<Raw>(extractCacheKey);
+        const extractCacheKey = info.data.extract;
+        const rawData = await this.cache.get<Raw>(extractCacheKey);
 
-      let result: Final = rawData as unknown as Final;
-      if (api.parse) {
-        result = (await api.parse(rawData, info)) as Final;
-      }
-      await this.cache.delete(extractCacheKey);
+        let result: Final = rawData as unknown as Final;
+        if (api.parse) {
+          result = (await api.parse(rawData, info)) as Final;
+        }
+        await this.cache.delete(extractCacheKey);
 
-      const parseCacheKey = `parse:${info.product}:${info.index}:${Date.now()}:${Math.random()}`;
-      await this.cache.set(parseCacheKey, result);
-      return this.createNextCrawlInfo(info, InternalStage.Parse, parseCacheKey);
-    });
+        const parseCacheKey = `parse:${info.product}:${info.index}:${Date.now()}:${Math.random()}`;
+        await this.cache.set(parseCacheKey, result);
+        return this.createNextCrawlInfo(info, InternalStage.Parse, parseCacheKey);
+      },
+      { onError: this.onStageError }
+    );
   };
 
   /**
@@ -324,9 +389,15 @@ class CrawlStream<Raw, Final = Raw, Fetched = Response> extends Duplex {
     return new Transform({
       objectMode: true,
       async transform(chunk: any, _encoding: BufferEncoding, callback: TransformCallback) {
+        const isFinal =
+          chunk &&
+          typeof chunk === "object" &&
+          !chunk.error &&
+          (chunk.stage === InternalStage.Parse || chunk.stage === InternalStage.Extract);
+
         try {
           if (chunk && typeof chunk === "object" && !chunk.error) {
-            if (chunk.stage === InternalStage.Parse || chunk.stage === InternalStage.Extract) {
+            if (isFinal) {
               const parseKey = chunk.data[chunk.stage];
               const parsedData = await self.cache.get<any>(parseKey);
 
@@ -372,10 +443,16 @@ class CrawlStream<Raw, Final = Raw, Fetched = Response> extends Duplex {
               this.push(chunk);
             }
           }
-          callback();
-        } catch (err: any) {
-          callback(err);
+        } catch (err: unknown) {
+          // Report a failed item instead of destroying the whole pipeline
+          self.monitorStream.write({
+            info: chunk,
+            error: err instanceof Error ? err : new Error(String(err)),
+          });
+        } finally {
+          if (isFinal) self.track(-1);
         }
+        callback();
       },
     });
   };

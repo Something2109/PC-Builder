@@ -265,13 +265,20 @@ app.post("/start", (req: Request, res: Response) => {
       }
     });
 
-    child.on("exit", (code) => {
+    child.on("exit", (code, signal) => {
       flushBuffer();
       flushTraceBuffer();
-      session.state = code === 0 ? CrawlState.COMPLETED : CrawlState.FAILED;
-      session.endTime = new Date();
-      console.log(`[Crawler Server] Scraper '${name}' exited with code ${code}`);
+      // A session stopped through /stop keeps its STOPPED state whatever the exit code is
+      if (session.state === CrawlState.CRAWLING) {
+        session.state = code === 0 ? CrawlState.COMPLETED : CrawlState.FAILED;
+        session.endTime = new Date();
+      }
+      console.log(
+        `[Crawler Server] Scraper '${name}' exited with code ${code}${signal ? ` (${signal})` : ""}`
+      );
     });
+
+    res.json({ message: `Crawl session for '${name}' started`, sessionId, session });
   } catch (err: any) {
     if (err instanceof ZodError) {
       return res.status(400).json({ error: "Validation failed", details: err.issues });
@@ -290,7 +297,16 @@ app.post("/stop", (req: Request, res: Response) => {
       return res.status(400).json({ error: `No active crawling session found for '${name}'` });
     }
 
-    active.child.kill("SIGINT");
+    // Ask the child to exit by itself first (cleans up its temp cache), then force it
+    const { child } = active;
+    if (child.connected) {
+      child.send({ stop: true });
+    } else {
+      child.kill("SIGINT");
+    }
+    setTimeout(() => {
+      if (child.exitCode === null && child.signalCode === null) child.kill("SIGKILL");
+    }, 5000).unref();
     active.session.state = CrawlState.STOPPED;
     active.session.endTime = new Date();
 

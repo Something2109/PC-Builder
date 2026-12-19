@@ -4,23 +4,39 @@ import path from "node:path";
 import { Writable, WritableOptions } from "node:stream";
 
 import { HybridCrawlCache } from "../storage/cache";
-import { ErrorObject } from "../types/interface";
+import { CrawlCache, ErrorObject, InternalStage } from "../types/interface";
 
 export class ErrorHandler extends Writable {
   private readonly logStream: WriteStream;
   private readonly sessionId?: string;
-  private readonly cache = new HybridCrawlCache();
+  /** Must be the cache the crawl stream writes to, or cached payloads cannot be read. */
+  private readonly cache: CrawlCache;
 
-  constructor(options: WritableOptions & { path: string; sessionId?: string }) {
-    super({ objectMode: true, ...options });
-    this.sessionId = options.sessionId;
-    if (!existsSync(options.path)) {
-      mkdirSync(options.path, { recursive: true });
+  constructor(options: WritableOptions & { path: string; sessionId?: string; cache?: CrawlCache }) {
+    const { path: logPath, sessionId, cache, ...writableOptions } = options;
+    super({ objectMode: true, ...writableOptions });
+    this.sessionId = sessionId;
+    this.cache = cache ?? new HybridCrawlCache();
+    if (!existsSync(logPath)) {
+      mkdirSync(logPath, { recursive: true });
     }
     this.logStream = createWriteStream(
-      path.join(options.path, "failed_requests.jsonl"),
+      path.join(logPath, "failed_requests.jsonl"),
       { flags: "a" } // Append mode
     );
+  }
+
+  /** Free the cache entries a failed unit left behind, since no later stage will. */
+  private async releaseCachedData(info: ErrorObject["info"] | undefined) {
+    const data = info?.data as Partial<Record<InternalStage, unknown>> | undefined;
+    if (!data) return;
+
+    for (const stage of [InternalStage.Fetch, InternalStage.Extract, InternalStage.Parse]) {
+      const key = data[stage];
+      if (typeof key === "string") {
+        await this.cache.delete(key);
+      }
+    }
   }
 
   async _write(
@@ -49,6 +65,7 @@ export class ErrorHandler extends Writable {
           rawPayload = await this.cache.get<string>(info.data.fetch);
         } catch {}
       }
+      await this.releaseCachedData(info);
 
       let domain = "default";
       if (urlObj) {

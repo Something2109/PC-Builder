@@ -145,20 +145,33 @@ interface APIWebsiteInfo<Raw, Final = Raw, Fetched = Response> {
 }
 
 /**
- * Specify if the parameter object is a crawler object.
+ * Specify if the parameter object is a scraper config usable to start a crawl:
+ * it needs a domain, `path` to create the seed requests and `extract`. `parse` is optional.
  * @param object The object to specify.
- * @returns True if object is a crawler.
+ * @returns True if object implements {@link APIWebsiteInfo}.
  */
-function isCrawlInfo(object?: any): object is APIWebsiteInfo<unknown, unknown> {
-  return (
+function isAPIWebsiteInfo(object?: any): object is APIWebsiteInfo<unknown, unknown> {
+  return Boolean(
     object &&
-    "domain" in object &&
-    "path" in object &&
-    typeof object["path"] == "function" &&
-    "extract" in object &&
-    typeof object.extract == "function" &&
-    "parse" in object &&
-    typeof object.parse == "function"
+    typeof object === "object" &&
+    typeof object.domain === "string" &&
+    typeof object.path === "function" &&
+    typeof object.extract === "function" &&
+    (object.parse === undefined || typeof object.parse === "function")
+  );
+}
+
+/**
+ * Specify if the parameter is a {@link CrawlInfo} already inside the pipeline,
+ * as opposed to raw {@link RequestOptions}.
+ */
+function isCrawlInfoObject(object?: any): object is CrawlInfo {
+  return Boolean(
+    object &&
+    typeof object === "object" &&
+    Object.values(InternalStage).includes(object.stage) &&
+    object.data &&
+    typeof object.data === "object"
   );
 }
 
@@ -185,4 +198,4 @@ export interface CrawlCache {
 
 export type { APIWebsiteInfo, CrawlInfo, RequestObject, RequestOptions, ErrorObject };
 
-export { InternalStage, isCrawlInfo };
+export { InternalStage, isAPIWebsiteInfo, isCrawlInfoObject };

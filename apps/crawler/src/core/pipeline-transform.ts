@@ -10,6 +10,7 @@ import { ErrorObject } from "../types/interface";
 class PipelineTransform<T, Final> extends Transform {
   private readonly concurrency: number;
   private readonly processFn: (chunk: T) => Promise<Final>;
+  private readonly onErrorHook?: (error: Error, chunk: T) => void;
   private running: number;
   private pendingCallback: TransformCallback | null;
 
@@ -17,10 +18,14 @@ class PipelineTransform<T, Final> extends Transform {
     processFn: (chunk: T) => Promise<Final>,
     options?: Omit<TransformOptions, "objectMode"> & {
       concurrency?: number;
+      /** Called once for every chunk whose processing failed. */
+      onError?: (error: Error, chunk: T) => void;
     }
   ) {
-    super({ objectMode: true, highWaterMark: 64, ...options });
-    this.concurrency = options?.concurrency ?? 1;
+    const { concurrency, onError, ...transformOptions } = options ?? {};
+    super({ objectMode: true, highWaterMark: 64, ...transformOptions });
+    this.concurrency = concurrency ?? 1;
+    this.onErrorHook = onError;
     this.running = 0;
     this.pendingCallback = null;
     this.processFn = processFn;
@@ -82,6 +87,7 @@ class PipelineTransform<T, Final> extends Transform {
       info: chunk,
       error: error instanceof Error ? error : new Error(String(error)),
     };
+    this.onErrorHook?.(errorObj.error, chunk);
     this.push(errorObj);
   }
 
