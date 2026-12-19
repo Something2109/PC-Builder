@@ -4,8 +4,7 @@ import createMainboardSocketRule from "./createMainboardSocketRule";
 const MainboardCoolerSocketRule = createMainboardSocketRule(
   "Mainboard Cooler Socket Compatibility Rule",
   "cooler_socket",
-  Products.COOLER,
-  "cooler"
+  Products.COOLER
 );
 
 export default MainboardCoolerSocketRule;

@@ -1,40 +1,72 @@
 "use client";
 
-import Build from "@pc-builder/shared/build";
+import {
+  BuildIssue,
+  CategoryLabels,
+  IssueCategory,
+  formatIssue,
+  groupIssuesByCategory,
+  summarizeIssues,
+} from "@pc-builder/shared/build/issue";
 import { useBuildContext } from "@/features/build/hooks/BuildContext";
 import { useValidation } from "@/features/build/hooks/Validation";
 
+/** Display order of the categories, from the most blocking to the least. */
+const CategoryOrder = [
+  IssueCategory.MISSING_PART,
+  IssueCategory.CONFLICT,
+  IssueCategory.INCOMPATIBLE,
+  IssueCategory.SIZE_NOT_FIT,
+  IssueCategory.CAPACITY_EXCEEDED,
+  IssueCategory.MISSING_SPEC,
+];
+
 /**
- * Build the list of messages of a rule, prefixing per part messages with the part name.
+ * The message of an issue, prefixed with the names of the parts it is about.
  */
-function ruleMessages(
-  rule: Build.RuleResult,
-  key: "incompatible" | "missing",
-  names: Map<string, string>
-) {
-  const messages = rule.error && key === "incompatible" ? [rule.error] : [];
+function issueText(issue: BuildIssue, names: Map<string, string>) {
+  const message = formatIssue(issue.code, issue.params as never);
+  const parts = issue.parts.map((id) => names.get(id)).filter(Boolean);
 
-  for (const [id, partMessages] of Object.entries(rule[key])) {
-    const name = names.get(id);
-    messages.push(...partMessages.map((message) => (name ? `${name}: ${message}` : message)));
-  }
+  return parts.length > 0 ? `${parts.join(", ")}: ${message}` : message;
+}
 
-  return messages;
+function CategoryGroup({
+  category,
+  issues,
+  names,
+}: {
+  category: IssueCategory;
+  issues: BuildIssue[];
+  names: Map<string, string>;
+}) {
+  const isWarning = category === IssueCategory.MISSING_SPEC;
+
+  return (
+    <div
+      className={`p-3 rounded-xl border text-xs space-y-1.5 ${
+        isWarning ? "border-amber-500/20 bg-amber-500/10" : "border-border bg-slate-50/5"
+      }`}
+    >
+      <span className={`font-bold block ${isWarning ? "text-amber-500" : "text-text"}`}>
+        {CategoryLabels[category]} ({issues.length})
+      </span>
+      {issues.map((issue, index) => (
+        <span key={`${issue.code}-${index}`} className="text-text/60 block leading-normal">
+          {issueText(issue, names)}
+        </span>
+      ))}
+    </div>
+  );
 }
 
 export default function BuildResultList() {
   const {
-    result: { rules },
+    result: { issues },
     validated,
     error: requestError,
   } = useValidation();
   const { details } = useBuildContext();
-
-  const names = new Map(
-    Object.values(details)
-      .flatMap((value) => (Array.isArray(value) ? value : value ? [value] : []))
-      .map((part) => [part.id, part.name] as const)
-  );
 
   if (requestError) {
     return (
@@ -57,35 +89,19 @@ export default function BuildResultList() {
     );
   }
 
-  const errors = Object.entries(rules)
-    .filter(([, rule]) => rule.status === "failed")
-    .map(([name, rule]) => ({ name, messages: ruleMessages(rule, "incompatible", names) }));
-
-  const incomplete = Object.entries(rules)
-    .filter(([, rule]) => rule.status === "incomplete")
-    .map(([name, rule]) => ({ name, messages: ruleMessages(rule, "missing", names) }));
-
-  const incompleteNotice = incomplete.length > 0 && (
-    <div className="p-3 rounded-xl border border-amber-500/20 bg-amber-500/10 text-xs space-y-2">
-      <span className="font-bold text-amber-500 block">
-        {incomplete.length} check{incomplete.length > 1 ? "s" : ""} could not be completed (missing
-        part information)
-      </span>
-      {incomplete.map(({ name, messages }) => (
-        <div key={`Incomplete-${name}`} className="space-y-0.5">
-          <span className="font-semibold text-text block">{name}</span>
-          {messages.map((message) => (
-            <span key={message} className="text-text/60 block">
-              {message}
-            </span>
-          ))}
-        </div>
-      ))}
-    </div>
+  const names = new Map(
+    Object.values(details)
+      .flatMap((value) => (Array.isArray(value) ? value : value ? [value] : []))
+      .map((part) => [part.id, part.name] as const)
   );
 
-  // If no errors, build is compatible!
-  if (errors.length === 0) {
+  const { status, errors } = summarizeIssues(issues);
+  const groups = groupIssuesByCategory(issues);
+  const categoryGroups = CategoryOrder.filter((category) => groups[category]).map((category) => (
+    <CategoryGroup key={category} category={category} issues={groups[category]!} names={names} />
+  ));
+
+  if (status !== "incompatible") {
     return (
       <div className="space-y-3">
         <div className="rounded-xl border border-mint/20 bg-mint/10 p-4 text-mint flex gap-3 items-start">
@@ -105,13 +121,13 @@ export default function BuildResultList() {
           <div className="space-y-0.5">
             <h4 className="text-sm font-bold">Fully Compatible!</h4>
             <p className="text-[11px] text-mint/80">
-              {incomplete.length > 0
-                ? "No incompatibility found in the checks that could run."
+              {status === "incomplete"
+                ? "No incompatibility found, but some checks lack part information."
                 : "All active compatibility checks passed successfully."}
             </p>
           </div>
         </div>
-        {incompleteNotice}
+        {categoryGroups}
       </div>
     );
   }
@@ -135,7 +151,7 @@ export default function BuildResultList() {
         </svg>
         <div className="space-y-0.5">
           <h4 className="text-sm font-bold">
-            {errors.length} Issue{errors.length > 1 ? "s" : ""} Found
+            {errors} Issue{errors > 1 ? "s" : ""} Found
           </h4>
           <p className="text-[11px] text-red-500/80">
             Compatibility checks failed. Review issues below.
@@ -143,23 +159,8 @@ export default function BuildResultList() {
         </div>
       </div>
 
-      {/* Scrollable Error Cards */}
-      <div className="space-y-2 max-h-[300px] overflow-y-auto pr-1">
-        {errors.map(({ name, messages }) => (
-          <div
-            key={`Rule-${name}`}
-            className="p-3 rounded-xl border border-border bg-slate-50/5 text-xs space-y-1"
-          >
-            <span className="font-bold text-text block leading-tight">{name}</span>
-            {messages.map((message) => (
-              <span key={message} className="text-text/60 block leading-normal">
-                {message}
-              </span>
-            ))}
-          </div>
-        ))}
-        {incompleteNotice}
-      </div>
+      {/* Scrollable Issue Groups */}
+      <div className="space-y-2 max-h-[300px] overflow-y-auto pr-1">{categoryGroups}</div>
     </div>
   );
 }

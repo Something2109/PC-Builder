@@ -1,5 +1,6 @@
-import { AttributeRule } from "../utils";
 import { Infos, Products } from "../../part";
+import { issue } from "../issue/code";
+import { AttributeRule, missingSpecs } from "../utils";
 
 const attributes = {
   graphic_card_pcie: [Products.GRAPHIC_CARD, Infos.GRAPHIC_CARD_SPEC, "pcie"],
@@ -12,15 +13,22 @@ const PCIeRule: AttributeRule<typeof attributes> = {
   attributes,
 
   validate(build) {
-    const { graphic_card_pcie, mainboard_pcie } = build;
+    const { mainboard_pcie } = build;
 
-    if (!mainboard_pcie || !graphic_card_pcie)
-      return "Not enough information to validate PCIe compatibility.";
+    // PCIe is backward compatible, so only the slot of the mainboard matters.
+    if (!mainboard_pcie?.length) return missingSpecs(attributes, build, ["mainboard_pcie"]);
 
     const hasX16Slot = mainboard_pcie.some((slot) => slot?.width === "x16" && slot.count > 0);
-    if (!hasX16Slot) return "The mainboard has no PCIe x16 slot for the graphic card.";
+    if (hasX16Slot) return [];
 
-    return;
+    return [
+      issue<"PCIE_X16_SLOT_MISSING", keyof typeof attributes>(
+        "PCIE_X16_SLOT_MISSING",
+        {},
+        { attribute: "mainboard_pcie" },
+        { attribute: "graphic_card_pcie" }
+      ),
+    ];
   },
 
   filter(build) {

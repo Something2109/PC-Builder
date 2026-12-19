@@ -112,60 +112,78 @@ describe("BuildService", () => {
       );
     });
 
-    it("reports a rule level incompatibility as failed", async () => {
-      const result = await service.validate({
+    const byCode = (issues: any[], code: string) => issues.filter((issue) => issue.code === code);
+
+    it("resolves an incompatibility to its products and part ids", async () => {
+      const { issues } = await service.validate({
         [Products.CPU]: "cpu-1",
         [Products.MAIN]: "mobo-1",
       });
 
-      expect(result.rules["CPU Mainboard Socket Compatibility Rule"]).toEqual(
-        expect.objectContaining({ status: "failed", error: expect.stringContaining("LGA1700") })
-      );
-      expect(result.products).toHaveProperty(Products.RAM);
+      expect(byCode(issues, "CPU_SOCKET_MISMATCH")).toEqual([
+        {
+          code: "CPU_SOCKET_MISMATCH",
+          category: "INCOMPATIBLE",
+          severity: "error",
+          params: { cpuSocket: "LGA1700", mainboardSocket: "AM4" },
+          products: [Products.CPU, Products.MAIN],
+          parts: ["cpu-1", "mobo-1"],
+          rule: "CPU Mainboard Socket Compatibility Rule",
+          message: "The CPU LGA1700 socket does not match the mainboard AM4 socket.",
+        },
+      ]);
     });
 
-    it("reports per part incompatibilities as failed with the part ids", async () => {
-      const result = await service.validate({
+    it("reports missing required parts without part ids", async () => {
+      const { issues } = await service.validate({ [Products.CPU]: "cpu-1" });
+
+      expect(byCode(issues, "PART_REQUIRED")).toContainEqual(
+        expect.objectContaining({
+          category: "MISSING_PART",
+          products: [Products.RAM],
+          parts: [],
+        })
+      );
+    });
+
+    it("targets only the incompatible RAM kit", async () => {
+      const { issues } = await service.validate({
         [Products.MAIN]: "mobo-1",
         [Products.RAM]: ["ram-ok", "ram-ddr4"],
       });
 
-      const ram = result.rules["RAM Compatibility Rule"];
-      expect(ram.status).toBe("failed");
-      expect(ram.incompatible["ram-ddr4"]).toEqual([expect.stringContaining("DDR4")]);
-      expect(ram.incompatible["ram-ok"]).toBeUndefined();
-      // 4 sticks in 2 slots: reported on the mainboard.
-      expect(ram.incompatible["mobo-1"]).toEqual([expect.stringContaining("exceed")]);
+      expect(byCode(issues, "RAM_INTERFACE_MISMATCH")).toEqual([
+        expect.objectContaining({ parts: ["ram-ddr4", "mobo-1"] }),
+      ]);
+      // 4 sticks in 2 slots: a capacity issue about the mainboard and every RAM kit.
+      expect(byCode(issues, "RAM_SLOT_EXCEEDED")).toEqual([
+        expect.objectContaining({
+          category: "CAPACITY_EXCEEDED",
+          parts: ["mobo-1", "ram-ok", "ram-ddr4"],
+        }),
+      ]);
     });
 
-    it("marks a passing rule as passed", async () => {
-      const result = await service.validate({
-        [Products.MAIN]: "mobo-1",
-        [Products.RAM]: ["ram-ok"],
-      });
-
-      expect(result.rules["RAM Compatibility Rule"]).toEqual({
-        status: "passed",
-        incompatible: {},
-        missing: {},
-      });
-    });
-
-    it("marks a rule with missing information as incomplete", async () => {
+    it("reports missing information as a warning", async () => {
       parts["ram-nokit"] = {
         id: "ram-nokit",
         part: Products.RAM,
         [Infos.RAM_SPEC]: { interface: "DDR5", form_factor: "DIMM" },
       };
 
-      const result = await service.validate({
+      const { issues } = await service.validate({
         [Products.MAIN]: "mobo-1",
         [Products.RAM]: ["ram-nokit"],
       });
 
-      const ram = result.rules["RAM Compatibility Rule"];
-      expect(ram.status).toBe("incomplete");
-      expect(ram.missing["ram-nokit"]).toEqual(["RAM kit is not specified."]);
+      expect(issues.filter((issue) => issue.rule === "RAM Compatibility Rule")).toEqual([
+        expect.objectContaining({
+          code: "SPEC_MISSING",
+          severity: "warning",
+          parts: ["ram-nokit"],
+          message: "RAM Kit is not specified.",
+        }),
+      ]);
     });
   });
 

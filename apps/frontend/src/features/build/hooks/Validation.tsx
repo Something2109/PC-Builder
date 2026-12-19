@@ -5,7 +5,7 @@ import { isAxiosError } from "axios";
 import { createContext, useActionState, useContext } from "react";
 import axiosInstance from "@/lib/axios";
 
-const DefaultResult: Build.Result = { rules: {}, products: {} };
+const DefaultResult: Build.Result = { issues: [] };
 
 type ValidationState = {
   result: Build.Result;
@@ -68,21 +68,4 @@ function useValidation() {
   return useContext(ValidationContext);
 }
 
-/**
- * Collect the messages of every rule about one part.
- * @param result - The validation result.
- * @param id - The part id.
- */
-function getPartMessages(result: Build.Result, id: string) {
-  const incompatible: string[] = [];
-  const missing: string[] = [];
-
-  for (const rule of Object.values(result.rules)) {
-    incompatible.push(...(rule.incompatible[id] ?? []));
-    missing.push(...(rule.missing[id] ?? []));
-  }
-
-  return { incompatible, missing };
-}
-
-export { ValidationProvider, useValidation, getPartMessages };
+export { ValidationProvider, useValidation };

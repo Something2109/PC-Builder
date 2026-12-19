@@ -1,5 +1,6 @@
-import { AttributeRule, BuildFilterAttributes, BuildValidateResult } from "../../utils";
 import { Infos, Products } from "../../../part";
+import { issue } from "../../issue/code";
+import { AttributeRule, BuildFilterAttributes, missingSpecs } from "../../utils";
 
 type SocketRuleAttributes<K extends string, P extends Products> = {
   readonly mainboard_socket: readonly [Products.MAIN, Infos.MAIN_SPEC, "socket"];
@@ -11,17 +12,17 @@ type SocketRuleAttributes<K extends string, P extends Products> = {
  * Create a rule checking that a CPU cooling product (cooler, AIO, CPU block)
  * supports the mainboard socket through its {@link Infos.CPU_BLOCK_SOCKET} list.
  *
- * @param name - The rule name (must be unique, results are keyed by it).
+ * @param name - The rule name (must be unique).
  * @param key - The attribute key of the cooling product's socket list.
  * @param product - The cooling product.
- * @param label - The human readable name of the cooling product used in messages.
  */
 function createMainboardSocketRule<K extends string, P extends Products>(
   name: string,
   key: K,
-  product: P,
-  label: string
+  product: P
 ): AttributeRule<SocketRuleAttributes<K, P>> {
+  type Key = keyof SocketRuleAttributes<K, P> & string;
+
   const attributes = {
     mainboard_socket: [Products.MAIN, Infos.MAIN_SPEC, "socket"],
     [key]: [product, Infos.CPU_BLOCK_SOCKET, "socket"],
@@ -35,24 +36,20 @@ function createMainboardSocketRule<K extends string, P extends Products>(
     validate(build) {
       const mainboard_socket = build.mainboard_socket as string | undefined;
       const sockets = (build as Record<string, unknown>)[key] as (string | undefined)[] | undefined;
-      const result: Record<string, string> = {};
-
-      if (!mainboard_socket) {
-        result.mainboard_socket = "Mainboard socket is not specified.";
-      }
-
-      if (!sockets?.length) {
-        result[key] = `${label} socket is not specified.`;
-      }
 
       if (!mainboard_socket || !sockets?.length)
-        return { missing: result as BuildValidateResult<SocketRuleAttributes<K, P>> };
+        return missingSpecs(attributes, build, ["mainboard_socket", key]);
 
-      if (!sockets.includes(mainboard_socket)) {
-        return `The mainboard ${mainboard_socket} socket is not compatible with the ${label}.`;
-      }
+      if (sockets.includes(mainboard_socket)) return [];
 
-      return;
+      return [
+        issue<"COOLER_SOCKET_UNSUPPORTED", Key>(
+          "COOLER_SOCKET_UNSUPPORTED",
+          { product, mainboardSocket: mainboard_socket },
+          { attribute: "mainboard_socket" },
+          { attribute: key }
+        ),
+      ];
     },
 
     filter(build) {

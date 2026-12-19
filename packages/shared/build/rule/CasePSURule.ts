@@ -1,5 +1,6 @@
-import { AttributeRule } from "../utils";
 import { Infos, Products } from "../../part";
+import { IssueDraft, issue } from "../issue/code";
+import { AttributeRule, missingSpecs } from "../utils";
 
 const attributes = {
   psu_form_factor: [Products.PSU, Infos.PSU_SPEC, "form_factor"],
@@ -15,49 +16,42 @@ const CasePSURule: AttributeRule<typeof attributes> = {
   attributes,
 
   validate(build) {
-    const result: {
-      psu_form_factor?: string;
-      case_psu_support?: string;
-      psu_length?: string;
-      case_psu_length?: string;
-    } = {};
     const { psu_form_factor, psu_length, case_psu_length } = build;
     const case_psu_support = build.case_psu_support ?? [];
 
-    if (!psu_form_factor) {
-      result.psu_form_factor = "PSU form factor is not specified.";
+    const issues: IssueDraft<keyof typeof attributes>[] = [];
+
+    if (psu_form_factor && case_psu_support.length > 0) {
+      if (!case_psu_support.includes(psu_form_factor)) {
+        issues.push(
+          issue(
+            "CASE_PSU_FORM_FACTOR_UNSUPPORTED",
+            { formFactor: psu_form_factor },
+            { attribute: "psu_form_factor" },
+            { attribute: "case_psu_support" }
+          )
+        );
+      }
+    } else {
+      issues.push(...missingSpecs(attributes, build, ["psu_form_factor", "case_psu_support"]));
     }
 
-    if (case_psu_support.length === 0) {
-      result.case_psu_support = "Case PSU support is not specified.";
+    if (psu_length && case_psu_length) {
+      if (case_psu_length < psu_length) {
+        issues.push(
+          issue(
+            "PSU_TOO_LONG",
+            { length: psu_length, maxLength: case_psu_length },
+            { attribute: "psu_length" },
+            { attribute: "case_psu_length" }
+          )
+        );
+      }
+    } else {
+      issues.push(...missingSpecs(attributes, build, ["psu_length", "case_psu_length"]));
     }
 
-    if (!psu_length) {
-      result.psu_length = "PSU length is not specified.";
-    }
-
-    if (!case_psu_length) {
-      result.case_psu_length = "Case PSU length support is not specified.";
-    }
-
-    const canCheckFormFactor = Boolean(psu_form_factor) && case_psu_support.length > 0;
-    const canCheckLength = Boolean(psu_length) && Boolean(case_psu_length);
-
-    if (!canCheckFormFactor && !canCheckLength) return { missing: result };
-
-    if (
-      psu_form_factor &&
-      case_psu_support.length > 0 &&
-      !case_psu_support.includes(psu_form_factor)
-    ) {
-      return `The case does not support the PSU ${psu_form_factor} form factor.`;
-    }
-
-    if (psu_length && case_psu_length && case_psu_length < psu_length) {
-      return `The PSU length exceeds the case's PSU length support (${case_psu_length}mm < ${psu_length}mm).`;
-    }
-
-    return;
+    return issues;
   },
 
   filter(build) {

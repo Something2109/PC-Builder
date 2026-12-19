@@ -1,5 +1,6 @@
-import { AttributeRule, BuildAttributeValue, BuildValidateResult } from "../utils";
 import { Infos, Products } from "../../part";
+import { IssueDraft, issue } from "../issue/code";
+import { AttributeRule, missingSpecs } from "../utils";
 
 const attributes = {
   main_board_interface: [Products.MAIN, Infos.MAIN_SPEC, "ram_interface"],
@@ -9,50 +10,7 @@ const attributes = {
   rams: [Products.RAM, Infos.RAM_SPEC],
 } as const;
 
-type RAMResult = BuildValidateResult<typeof attributes>;
-
-/**
- * Check one RAM kit against the mainboard.
- * @returns The incompatibility and missing information messages of the kit.
- */
-function RAMValidate(
-  ram: BuildAttributeValue<typeof attributes, "rams">,
-  ram_interface: BuildAttributeValue<typeof attributes, "main_board_interface">,
-  form_factor: BuildAttributeValue<typeof attributes, "main_board_form_factor">
-) {
-  const incompatible: string[] = [];
-  const missing: string[] = [];
-
-  if (!ram) {
-    missing.push("No RAM information.");
-    return { incompatible, missing };
-  }
-
-  if (!ram.interface) {
-    missing.push("RAM interface is not specified.");
-  } else if (ram_interface && ram.interface !== ram_interface) {
-    incompatible.push(
-      `The RAM interface ${ram.interface} is not compatible with the mainboard interface ${ram_interface}.`
-    );
-  }
-
-  if (!ram.form_factor) {
-    missing.push("RAM form factor is not specified.");
-  } else if (form_factor && ram.form_factor !== form_factor) {
-    incompatible.push(
-      `The RAM form factor ${ram.form_factor} is not compatible with the mainboard form factor ${form_factor}.`
-    );
-  }
-
-  if (!ram.kit) missing.push("RAM kit is not specified.");
-
-  return { incompatible, missing };
-}
-
-const hasMessage = (result: RAMResult) =>
-  Object.values(result).some((value) =>
-    Array.isArray(value) ? value.some((item) => item && item.length > 0) : Boolean(value)
-  );
+type Key = keyof typeof attributes;
 
 const RAMRule: AttributeRule<typeof attributes> = {
   name: "RAM Compatibility Rule",
@@ -60,43 +18,68 @@ const RAMRule: AttributeRule<typeof attributes> = {
   attributes,
 
   validate(build) {
-    const incompatible: RAMResult = {};
-    const missing: RAMResult = {};
     const { main_board_interface, main_board_form_factor, main_board_slot, rams } = build;
 
-    if (!main_board_interface) {
-      missing.main_board_interface = "Mainboard ram interface is not specified.";
-    }
+    const issues: IssueDraft<Key>[] = missingSpecs(attributes, build, [
+      "main_board_interface",
+      "main_board_form_factor",
+      "main_board_slot",
+      "rams",
+    ]);
 
-    if (!main_board_form_factor) {
-      missing.main_board_form_factor = "Mainboard ram form factor is not specified.";
-    }
+    rams?.forEach((ram, index) => {
+      if (!ram) return; // Reported as a missing spec above.
 
-    if (!main_board_slot) {
-      missing.main_board_slot = "Mainboard ram slot is not specified.";
-    }
+      const target = { attribute: "rams", index } as const;
+      const spec = (attribute: string) =>
+        issue<"SPEC_MISSING", Key>(
+          "SPEC_MISSING",
+          { product: Products.RAM, info: Infos.RAM_SPEC, attribute },
+          target
+        );
 
-    if (rams && rams.length > 0) {
-      const results = rams.map((ram) =>
-        RAMValidate(ram, main_board_interface, main_board_form_factor)
-      );
+      if (!ram.interface) {
+        issues.push(spec("interface"));
+      } else if (main_board_interface && ram.interface !== main_board_interface) {
+        issues.push(
+          issue(
+            "RAM_INTERFACE_MISMATCH",
+            { ramInterface: ram.interface, mainboardInterface: main_board_interface },
+            target,
+            { attribute: "main_board_interface" }
+          )
+        );
+      }
 
-      incompatible.rams = results.map(({ incompatible }) =>
-        incompatible.length > 0 ? incompatible : undefined
-      );
-      missing.rams = results.map(({ missing }) => (missing.length > 0 ? missing : undefined));
-    }
+      if (!ram.form_factor) {
+        issues.push(spec("form_factor"));
+      } else if (main_board_form_factor && ram.form_factor !== main_board_form_factor) {
+        issues.push(
+          issue(
+            "RAM_FORM_FACTOR_MISMATCH",
+            { ramFormFactor: ram.form_factor, mainboardFormFactor: main_board_form_factor },
+            target,
+            { attribute: "main_board_form_factor" }
+          )
+        );
+      }
+
+      if (!ram.kit) issues.push(spec("kit"));
+    });
 
     const totalRAMKits = rams?.reduce((acc, ram) => acc + (ram?.kit ?? 0), 0) ?? 0;
-    if (main_board_slot && totalRAMKits > main_board_slot)
-      incompatible.main_board_slot = `The total RAM stick(s): ${totalRAMKits} exceed the mainboard's ${main_board_slot} RAM slot capacity.`;
+    if (main_board_slot && totalRAMKits > main_board_slot) {
+      issues.push(
+        issue(
+          "RAM_SLOT_EXCEEDED",
+          { sticks: totalRAMKits, slots: main_board_slot },
+          { attribute: "main_board_slot" },
+          { attribute: "rams" }
+        )
+      );
+    }
 
-    if (!hasMessage(incompatible) && !hasMessage(missing)) return;
-
-    return {
-      incompatible: hasMessage(incompatible) ? incompatible : undefined,
-      missing: hasMessage(missing) ? missing : undefined,
-    };
+    return issues;
   },
 
   filter(build) {

@@ -11,7 +11,6 @@ import PCIeRule from "./rule/PCIeRule";
 import RAMRule from "./rule/RAMRule";
 import {
   BuildAttributeMapping,
-  BuildValidateResult,
   BuildFilterAttributes,
   BuildPartList,
   BuildPartSchema,
@@ -19,8 +18,8 @@ import {
   BuildValidateAttributes,
   ProductRule,
   AttributeRule,
-  RuleOutcome,
 } from "./utils";
+import type { BuildIssue } from "./issue";
 import Part, { Information } from "../part";
 import { Infos, Products } from "../part";
 
@@ -80,27 +79,11 @@ namespace Build {
    * The validation result of a build.
    */
   export type Result = {
-    /** Required products that are missing, keyed by product. */
-    products: ReturnType<ProductRule["validate"]>;
-    /** The result of every compatibility rule that could run on the build, keyed by rule name. */
-    rules: { [name in string]: RuleResult };
-  };
-
-  /**
-   * - `passed`: the parts are compatible.
-   * - `failed`: the parts are incompatible.
-   * - `incomplete`: some part lacks the information needed to check.
-   */
-  export type RuleStatus = "passed" | "failed" | "incomplete";
-
-  export type RuleResult = {
-    status: RuleStatus;
-    /** Rule level message. */
-    error?: string;
-    /** Incompatibility messages per part id. */
-    incompatible: { [id in string]: string[] };
-    /** Missing information messages per part id. */
-    missing: { [id in string]: string[] };
+    /**
+     * Every issue found.
+     * Use the helpers of `@pc-builder/shared/build/issue` to filter them by severity, category or code.
+     */
+    issues: BuildIssue[];
   };
 
   export type Rule<T extends BuildAttributeMapping> = AttributeRule<T>;
@@ -111,10 +94,6 @@ namespace Build {
     export type Mapping = BuildAttributeMapping;
 
     export type Attributes<T extends Mapping> = BuildValidateAttributes<T>;
-
-    export type Result<T extends Mapping> = BuildValidateResult<T>;
-
-    export type Outcome<T extends Mapping> = RuleOutcome<T>;
 
     export type Filter<T extends Mapping> = BuildFilterAttributes<T>;
 

@@ -4,6 +4,14 @@ import Build from "@pc-builder/shared/build";
 import Part, { Infos, Products, Information, Mapping } from "@pc-builder/shared/part";
 import { Inject, Injectable } from "@nestjs/common";
 
+import {
+  BuildIssue,
+  CategorySeverity,
+  CodeCategory,
+  IssueDraft,
+  formatIssue,
+} from "@pc-builder/shared/build/issue";
+
 import { mergeFilters } from "./filter.utils";
 
 @Injectable()
@@ -55,17 +63,21 @@ class BuildService {
   async validate(buildList: Partial<Build.List>): Promise<Build.Result> {
     const buildDetails = await this.getBuildDetail(buildList, Build.Product.ValidateAttributes);
 
-    const rules: Build.Result["rules"] = {};
+    const issues: BuildIssue[] = Build.Rule.Product.validate(buildDetails).map((draft) =>
+      this.resolveIssue(Build.Rule.Product.name, draft, buildDetails)
+    );
 
     for (const rule of Build.Rule.Attribute) {
-      const result = this.validateRule(rule, buildDetails);
-      if (result) rules[rule.name] = result;
+      if (!this.canRun(rule, buildDetails)) continue;
+
+      const drafts = rule.validate(this.getValidateAttributes(rule, buildDetails));
+
+      issues.push(
+        ...drafts.map((draft) => this.resolveIssue(rule.name, draft, buildDetails, rule.attributes))
+      );
     }
 
-    return {
-      products: Build.Rule.Product.validate(buildDetails),
-      rules,
-    };
+    return { issues };
   }
 
   /**
@@ -199,42 +211,67 @@ class BuildService {
   }
 
   /**
-   * Validate a specific rule against the build details.
-   * The rule only runs when every product it references is in the build.
-   *
-   * @param rule - The rule to validate against.
-   * @param build - The build details to validate.
-   * @returns The rule result, or undefined if the rule cannot run on this build.
+   * A rule only runs when every product it references is in the build.
    */
-  protected validateRule<T extends Build.Rule.Mapping>(
+  protected canRun<T extends Build.Rule.Mapping>(
     rule: Build.Rule<T>,
     build: Partial<Build.Details>
-  ): Build.RuleResult | undefined {
-    const hasProducts = Object.values(rule.attributes).every(([product]) => {
+  ): boolean {
+    return Object.values(rule.attributes).every(([product]) => {
       const details = build[product];
       return Array.isArray(details) ? details.length > 0 : Boolean(details);
     });
+  }
 
-    if (!hasProducts) return;
+  /**
+   * Resolve the targets of an issue draft to products and part ids,
+   * and add its category, severity and default message.
+   *
+   * @param rule - The name of the rule that produced the draft.
+   * @param draft - The issue draft.
+   * @param build - The build details.
+   * @param attributes - The attribute mapping of the rule, to resolve attribute targets.
+   */
+  protected resolveIssue(
+    rule: string,
+    draft: IssueDraft,
+    build: Partial<Build.Details>,
+    attributes?: Build.Rule.Mapping
+  ): BuildIssue {
+    const products = new Set<Products>();
+    const parts = new Set<string>();
 
-    const outcome = rule.validate(this.getValidateAttributes(rule, build));
+    for (const target of draft.targets) {
+      const product = "product" in target ? target.product : attributes?.[target.attribute]?.[0];
+      if (!product) continue;
 
-    if (outcome === undefined) return { status: "passed", incompatible: {}, missing: {} };
+      products.add(product);
 
-    if (typeof outcome === "string")
-      return { status: "failed", error: outcome, incompatible: {}, missing: {} };
+      const details = build[product];
+      if (!details) continue;
 
-    const incompatible = this.parseValidateResult(rule, build, outcome.incompatible);
-    const missing = this.parseValidateResult(rule, build, outcome.missing);
+      if (!Array.isArray(details)) {
+        parts.add(details.id);
+      } else if (target.index === undefined) {
+        details.forEach((detail) => parts.add(detail.id));
+      } else if (details[target.index]) {
+        parts.add(details[target.index].id);
+      }
+    }
 
-    const status: Build.RuleStatus =
-      Object.keys(incompatible).length > 0
-        ? "failed"
-        : Object.keys(missing).length > 0
-          ? "incomplete"
-          : "passed";
+    const { code, params } = draft;
+    const category = CodeCategory[code];
 
-    return { status, incompatible, missing };
+    return {
+      code,
+      params,
+      category,
+      severity: CategorySeverity[category],
+      products: [...products],
+      parts: [...parts],
+      rule,
+      message: formatIssue(code, params as never),
+    } as unknown as BuildIssue;
   }
 
   /**
@@ -298,51 +335,6 @@ class BuildService {
     }
 
     return result;
-  }
-
-  /**
-   * Map the per attribute messages of a rule to the ids of the parts they belong to.
-   *
-   * @param rule - The rule that produced the messages.
-   * @param build - The build details the rule was validated against.
-   * @param result - The per attribute messages.
-   * @returns A record mapping part ids to their messages.
-   */
-  protected parseValidateResult<T extends Build.Rule.Mapping>(
-    rule: Build.Rule<T>,
-    build: Partial<Build.Details>,
-    result?: Build.Rule.Result<T>
-  ) {
-    const parsed: Record<string, string[]> = {};
-
-    const add = (id: string, messages: string | string[] | undefined) => {
-      if (!messages || messages.length === 0) return;
-      parsed[id] = [...(parsed[id] ?? []), ...(Array.isArray(messages) ? messages : [messages])];
-    };
-
-    for (const [key, value] of Object.entries(result ?? {})) {
-      const [product] = rule.attributes[key as keyof T];
-      const details = build[product];
-
-      if (!details || value === undefined) continue;
-
-      if (!Array.isArray(details)) {
-        add(details.id, value as string | string[]);
-        continue;
-      }
-
-      if (Array.isArray(value)) {
-        // One entry per part of a multi part product (e.g. each RAM kit).
-        value.forEach((messages: string | string[] | undefined, index: number) => {
-          if (details[index]) add(details[index].id, messages);
-        });
-      } else {
-        // A single message about a multi part product applies to all of its parts.
-        details.forEach((detail) => add(detail.id, value as string));
-      }
-    }
-
-    return parsed;
   }
 }
 
