@@ -52,35 +52,19 @@ class BuildService {
     };
   }
 
-  async validate(buildList: Partial<Build.List>) {
+  async validate(buildList: Partial<Build.List>): Promise<Build.Result> {
     const buildDetails = await this.getBuildDetail(buildList, Build.Product.ValidateAttributes);
 
-    const genericResult = Build.Rule.Product.validate(buildDetails);
+    const rules: Build.Result["rules"] = {};
 
-    const result = Build.Rule.Attribute.reduce(
-      (acc, rule) => {
-        const errors = this.validateRule(rule, buildDetails);
-
-        if (!errors) return acc;
-
-        if (errors["attributes"] !== undefined) {
-          acc.rules[rule.name] = errors;
-          return acc;
-        }
-
-        Object.entries(errors.missing).forEach(([id, error]) => {
-          if (!acc.missing[id]) acc.missing[id] = {};
-          acc.missing[id][rule.name] = error;
-        });
-
-        return acc;
-      },
-      { rules: {}, missing: {} } as Omit<Build.Result, "products">
-    );
+    for (const rule of Build.Rule.Attribute) {
+      const result = this.validateRule(rule, buildDetails);
+      if (result) rules[rule.name] = result;
+    }
 
     return {
-      products: genericResult,
-      ...result,
+      products: Build.Rule.Product.validate(buildDetails),
+      rules,
     };
   }
 
@@ -216,33 +200,41 @@ class BuildService {
 
   /**
    * Validate a specific rule against the build details.
-   * This method checks if the build contains the necessary products
-   * and validates the attributes based on the rule.
-   * If the validation fails, it returns an error message.
+   * The rule only runs when every product it references is in the build.
+   *
    * @param rule - The rule to validate against.
    * @param build - The build details to validate.
-   * @returns A string error message if validation fails, otherwise undefined.
+   * @returns The rule result, or undefined if the rule cannot run on this build.
    */
   protected validateRule<T extends Build.Rule.Mapping>(
     rule: Build.Rule<T>,
     build: Partial<Build.Details>
-  ) {
-    const hasProducts = Object.values(rule.attributes).reduce((acc, [product]) => {
-      if (Array.isArray(build[product])) {
-        return acc && build[product].length > 0;
-      }
-      return acc && Boolean(build[product]);
-    }, true);
+  ): Build.RuleResult | undefined {
+    const hasProducts = Object.values(rule.attributes).every(([product]) => {
+      const details = build[product];
+      return Array.isArray(details) ? details.length > 0 : Boolean(details);
+    });
 
     if (!hasProducts) return;
 
-    const attributes = this.getValidateAttributes(rule, build);
-    const validateResult = rule.validate(attributes);
+    const outcome = rule.validate(this.getValidateAttributes(rule, build));
 
-    if (!validateResult || typeof validateResult === "string")
-      return { error: validateResult, attributes };
+    if (outcome === undefined) return { status: "passed", incompatible: {}, missing: {} };
 
-    return { missing: this.parseValidateResult(rule, build, validateResult) };
+    if (typeof outcome === "string")
+      return { status: "failed", error: outcome, incompatible: {}, missing: {} };
+
+    const incompatible = this.parseValidateResult(rule, build, outcome.incompatible);
+    const missing = this.parseValidateResult(rule, build, outcome.missing);
+
+    const status: Build.RuleStatus =
+      Object.keys(incompatible).length > 0
+        ? "failed"
+        : Object.keys(missing).length > 0
+          ? "incomplete"
+          : "passed";
+
+    return { status, incompatible, missing };
   }
 
   /**
@@ -309,39 +301,46 @@ class BuildService {
   }
 
   /**
-   * Parse the validation result for a specific rule and build.
-   * This method processes the validation result and maps it to the build details.
+   * Map the per attribute messages of a rule to the ids of the parts they belong to.
    *
-   * @param rule - The rule to parse the validation result for.
-   * @param build - The build details to parse the validation result against.
-   * @param result - The validation result to parse.
-   * @returns A record mapping product IDs to their respective validation errors.
+   * @param rule - The rule that produced the messages.
+   * @param build - The build details the rule was validated against.
+   * @param result - The per attribute messages.
+   * @returns A record mapping part ids to their messages.
    */
   protected parseValidateResult<T extends Build.Rule.Mapping>(
     rule: Build.Rule<T>,
     build: Partial<Build.Details>,
-    result: Build.Rule.Result<T>
+    result?: Build.Rule.Result<T>
   ) {
     const parsed: Record<string, string[]> = {};
 
-    Object.entries(result).forEach(([key, value]) => {
-      const validateAttr = key as keyof T;
-      const [product] = rule.attributes[validateAttr];
+    const add = (id: string, messages: string | string[] | undefined) => {
+      if (!messages || messages.length === 0) return;
+      parsed[id] = [...(parsed[id] ?? []), ...(Array.isArray(messages) ? messages : [messages])];
+    };
 
-      if (!Array.isArray(value) && !Array.isArray(build[product])) {
-        const id = build[product]!.id;
-        if (!parsed[id]) parsed[id] = [];
-        parsed[id] = [...parsed[id], value];
-        return;
+    for (const [key, value] of Object.entries(result ?? {})) {
+      const [product] = rule.attributes[key as keyof T];
+      const details = build[product];
+
+      if (!details || value === undefined) continue;
+
+      if (!Array.isArray(details)) {
+        add(details.id, value as string | string[]);
+        continue;
       }
 
-      value.forEach((error: string[] | string | undefined, index: number) => {
-        if (!error || !Array.isArray(build[product])) return undefined;
-        const id = build[product][index].id;
-        if (!parsed[id]) parsed[id] = [];
-        parsed[id] = Array.isArray(error) ? [...parsed[id], ...error] : [...parsed[id], error];
-      });
-    });
+      if (Array.isArray(value)) {
+        // One entry per part of a multi part product (e.g. each RAM kit).
+        value.forEach((messages: string | string[] | undefined, index: number) => {
+          if (details[index]) add(details[index].id, messages);
+        });
+      } else {
+        // A single message about a multi part product applies to all of its parts.
+        details.forEach((detail) => add(detail.id, value as string));
+      }
+    }
 
     return parsed;
   }

@@ -5,10 +5,12 @@ import { isAxiosError } from "axios";
 import { createContext, useActionState, useContext } from "react";
 import axiosInstance from "@/lib/axios";
 
-const DefaultResult: Build.Result = { missing: {}, rules: {}, products: {} };
+const DefaultResult: Build.Result = { rules: {}, products: {} };
 
 type ValidationState = {
   result: Build.Result;
+  /** Whether the build has been validated at least once. */
+  validated: boolean;
   /** The error message when the validation request failed. */
   error?: string;
 };
@@ -20,6 +22,7 @@ type Validation = ValidationState & {
 
 const ValidationContext = createContext<Validation>({
   result: DefaultResult,
+  validated: false,
   pending: false,
   validate: function (): void {
     throw new Error("You are trying to call validate without a context.");
@@ -41,15 +44,15 @@ function useValidateAction() {
       try {
         const response = await axiosInstance.post<Build.Result>(`/build/validate`, list);
 
-        return { result: response.data };
+        return { result: response.data, validated: true };
       } catch (err) {
         console.error(err);
         // Keep the previous result visible and surface the error instead of
         // silently resetting to the "not validated yet" state.
-        return { result: previous.result, error: getErrorMessage(err) };
+        return { ...previous, error: getErrorMessage(err) };
       }
     },
-    { result: DefaultResult }
+    { result: DefaultResult, validated: false }
   );
 
   return { ...state, validate: setState, pending } as const;
@@ -65,4 +68,21 @@ function useValidation() {
   return useContext(ValidationContext);
 }
 
-export { ValidationProvider, useValidation };
+/**
+ * Collect the messages of every rule about one part.
+ * @param result - The validation result.
+ * @param id - The part id.
+ */
+function getPartMessages(result: Build.Result, id: string) {
+  const incompatible: string[] = [];
+  const missing: string[] = [];
+
+  for (const rule of Object.values(result.rules)) {
+    incompatible.push(...(rule.incompatible[id] ?? []));
+    missing.push(...(rule.missing[id] ?? []));
+  }
+
+  return { incompatible, missing };
+}
+
+export { ValidationProvider, useValidation, getPartMessages };

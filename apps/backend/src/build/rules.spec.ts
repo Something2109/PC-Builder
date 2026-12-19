@@ -65,15 +65,24 @@ describe("Build rules", () => {
 
     it("reports too many sticks for the mainboard", () => {
       const result = RAMRule.validate(asAny({ ...board, rams: [ram, ram, ram] })) as any;
-      expect(result.main_board_slot).toEqual(expect.stringContaining("exceed"));
+      expect(result.incompatible.main_board_slot).toEqual(expect.stringContaining("exceed"));
     });
 
     it("only reports errors for the incompatible kit", () => {
       const result = RAMRule.validate(
         asAny({ ...board, rams: [ram, { ...ram, interface: "DDR4" }] })
       ) as any;
-      expect(result.rams[0]).toBeUndefined();
-      expect(result.rams[1]).toEqual([expect.stringContaining("DDR4")]);
+      expect(result.incompatible.rams[0]).toBeUndefined();
+      expect(result.incompatible.rams[1]).toEqual([expect.stringContaining("DDR4")]);
+      expect(result.missing).toBeUndefined();
+    });
+
+    it("separates missing RAM information from incompatibilities", () => {
+      const result = RAMRule.validate(
+        asAny({ ...board, rams: [{ interface: "DDR5", form_factor: "DIMM" }] })
+      ) as any;
+      expect(result.incompatible).toBeUndefined();
+      expect(result.missing.rams[0]).toEqual(["RAM kit is not specified."]);
     });
 
     it("filters mainboards with at least as many slots as RAM sticks", () => {
@@ -121,7 +130,7 @@ describe("Build rules", () => {
   ])("%s", (_, rule: any, key) => {
     it("does not throw when the socket list is missing", () => {
       expect(() => rule.validate({ mainboard_socket: "AM5" })).not.toThrow();
-      expect(rule.validate({ mainboard_socket: "AM5" })).toHaveProperty(key);
+      expect(rule.validate({ mainboard_socket: "AM5" }).missing).toHaveProperty(key);
     });
 
     it("rejects an incompatible socket", () => {

@@ -15,7 +15,12 @@ const CasePSURule: AttributeRule<typeof attributes> = {
   attributes,
 
   validate(build) {
-    const result: ReturnType<typeof this.validate> = {};
+    const result: {
+      psu_form_factor?: string;
+      case_psu_support?: string;
+      psu_length?: string;
+      case_psu_length?: string;
+    } = {};
     const { psu_form_factor, psu_length, case_psu_length } = build;
     const case_psu_support = build.case_psu_support ?? [];
 
@@ -38,7 +43,7 @@ const CasePSURule: AttributeRule<typeof attributes> = {
     const canCheckFormFactor = Boolean(psu_form_factor) && case_psu_support.length > 0;
     const canCheckLength = Boolean(psu_length) && Boolean(case_psu_length);
 
-    if (!canCheckFormFactor && !canCheckLength) return result;
+    if (!canCheckFormFactor && !canCheckLength) return { missing: result };
 
     if (
       psu_form_factor &&

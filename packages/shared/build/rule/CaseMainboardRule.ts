@@ -12,7 +12,7 @@ const CaseMainboardRule: AttributeRule<typeof attributes> = {
   attributes,
 
   validate(build) {
-    const result: ReturnType<typeof this.validate> = {};
+    const result: { mainboard_form_factor?: string; case_main_support?: string } = {};
     const { mainboard_form_factor, case_main_support } = build;
 
     if (!mainboard_form_factor) {
@@ -23,7 +23,7 @@ const CaseMainboardRule: AttributeRule<typeof attributes> = {
       result.case_main_support = "Case Mainboard form factor is not specified.";
     }
 
-    if (!mainboard_form_factor || !case_main_support?.length) return result;
+    if (!mainboard_form_factor || !case_main_support?.length) return { missing: result };
 
     if (!case_main_support.includes(mainboard_form_factor)) {
       return `The case does not support the mainboard ${mainboard_form_factor} form factor.`;

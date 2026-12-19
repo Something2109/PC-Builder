@@ -123,14 +123,28 @@ interface ProductRule {
   validate(build: BuildPartDetails): { [key in Products]?: string };
 }
 
+/**
+ * The outcome of an attribute rule validation:
+ * - `undefined`: the parts are compatible.
+ * - `string`: the parts are incompatible (rule level message).
+ * - an object: per attribute messages, split into
+ *   `incompatible` (the parts do not fit together) and
+ *   `missing` (not enough information to check).
+ */
+type RuleOutcome<T extends BuildAttributeMapping> =
+  | string
+  | undefined
+  | {
+      incompatible?: BuildValidateResult<T>;
+      missing?: BuildValidateResult<T>;
+    };
+
 interface AttributeRule<T extends BuildAttributeMapping> {
   name: string;
 
   attributes: T;
 
-  validate(
-    build: Readonly<BuildValidateAttributes<T>>
-  ): BuildValidateResult<T> | string | undefined;
+  validate(build: Readonly<BuildValidateAttributes<T>>): RuleOutcome<T>;
 
   filter(build: Readonly<BuildValidateAttributes<T>>): BuildFilterAttributes<T>;
 }
@@ -138,6 +152,7 @@ interface AttributeRule<T extends BuildAttributeMapping> {
 export type {
   ProductRule,
   AttributeRule,
+  RuleOutcome,
   BuildPartList,
   BuildPartDetails,
   BuildAttributeMapping,

@@ -79,55 +79,93 @@ describe("BuildService", () => {
   });
 
   describe("validate", () => {
-    it("should run validation rules and return errors/missing issues if there are mismatches", async () => {
-      const buildList = {
+    const parts: Record<string, any> = {
+      "cpu-1": { id: "cpu-1", part: Products.CPU, [Infos.CPU_SPEC]: { socket: "LGA1700" } },
+      "mobo-1": {
+        id: "mobo-1",
+        part: Products.MAIN,
+        [Infos.MAIN_SPEC]: {
+          socket: "AM4",
+          ram_interface: "DDR5",
+          ram_form_factor: "DIMM",
+          ram_slot: 2,
+        },
+      },
+      "ram-ok": {
+        id: "ram-ok",
+        part: Products.RAM,
+        [Infos.RAM_SPEC]: { interface: "DDR5", form_factor: "DIMM", kit: 2 },
+      },
+      "ram-ddr4": {
+        id: "ram-ddr4",
+        part: Products.RAM,
+        [Infos.RAM_SPEC]: { interface: "DDR4", form_factor: "DIMM", kit: 2 },
+      },
+    };
+
+    beforeEach(() => {
+      partDatabase.list.mockImplementation((options: any) =>
+        Promise.resolve({
+          list: (options.part.id as string[]).map((id) => parts[id]).filter(Boolean),
+          total: 0,
+        })
+      );
+    });
+
+    it("reports a rule level incompatibility as failed", async () => {
+      const result = await service.validate({
         [Products.CPU]: "cpu-1",
         [Products.MAIN]: "mobo-1",
-      };
-
-      // Mock database list to return incompatibilities
-      partDatabase.list.mockImplementation((options: any) => {
-        const ids = options.part.id;
-        if (ids.includes("cpu-1")) {
-          return Promise.resolve({
-            list: [
-              {
-                id: "cpu-1",
-                part: Products.CPU,
-                // CPU has a socket of LGA1700
-                socket: "LGA1700",
-                core: {
-                  socket: "LGA1700",
-                },
-              },
-            ],
-            total: 1,
-          });
-        }
-        if (ids.includes("mobo-1")) {
-          return Promise.resolve({
-            list: [
-              {
-                id: "mobo-1",
-                part: Products.MAIN,
-                // Motherboard has socket of AM4
-                socket: "AM4",
-                board: {
-                  socket: "AM4",
-                },
-              },
-            ],
-            total: 1,
-          });
-        }
-        return Promise.resolve({ list: [], total: 0 });
       });
 
-      const result = await service.validate(buildList);
+      expect(result.rules["CPU Mainboard Socket Compatibility Rule"]).toEqual(
+        expect.objectContaining({ status: "failed", error: expect.stringContaining("LGA1700") })
+      );
+      expect(result.products).toHaveProperty(Products.RAM);
+    });
 
-      expect(result).toHaveProperty("products");
-      expect(result).toHaveProperty("rules");
-      expect(result).toHaveProperty("missing");
+    it("reports per part incompatibilities as failed with the part ids", async () => {
+      const result = await service.validate({
+        [Products.MAIN]: "mobo-1",
+        [Products.RAM]: ["ram-ok", "ram-ddr4"],
+      });
+
+      const ram = result.rules["RAM Compatibility Rule"];
+      expect(ram.status).toBe("failed");
+      expect(ram.incompatible["ram-ddr4"]).toEqual([expect.stringContaining("DDR4")]);
+      expect(ram.incompatible["ram-ok"]).toBeUndefined();
+      // 4 sticks in 2 slots: reported on the mainboard.
+      expect(ram.incompatible["mobo-1"]).toEqual([expect.stringContaining("exceed")]);
+    });
+
+    it("marks a passing rule as passed", async () => {
+      const result = await service.validate({
+        [Products.MAIN]: "mobo-1",
+        [Products.RAM]: ["ram-ok"],
+      });
+
+      expect(result.rules["RAM Compatibility Rule"]).toEqual({
+        status: "passed",
+        incompatible: {},
+        missing: {},
+      });
+    });
+
+    it("marks a rule with missing information as incomplete", async () => {
+      parts["ram-nokit"] = {
+        id: "ram-nokit",
+        part: Products.RAM,
+        [Infos.RAM_SPEC]: { interface: "DDR5", form_factor: "DIMM" },
+      };
+
+      const result = await service.validate({
+        [Products.MAIN]: "mobo-1",
+        [Products.RAM]: ["ram-nokit"],
+      });
+
+      const ram = result.rules["RAM Compatibility Rule"];
+      expect(ram.status).toBe("incomplete");
+      expect(ram.missing["ram-nokit"]).toEqual(["RAM kit is not specified."]);
     });
   });
 

@@ -19,6 +19,7 @@ import {
   BuildValidateAttributes,
   ProductRule,
   AttributeRule,
+  RuleOutcome,
 } from "./utils";
 import Part, { Information } from "../part";
 import { Infos, Products } from "../part";
@@ -75,15 +76,31 @@ namespace Build {
 
   export type Details<T = Part.Model> = BuildPartDetails<T>;
 
+  /**
+   * The validation result of a build.
+   */
   export type Result = {
+    /** Required products that are missing, keyed by product. */
     products: ReturnType<ProductRule["validate"]>;
+    /** The result of every compatibility rule that could run on the build, keyed by rule name. */
     rules: { [name in string]: RuleResult };
-    missing: { [id in string]: { [attr in string]: string[] } };
   };
 
+  /**
+   * - `passed`: the parts are compatible.
+   * - `failed`: the parts are incompatible.
+   * - `incomplete`: some part lacks the information needed to check.
+   */
+  export type RuleStatus = "passed" | "failed" | "incomplete";
+
   export type RuleResult = {
+    status: RuleStatus;
+    /** Rule level message. */
     error?: string;
-    attributes: BuildValidateResult<BuildAttributeMapping>;
+    /** Incompatibility messages per part id. */
+    incompatible: { [id in string]: string[] };
+    /** Missing information messages per part id. */
+    missing: { [id in string]: string[] };
   };
 
   export type Rule<T extends BuildAttributeMapping> = AttributeRule<T>;
@@ -96,6 +113,8 @@ namespace Build {
     export type Attributes<T extends Mapping> = BuildValidateAttributes<T>;
 
     export type Result<T extends Mapping> = BuildValidateResult<T>;
+
+    export type Outcome<T extends Mapping> = RuleOutcome<T>;
 
     export type Filter<T extends Mapping> = BuildFilterAttributes<T>;
 

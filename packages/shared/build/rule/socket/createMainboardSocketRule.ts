@@ -46,7 +46,7 @@ function createMainboardSocketRule<K extends string, P extends Products>(
       }
 
       if (!mainboard_socket || !sockets?.length)
-        return result as BuildValidateResult<SocketRuleAttributes<K, P>>;
+        return { missing: result as BuildValidateResult<SocketRuleAttributes<K, P>> };
 
       if (!sockets.includes(mainboard_socket)) {
         return `The mainboard ${mainboard_socket} socket is not compatible with the ${label}.`;
