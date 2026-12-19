@@ -34,6 +34,10 @@
 ### Data Stores
 
 - MySQL: Primary relational store for structured entities (via Sequelize). Auto-loads models.
+  - The schema is managed by migrations ([apps/backend/models/migrations](../../apps/backend/models/migrations)), never synced from the models (`synchronize: false`).
+  - Pending migrations run when the app starts (`MigrationService`); skip with `DB_MIGRATE=false` and run `npm run migrate --workspace=apps/backend` (`-- status`, `-- down`) instead.
+  - To change the schema: change the entity, add `models/migrations/NNNN-description.ts` (`up`/`down` with the `QueryInterface`), list it in `models/migrations/index.ts`. Never edit a released migration.
+  - A part information attribute is declared in the shared zod schema, the entity and the product mapping; [schema-consistency.spec.ts](../../apps/backend/models/schema-consistency.spec.ts) checks they match.
 - MongoDB: Document store (via Mongoose) used for notion-like articles and content.
 
 ### Security & Middleware

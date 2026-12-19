@@ -1,0 +1,75 @@
+ 
+import { QueryInterface } from "sequelize";
+
+import Migrations from ".";
+import { up } from "./0001-baseline";
+import BaselineSchema from "./0001-baseline.sql";
+
+process.env.DATABASE_NAME ??= "test";
+process.env.DATABASE_HOST ??= "localhost";
+process.env.DATABASE_PORT ??= "3306";
+process.env.DATABASE_USERNAME ??= "test";
+process.env.DATABASE_PASSWORD ??= "test";
+
+describe("Migrations", () => {
+  it("are named in order with unique names", () => {
+    const names = Migrations.map(({ name }) => name);
+
+    expect(new Set(names).size).toBe(names.length);
+    expect([...names].sort()).toEqual(names);
+    names.forEach((name) => expect(name).toMatch(/^\d{4}-[a-z0-9-]+$/));
+  });
+
+  describe("0001-baseline", () => {
+    it("creates the table of every model", () => {
+      const { Connection } = require("@/models/Connection");
+      const tables = Object.values(Connection.models).map((model: any) => model.getTableName());
+
+      expect(BaselineSchema.map(({ table }) => table).sort()).toEqual([...tables].sort());
+    });
+
+    it("only creates the missing tables, with their indexes", async () => {
+      const existing = new Set(BaselineSchema.map(({ table }) => table));
+      existing.delete("part_information");
+      const query = jest.fn();
+      const queryInterface = {
+        tableExists: jest.fn(async (table: string) => existing.has(table)),
+        sequelize: { query },
+      } as unknown as QueryInterface;
+
+      await up({ context: queryInterface });
+
+      const statements = query.mock.calls.map(([sql]) => sql as string);
+      expect(statements[0]).toMatch(/^CREATE TABLE IF NOT EXISTS `part_information`/);
+      expect(
+        statements.slice(1).every((sql) => sql.startsWith("ALTER TABLE `part_information`"))
+      ).toBe(true);
+      expect(statements).toHaveLength(
+        BaselineSchema.find(({ table }) => table === "part_information")!.statements.length
+      );
+    });
+
+    it("leaves an existing database untouched", async () => {
+      const query = jest.fn();
+      const queryInterface = {
+        tableExists: jest.fn(async () => true),
+        sequelize: { query },
+      } as unknown as QueryInterface;
+
+      await up({ context: queryInterface });
+
+      expect(query).not.toHaveBeenCalled();
+    });
+
+    it("creates the referenced tables first", () => {
+      const order = BaselineSchema.map(({ table }) => table);
+
+      for (const { table, statements } of BaselineSchema) {
+        for (const [, referenced] of statements[0].matchAll(/REFERENCES `([^`]+)`/g)) {
+          if (referenced === table) continue;
+          expect(order.indexOf(referenced)).toBeLessThan(order.indexOf(table));
+        }
+      }
+    });
+  });
+});
