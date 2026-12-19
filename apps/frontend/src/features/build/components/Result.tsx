@@ -5,7 +5,20 @@ import { useValidation } from "@/features/build/hooks/Validation";
 export default function BuildResultList() {
   const {
     result: { rules },
+    error: requestError,
   } = useValidation();
+
+  if (requestError) {
+    return (
+      <div
+        role="alert"
+        className="rounded-xl border border-red-500/20 bg-red-500/10 p-4 text-xs text-red-500"
+      >
+        <strong className="block text-sm">Could not check compatibility</strong>
+        {requestError}
+      </div>
+    );
+  }
 
   // If rules is empty, validation hasn't run yet
   if (Object.keys(rules).length === 0) {

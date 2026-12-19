@@ -24,23 +24,18 @@ const PCIeRule: AttributeRule<typeof attributes> = {
   },
 
   filter(build) {
-    const { graphic_card_pcie, mainboard_pcie } = build;
+    const { graphic_card_pcie } = build;
     const result: ReturnType<typeof this.filter> = {};
 
+    // A graphic card needs a PCIe x16 slot on the mainboard.
     if (graphic_card_pcie && graphic_card_pcie.length > 0) {
       result.mainboard_pcie = {
         width: ["x16"],
       };
     }
 
-    if (mainboard_pcie && mainboard_pcie.length > 0) {
-      const versions = mainboard_pcie
-        .filter((val) => val && val.width === "x16" && val.count > 0)
-        .map((val) => val!.version)
-        .filter((version): version is number => typeof version === "number");
-
-      if (versions.length > 0) result.graphic_card_pcie = [0, Math.max(...versions)];
-    }
+    // PCIe is backward compatible: any graphic card works in any x16 slot
+    // (only the bandwidth is limited), so graphic cards are not filtered by version.
 
     return result;
   },

@@ -97,16 +97,20 @@ describe("Build rules", () => {
       expect(result).toEqual(expect.stringContaining("x16"));
     });
 
-    it("filters graphic cards by the highest x16 PCIe version", () => {
-      const filter = PCIeRule.filter(asAny({ mainboard_pcie: [x16(5), x16(3)] })) as any;
-      expect(filter.graphic_card_pcie).toEqual([0, 5]);
+    it("does not filter graphic cards by PCIe version (backward compatible)", () => {
+      const filter = PCIeRule.filter(asAny({ mainboard_pcie: [x16(3)] })) as any;
+      expect(filter.graphic_card_pcie).toBeUndefined();
     });
 
-    it("does not produce an open-ended filter when there is no x16 slot", () => {
-      const filter = PCIeRule.filter(
-        asAny({ mainboard_pcie: [{ width: "x4", version: 4, count: 1 }] })
-      ) as any;
-      expect(filter.graphic_card_pcie).toBeUndefined();
+    it("requires an x16 slot when filtering mainboards for a graphic card", () => {
+      const filter = PCIeRule.filter(asAny({ graphic_card_pcie: [5] })) as any;
+      expect(filter.mainboard_pcie).toEqual({ width: ["x16"] });
+    });
+
+    it("passes a newer card in an older x16 slot", () => {
+      expect(
+        PCIeRule.validate(asAny({ graphic_card_pcie: [5], mainboard_pcie: [x16(3)] }))
+      ).toBeUndefined();
     });
   });
 

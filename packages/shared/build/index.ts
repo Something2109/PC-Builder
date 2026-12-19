@@ -23,6 +23,34 @@ import {
 import Part, { Information } from "../part";
 import { Infos, Products } from "../part";
 
+type ProductInfoMapping = { [key in Products]?: { [info in Infos]?: string[] } };
+
+/**
+ * Add the information (and attributes) referenced by {@link rule} into {@link acc}.
+ * A tuple without attribute requests every attribute of the information.
+ *
+ * @param skipProduct - A product whose own information should not be added.
+ */
+function addRuleAttributes(
+  acc: ProductInfoMapping,
+  rule: AttributeRule<BuildAttributeMapping>,
+  skipProduct?: Products
+) {
+  for (const [product, info, attr] of Object.values(rule.attributes)) {
+    if (product === skipProduct) continue;
+
+    acc[product] ??= {};
+    const attributes = (acc[product][info] ??= []);
+
+    const added = attr ? [attr] : Information.Info.shape[info].keyof().options;
+    for (const value of added) {
+      if (!attributes.includes(value)) attributes.push(value);
+    }
+  }
+
+  return acc;
+}
+
 const ProductRuleList: AttributeRule<BuildAttributeMapping>[] = [
   CPUMainboardSocketRule,
   MainboardAIOSocketRule,
@@ -112,28 +140,15 @@ namespace Build {
      * This is used to filter the product list based on the selected build
      * and prevent unnecessary information be queried.
      */
-    export const ValidateAttributes = ProductRuleList.reduce(
-      (acc, rule) => {
-        for (const v of Object.values(rule.attributes)) {
-          const [filterProduct, info, attr] = v;
-
-          acc[filterProduct] ??= {};
-
-          if (!attr) acc[filterProduct][info] = Information.Info.shape[info].keyof().options;
-
-          acc[filterProduct][info] ??= [];
-
-          if (attr && !acc[filterProduct][info].includes(attr)) acc[filterProduct][info].push(attr);
-        }
-        return acc;
-      },
+    export const ValidateAttributes = ProductRuleList.reduce<ProductInfoMapping>(
+      (acc, rule) => addRuleAttributes(acc, rule),
       // Start from the info required by the product requirement rule.
       Object.fromEntries(
         Object.entries(ProductCompatibleRule.attributes ?? {}).map(([product, infos]) => [
           product,
           Object.fromEntries(Object.entries(infos).map(([info, attrs]) => [info, [...attrs]])),
         ])
-      ) as { [key in Products]?: { [info in Infos]?: string[] } }
+      )
     );
 
     /**
@@ -157,34 +172,15 @@ namespace Build {
       Object.entries(Rule).map(([key, rules]) => {
         const product = key as Products;
 
-        const productInfoMapping = rules.reduce(
-          (acc, rule) => {
-            for (const v of Object.values(rule.attributes)) {
-              const [filterProduct, info, attr] = v;
-
-              if (filterProduct === product) continue;
-
-              acc[filterProduct] ??= {};
-
-              if (!attr) acc[filterProduct][info] = Information.Info.shape[info].keyof().options;
-
-              acc[filterProduct][info] ??= [];
-
-              if (attr && !acc[filterProduct][info].includes(attr))
-                acc[filterProduct][info].push(attr);
-            }
-            return acc;
-          },
-          {} as { [key in Products]?: { [info in Infos]?: string[] } }
-        );
-
-        return [product, productInfoMapping];
+        return [
+          product,
+          rules.reduce<ProductInfoMapping>(
+            (acc, rule) => addRuleAttributes(acc, rule, product),
+            {}
+          ),
+        ];
       })
-    ) as {
-      [key in Products]?: {
-        [key in Products]?: { [info in Infos]?: string[] };
-      };
-    };
+    ) as { [key in Products]?: ProductInfoMapping };
   }
 }
 
