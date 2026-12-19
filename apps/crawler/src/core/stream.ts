@@ -349,12 +349,9 @@ class CrawlStream<Raw, Final = Raw, Fetched = Response> extends Duplex {
         // Scrapers may return null from `path()` when there is no next page
         const nextRequests = (next ?? []).filter((item): item is RequestOptions => Boolean(item));
 
-        const extracted = await Promise.all(
-          raw.map(async (item, index) => {
-            const extractCacheKey = `extract:${info.product}:${info.index}:${index}:${Date.now()}:${Math.random()}`;
-            await this.cache.set(extractCacheKey, item);
-            return this.createNextCrawlInfo(info, InternalStage.Extract, extractCacheKey);
-          })
+        // Items stay in memory: they are small next to the page they came from
+        const extracted = raw.map((item) =>
+          this.createNextCrawlInfo(info, InternalStage.Extract, item)
         );
         await this.cache.delete(fetchCacheKey);
 
@@ -381,18 +378,14 @@ class CrawlStream<Raw, Final = Raw, Fetched = Response> extends Duplex {
         const url = info.data[InternalStage.Init].url;
         const api = this.info || (await ScraperRegistry.getScraper(url.hostname));
 
-        const extractCacheKey = info.data.extract;
-        const rawData = await this.cache.get<Raw>(extractCacheKey);
+        const rawData = info.data[InternalStage.Extract] as Raw;
 
         let result: Final = rawData as unknown as Final;
         if (api.parse) {
           result = (await api.parse(rawData, info)) as Final;
         }
-        await this.cache.delete(extractCacheKey);
 
-        const parseCacheKey = `parse:${info.product}:${info.index}:${Date.now()}:${Math.random()}`;
-        await this.cache.set(parseCacheKey, result);
-        return this.createNextCrawlInfo(info, InternalStage.Parse, parseCacheKey);
+        return this.createNextCrawlInfo(info, InternalStage.Parse, result);
       },
       { onError: this.onStageError }
     );
@@ -419,8 +412,13 @@ class CrawlStream<Raw, Final = Raw, Fetched = Response> extends Duplex {
         try {
           if (chunk && typeof chunk === "object" && !chunk.error) {
             if (isFinal) {
-              const parseKey = chunk.data[chunk.stage];
-              const parsedData = await self.cache.get<any>(parseKey);
+              const parsedData = chunk.data[chunk.stage];
+              // Nothing to emit (and push(null) would end the stream early)
+              if (parsedData === null || parsedData === undefined) {
+                // `finally` below still settles the unit
+                callback();
+                return;
+              }
 
               let domain = "default";
               try {
@@ -455,11 +453,11 @@ class CrawlStream<Raw, Final = Raw, Fetched = Response> extends Duplex {
 
               if (process.connected) {
                 process.send?.({ trace });
-                this.push({ result: parsedData, info: chunk });
+                // Send only what the parent needs, not the raw item kept in chunk.data
+                this.push({ result: parsedData, info: summarizeCrawlInfo(chunk) });
               } else {
                 this.push(parsedData);
               }
-              await self.cache.delete(parseKey);
             } else {
               this.push(chunk);
             }
@@ -518,6 +516,16 @@ function requestKey(request: RequestObject): string {
   const method = (request.method ?? "GET").toUpperCase();
   const body = typeof request.body === "string" ? request.body : "";
   return `${method} ${url.href} ${body}`;
+}
+
+/** The part of a {@link CrawlInfo} worth sending to the parent process. */
+function summarizeCrawlInfo(info: CrawlInfo) {
+  return {
+    product: info.product,
+    stage: info.stage,
+    request: info.request,
+    data: { [InternalStage.Init]: info.data[InternalStage.Init] },
+  };
 }
 
 export { CrawlStream };

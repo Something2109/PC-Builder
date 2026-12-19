@@ -22,9 +22,12 @@ enum InternalStage {
 
 type CrawlStageResult = {
   [InternalStage.Init]: RequestObject;
+  /** Cache key of the response body: payloads can be large, so they go to the crawl cache. */
   [InternalStage.Fetch]: string;
-  [InternalStage.Extract]: string;
-  [InternalStage.Parse]: string;
+  /** The raw item returned by `extract`, held in memory. */
+  [InternalStage.Extract]: unknown;
+  /** The result returned by `parse`, held in memory. */
+  [InternalStage.Parse]: unknown;
 };
 
 /**
