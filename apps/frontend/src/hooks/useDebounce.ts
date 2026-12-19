@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 export function useDebounceValue<T>(value: T, delay: number) {
-  const [debouncedValue, setDebouncedValue] = useState<T>();
+  const [debouncedValue, setDebouncedValue] = useState<T>(value);
 
   useEffect(() => {
     const handler = setTimeout(() => {
