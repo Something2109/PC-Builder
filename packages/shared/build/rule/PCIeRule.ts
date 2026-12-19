@@ -17,6 +17,9 @@ const PCIeRule: AttributeRule<typeof attributes> = {
     if (!mainboard_pcie || !graphic_card_pcie)
       return "Not enough information to validate PCIe compatibility.";
 
+    const hasX16Slot = mainboard_pcie.some((slot) => slot?.width === "x16" && slot.count > 0);
+    if (!hasX16Slot) return "The mainboard has no PCIe x16 slot for the graphic card.";
+
     return;
   },
 
@@ -31,11 +34,12 @@ const PCIeRule: AttributeRule<typeof attributes> = {
     }
 
     if (mainboard_pcie && mainboard_pcie.length > 0) {
-      const version = mainboard_pcie
-        .filter((val) => val && val.width === "x16" && val?.count > 0)
-        .map((val) => val!.version);
+      const versions = mainboard_pcie
+        .filter((val) => val && val.width === "x16" && val.count > 0)
+        .map((val) => val!.version)
+        .filter((version): version is number => typeof version === "number");
 
-      result.graphic_card_pcie = [0, version[version.length - 1]];
+      if (versions.length > 0) result.graphic_card_pcie = [0, Math.max(...versions)];
     }
 
     return result;

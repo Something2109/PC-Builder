@@ -2,7 +2,7 @@ import { Test, TestingModule } from "@nestjs/testing";
 import { BuildService } from "./build.service";
 import { LIST_INTERFACE } from "src/part/interface/database.interface";
 import { PARSE_INTERFACE } from "src/part/interface/part.interface";
-import { Products } from "@pc-builder/shared/part";
+import { Infos, Products } from "@pc-builder/shared/part";
 
 describe("BuildService", () => {
   let service: BuildService;
@@ -128,6 +128,86 @@ describe("BuildService", () => {
       expect(result).toHaveProperty("products");
       expect(result).toHaveProperty("rules");
       expect(result).toHaveProperty("missing");
+    });
+  });
+
+  describe("duplicated ids", () => {
+    it("keeps duplicated parts (e.g. two identical RAM kits)", async () => {
+      partDatabase.list.mockResolvedValue({
+        list: [{ id: "ram-1", part: Products.RAM, name: "Kit" }],
+        total: 1,
+      });
+
+      const result = await service.getPartDetails({ [Products.RAM]: ["ram-1", "ram-1"] });
+
+      expect(partDatabase.list).toHaveBeenCalledWith(
+        expect.objectContaining({ part: { id: ["ram-1"] }, limit: 1 }),
+        expect.anything()
+      );
+      expect(result[Products.RAM]).toHaveLength(2);
+    });
+  });
+
+  describe("getSuitablePart filter merging", () => {
+    const cpu = { id: "cpu-1", part: Products.CPU, [Infos.CPU_SPEC]: { socket: "LGA1700" } };
+    const cooler = {
+      id: "cooler-1",
+      part: Products.COOLER,
+      [Infos.CPU_BLOCK_SOCKET]: [{ socket: "AM4" }, { socket: "LGA1700" }],
+    };
+
+    beforeEach(() => {
+      partDatabase.list.mockImplementation((options: any) => {
+        const ids: string[] | undefined = options.part?.id;
+        if (ids) {
+          return Promise.resolve({
+            list: [cpu, cooler].filter((item) => ids.includes(item.id)),
+            total: 1,
+          });
+        }
+        return Promise.resolve({ list: [], total: 0 });
+      });
+    });
+
+    const lastListOptions = () => partDatabase.list.mock.calls.at(-1)[0];
+
+    it("intersects constraints from several rules instead of overwriting them", async () => {
+      parseService.options.mockReturnValue({ page: 1, limit: 10 });
+
+      await service.getSuitablePart(
+        Products.MAIN,
+        { [Products.CPU]: "cpu-1", [Products.COOLER]: "cooler-1" },
+        {}
+      );
+
+      expect(lastListOptions()[Infos.MAIN_SPEC].socket).toEqual(["LGA1700"]);
+    });
+
+    it("keeps the user's own filters on the same info", async () => {
+      parseService.options.mockReturnValue({
+        page: 1,
+        limit: 10,
+        [Infos.MAIN_SPEC]: { form_factor: ["ATX"] },
+      });
+
+      await service.getSuitablePart(Products.MAIN, { [Products.CPU]: "cpu-1" }, {});
+
+      expect(lastListOptions()[Infos.MAIN_SPEC]).toEqual({
+        form_factor: ["ATX"],
+        socket: ["LGA1700"],
+      });
+    });
+
+    it("returns an empty list when the user's filter contradicts the build", async () => {
+      parseService.options.mockReturnValue({
+        page: 1,
+        limit: 10,
+        [Infos.MAIN_SPEC]: { socket: ["AM5"] },
+      });
+
+      const result = await service.getSuitablePart(Products.MAIN, { [Products.CPU]: "cpu-1" }, {});
+
+      expect(result).toEqual({ list: [], total: 0 });
     });
   });
 

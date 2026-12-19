@@ -19,11 +19,11 @@ const CaseMainboardRule: AttributeRule<typeof attributes> = {
       result.mainboard_form_factor = "Mainboard form factor is not specified.";
     }
 
-    if (case_main_support.length === 0) {
+    if (!case_main_support?.length) {
       result.case_main_support = "Case Mainboard form factor is not specified.";
     }
 
-    if (!mainboard_form_factor || case_main_support.length === 0) return result;
+    if (!mainboard_form_factor || !case_main_support?.length) return result;
 
     if (!case_main_support.includes(mainboard_form_factor)) {
       return `The case does not support the mainboard ${mainboard_form_factor} form factor.`;

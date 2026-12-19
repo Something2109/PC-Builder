@@ -1,0 +1,158 @@
+import Build from "@pc-builder/shared/build";
+import CaseMainboardRule from "@pc-builder/shared/build/rule/CaseMainboardRule";
+import CasePSURule from "@pc-builder/shared/build/rule/CasePSURule";
+import PCIeRule from "@pc-builder/shared/build/rule/PCIeRule";
+import RAMRule from "@pc-builder/shared/build/rule/RAMRule";
+import MainboardAIOSocketRule from "@pc-builder/shared/build/rule/socket/MainboardAIOSocketRule";
+import MainboardCPUBlockSocketRule from "@pc-builder/shared/build/rule/socket/MainboardCPUBlockSocketRule";
+import MainboardCoolerSocketRule from "@pc-builder/shared/build/rule/socket/MainboardCoolerSocketRule";
+import { Infos, Products } from "@pc-builder/shared/part";
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+const asAny = (value: unknown) => value as any;
+
+describe("Build rules", () => {
+  it("has unique rule names (results are keyed by name)", () => {
+    const names = [Build.Rule.Product, ...Build.Rule.Attribute].map((rule) => rule.name);
+    expect(new Set(names).size).toBe(names.length);
+  });
+
+  describe("CasePSURule", () => {
+    const base = {
+      psu_form_factor: "ATX",
+      case_psu_support: ["ATX"],
+      psu_length: 150,
+      case_psu_length: 200,
+    };
+
+    it("passes a compatible PSU", () => {
+      expect(CasePSURule.validate(asAny(base))).toBeUndefined();
+    });
+
+    it("rejects an unsupported form factor", () => {
+      const result = CasePSURule.validate(asAny({ ...base, case_psu_support: ["SFX"] }));
+      expect(result).toEqual(expect.stringContaining("form factor"));
+    });
+
+    it("does not report a form factor error when the case support is unknown", () => {
+      const result = CasePSURule.validate(asAny({ ...base, case_psu_support: [] }));
+      expect(typeof result).not.toBe("string");
+    });
+
+    it("rejects a PSU longer than the case supports", () => {
+      const result = CasePSURule.validate(asAny({ ...base, psu_length: 250 }));
+      expect(result).toEqual(expect.stringContaining("length"));
+    });
+
+    it("does not throw when the case PSU support is missing", () => {
+      expect(() =>
+        CasePSURule.validate(asAny({ ...base, case_psu_support: undefined }))
+      ).not.toThrow();
+    });
+  });
+
+  describe("RAMRule", () => {
+    const ram = { interface: "DDR5", form_factor: "DIMM", kit: 2 };
+    const board = {
+      main_board_interface: "DDR5",
+      main_board_form_factor: "DIMM",
+      main_board_slot: 4,
+    };
+
+    it("passes compatible RAM", () => {
+      expect(RAMRule.validate(asAny({ ...board, rams: [ram, ram] }))).toBeUndefined();
+    });
+
+    it("reports too many sticks for the mainboard", () => {
+      const result = RAMRule.validate(asAny({ ...board, rams: [ram, ram, ram] })) as any;
+      expect(result.main_board_slot).toEqual(expect.stringContaining("exceed"));
+    });
+
+    it("only reports errors for the incompatible kit", () => {
+      const result = RAMRule.validate(
+        asAny({ ...board, rams: [ram, { ...ram, interface: "DDR4" }] })
+      ) as any;
+      expect(result.rams[0]).toBeUndefined();
+      expect(result.rams[1]).toEqual([expect.stringContaining("DDR4")]);
+    });
+
+    it("filters mainboards with at least as many slots as RAM sticks", () => {
+      const filter = RAMRule.filter(asAny({ rams: [ram, ram] })) as any;
+      expect(filter.main_board_slot).toEqual([4, Number.MAX_SAFE_INTEGER]);
+    });
+
+    it("filters RAM kits by the remaining vacant slots", () => {
+      const filter = RAMRule.filter(asAny({ ...board, rams: [ram] })) as any;
+      expect(filter.rams.kit).toEqual([0, 2]);
+    });
+  });
+
+  describe("PCIeRule", () => {
+    const x16 = (version: number, count = 1) => ({ width: "x16", version, count });
+
+    it("rejects a mainboard without a PCIe x16 slot", () => {
+      const result = PCIeRule.validate(
+        asAny({ graphic_card_pcie: [4], mainboard_pcie: [{ width: "x1", version: 4, count: 2 }] })
+      );
+      expect(result).toEqual(expect.stringContaining("x16"));
+    });
+
+    it("filters graphic cards by the highest x16 PCIe version", () => {
+      const filter = PCIeRule.filter(asAny({ mainboard_pcie: [x16(5), x16(3)] })) as any;
+      expect(filter.graphic_card_pcie).toEqual([0, 5]);
+    });
+
+    it("does not produce an open-ended filter when there is no x16 slot", () => {
+      const filter = PCIeRule.filter(
+        asAny({ mainboard_pcie: [{ width: "x4", version: 4, count: 1 }] })
+      ) as any;
+      expect(filter.graphic_card_pcie).toBeUndefined();
+    });
+  });
+
+  describe.each([
+    ["MainboardCoolerSocketRule", MainboardCoolerSocketRule, "cooler_socket"],
+    ["MainboardAIOSocketRule", MainboardAIOSocketRule, "aio_socket"],
+    ["MainboardCPUBlockSocketRule", MainboardCPUBlockSocketRule, "cpu_block_socket"],
+  ])("%s", (_, rule: any, key) => {
+    it("does not throw when the socket list is missing", () => {
+      expect(() => rule.validate({ mainboard_socket: "AM5" })).not.toThrow();
+      expect(rule.validate({ mainboard_socket: "AM5" })).toHaveProperty(key);
+    });
+
+    it("rejects an incompatible socket", () => {
+      expect(rule.validate({ mainboard_socket: "AM5", [key]: ["LGA1700"] })).toEqual(
+        expect.any(String)
+      );
+    });
+  });
+
+  it("CaseMainboardRule does not throw when the case support is missing", () => {
+    expect(() => CaseMainboardRule.validate(asAny({ mainboard_form_factor: "ATX" }))).not.toThrow();
+  });
+
+  describe("ProductCompatibleRule", () => {
+    it("requires a graphic card when the CPU has no integrated graphics", () => {
+      const result = Build.Rule.Product.validate(asAny({ cpu: { id: "cpu" } }));
+      expect(result[Products.GRAPHIC_CARD]).toBeDefined();
+    });
+
+    it("does not require a graphic card when the CPU has integrated graphics", () => {
+      const result = Build.Rule.Product.validate(
+        asAny({ cpu: { id: "cpu", [Infos.GPU_SPEC]: { family: "Intel UHD" } } })
+      );
+      expect(result[Products.GRAPHIC_CARD]).toBeUndefined();
+    });
+
+    it("does not require integrated graphics when a graphic card is present", () => {
+      const result = Build.Rule.Product.validate(
+        asAny({ cpu: { id: "cpu" }, graphic_card: [{ id: "gpu" }] })
+      );
+      expect(result[Products.GRAPHIC_CARD]).toBeUndefined();
+    });
+
+    it("makes the validation fetch the CPU graphics info", () => {
+      expect(Build.Product.ValidateAttributes[Products.CPU]?.[Infos.GPU_SPEC]).toContain("family");
+    });
+  });
+});

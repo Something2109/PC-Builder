@@ -2,7 +2,6 @@
 
 import ProductCompatibleRule from "./rule/product/ProductCompatibleRule";
 import CPUMainboardSocketRule from "./rule/socket/CPUMainboardSocketRule";
-import GPURule from "./rule/GPURule";
 import MainboardAIOSocketRule from "./rule/socket/MainboardAIOSocketRule";
 import MainboardCPUBlockSocketRule from "./rule/socket/MainboardCPUBlockSocketRule";
 import MainboardCoolerSocketRule from "./rule/socket/MainboardCoolerSocketRule";
@@ -26,7 +25,6 @@ import { Infos, Products } from "../part";
 
 const ProductRuleList: AttributeRule<BuildAttributeMapping>[] = [
   CPUMainboardSocketRule,
-  GPURule,
   MainboardAIOSocketRule,
   MainboardCPUBlockSocketRule,
   MainboardCoolerSocketRule,
@@ -129,7 +127,13 @@ namespace Build {
         }
         return acc;
       },
-      {} as { [key in Products]?: { [info in Infos]?: string[] } }
+      // Start from the info required by the product requirement rule.
+      Object.fromEntries(
+        Object.entries(ProductCompatibleRule.attributes ?? {}).map(([product, infos]) => [
+          product,
+          Object.fromEntries(Object.entries(infos).map(([info, attrs]) => [info, [...attrs]])),
+        ])
+      ) as { [key in Products]?: { [info in Infos]?: string[] } }
     );
 
     /**

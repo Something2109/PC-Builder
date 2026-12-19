@@ -2,7 +2,9 @@ import { LIST_INTERFACE, DatabaseListInterface } from "src/part/interface/databa
 import { PARSE_INTERFACE, ParseServiceInterface } from "src/part/interface/part.interface";
 import Build from "@pc-builder/shared/build";
 import Part, { Infos, Products, Information, Mapping } from "@pc-builder/shared/part";
-import { Inject, Injectable, InternalServerErrorException } from "@nestjs/common";
+import { Inject, Injectable } from "@nestjs/common";
+
+import { mergeFilters } from "./filter.utils";
 
 @Injectable()
 class BuildService {
@@ -14,10 +16,8 @@ class BuildService {
   ) {}
 
   async getPartDetails(options: Partial<Build.List>) {
-    return await this.getBuildDetail(
-      options,
-      Mapping.SummaryAttributeMapping,
-      this.parseService.summary
+    return await this.getBuildDetail(options, Mapping.SummaryAttributeMapping, (data, product) =>
+      this.parseService.summary(data, product)
     );
   }
 
@@ -33,10 +33,16 @@ class BuildService {
 
     const buildOptions = this.getFilterFromBuild(product, buildDetails);
 
-    const options = this.parseService.options(params, product);
+    // The build constraints contradict each other: no part can be compatible.
+    if (!buildOptions) return { list: [], total: 0 };
+
+    // Intersect with the user's own filters instead of overwriting them.
+    const options = mergeFilters(this.parseService.options(params, product), buildOptions);
+
+    if (!options) return { list: [], total: 0 };
 
     const { list, total } = await this.partDatabase.list(
-      { ...options, ...buildOptions },
+      options,
       Mapping.SummaryAttributeMapping[product]
     );
 
@@ -142,21 +148,26 @@ class BuildService {
 
     if (ids.length === 0) return undefined; // Check if the list is empty
 
-    try {
-      const { list: raw } = await this.partDatabase.list(
-        { part: { id: ids }, page: 1, limit: ids.length },
-        attributes
-      ); // Fetch the part details from the database
+    // Query each part once, then map back to the requested ids so that
+    // duplicated ids (e.g. two identical RAM kits) keep their count and order.
+    const uniqueIds = [...new Set(ids)];
 
-      const list = raw.filter((item) => item.part === product);
+    const { list: raw } = await this.partDatabase.list(
+      { part: { id: uniqueIds }, page: 1, limit: uniqueIds.length },
+      attributes
+    );
 
-      if (!list || list.length === 0) return undefined; // Check if the list is valid
+    const byId = new Map(
+      raw.filter((item) => item.part === product).map((item) => [item.id, item])
+    );
 
-      return Array.isArray(fetchIds) ? list : list[0]; // Return the list or the first item based on fetchIds type
-    } catch (err) {
-      const error = err as Error;
-      throw new InternalServerErrorException(`Failed to fetch product details: ${error.message}`);
-    }
+    const list = ids
+      .map((id) => byId.get(id))
+      .filter((item): item is Part.Model => item !== undefined);
+
+    if (list.length === 0) return undefined; // Check if the list is valid
+
+    return Array.isArray(fetchIds) ? list : list[0]; // Return the list or the first item based on fetchIds type
   }
 
   /**
@@ -166,15 +177,22 @@ class BuildService {
    *
    * @param product - The product to filter by.
    * @param buildDetails - The build details to extract the filter from.
-   * @returns The filter object for the specified product.
+   * When several rules constrain the same attribute, their constraints are intersected.
+   *
+   * @returns The filter object for the specified product,
+   * or `null` if the rules contradict each other (no part can be compatible).
    */
   protected getFilterFromBuild(
     product: Products,
     buildDetails: Partial<Build.Details>
-  ): Part.Filter {
-    const buildOptions = Build.Product.Rule[product]?.reduce((acc, rule) => {
+  ): Part.Filter | null {
+    let buildOptions: Part.Filter | null = {};
+
+    for (const rule of Build.Product.Rule[product] ?? []) {
       const validateObject = this.getValidateAttributes(rule, buildDetails);
       const filter = rule.filter(validateObject);
+
+      const ruleOptions: Record<string, Record<string, unknown>> = {};
 
       Object.entries(rule.attributes).forEach(([key, value]) => {
         const [filterProduct, info, attr] = value;
@@ -183,13 +201,17 @@ class BuildService {
 
         if (!filter[key]) return;
 
-        acc[info] = attr ? { ...acc[info], [attr]: filter[key] } : filter[key];
+        ruleOptions[info] = attr
+          ? { ...ruleOptions[info], [attr]: filter[key] }
+          : { ...ruleOptions[info], ...(filter[key] as Record<string, unknown>) };
       });
 
-      return acc;
-    }, {} as Part.Filter);
+      buildOptions = mergeFilters(buildOptions, ruleOptions as Part.Filter);
 
-    return buildOptions ?? {};
+      if (!buildOptions) return null;
+    }
+
+    return buildOptions;
   }
 
   /**

@@ -1,8 +1,13 @@
 import { Name as Products } from "../../../part/product";
+import { Name as Infos } from "../../../part/info";
 import { BuildPartDetails, ProductRule } from "../../utils";
 
 const ProductCompatibleRule: ProductRule = {
   name: "Product Requirement Rule",
+
+  attributes: {
+    [Products.CPU]: { [Infos.GPU_SPEC]: ["family"] },
+  },
 
   validate(build: BuildPartDetails) {
     const result: ReturnType<typeof this.validate> = {};
@@ -16,6 +21,14 @@ const ProductCompatibleRule: ProductRule = {
     if ((!build.ssd || build.ssd.length === 0) && (!build.hdd || build.hdd.length === 0)) {
       result[Products.SSD] = "At least one storage device (SSD or HDD) is required.";
       result[Products.HDD] = "At least one storage device (SSD or HDD) is required.";
+    }
+
+    // A build without a graphic card needs a CPU with integrated graphics.
+    if (build.cpu && (!build.graphic_card || build.graphic_card.length === 0)) {
+      if (!build.cpu[Infos.GPU_SPEC]) {
+        result[Products.GRAPHIC_CARD] =
+          "A graphic card is required because the CPU has no integrated graphics.";
+      }
     }
 
     if (!build.psu) result[Products.PSU] = "PSU is required.";

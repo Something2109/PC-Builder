@@ -16,7 +16,8 @@ const CasePSURule: AttributeRule<typeof attributes> = {
 
   validate(build) {
     const result: ReturnType<typeof this.validate> = {};
-    const { psu_form_factor, psu_length, case_psu_support, case_psu_length } = build;
+    const { psu_form_factor, psu_length, case_psu_length } = build;
+    const case_psu_support = build.case_psu_support ?? [];
 
     if (!psu_form_factor) {
       result.psu_form_factor = "PSU form factor is not specified.";
@@ -34,12 +35,14 @@ const CasePSURule: AttributeRule<typeof attributes> = {
       result.case_psu_length = "Case PSU length support is not specified.";
     }
 
-    if ((!psu_form_factor || case_psu_support.length === 0) && (!psu_length || !case_psu_length))
-      return result;
+    const canCheckFormFactor = Boolean(psu_form_factor) && case_psu_support.length > 0;
+    const canCheckLength = Boolean(psu_length) && Boolean(case_psu_length);
+
+    if (!canCheckFormFactor && !canCheckLength) return result;
 
     if (
       psu_form_factor &&
-      case_psu_support.length === 0 &&
+      case_psu_support.length > 0 &&
       !case_psu_support.includes(psu_form_factor)
     ) {
       return `The case does not support the PSU ${psu_form_factor} form factor.`;

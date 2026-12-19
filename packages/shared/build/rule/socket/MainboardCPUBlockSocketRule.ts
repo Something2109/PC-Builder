@@ -7,7 +7,7 @@ const attributes = {
 } as const;
 
 const MainboardCPUBlockSocketRule: AttributeRule<typeof attributes> = {
-  name: "CPU Socket Compatibility Rule",
+  name: "Mainboard CPU Block Socket Compatibility Rule",
 
   attributes,
 
@@ -19,11 +19,11 @@ const MainboardCPUBlockSocketRule: AttributeRule<typeof attributes> = {
       result.mainboard_socket = "Mainboard socket is not specified.";
     }
 
-    if (cpu_block_socket.length === 0) {
+    if (!cpu_block_socket?.length) {
       result.cpu_block_socket = "CPU block socket is not specified.";
     }
 
-    if (!mainboard_socket || cpu_block_socket.length === 0) return result;
+    if (!mainboard_socket || !cpu_block_socket?.length) return result;
 
     if (!cpu_block_socket.includes(mainboard_socket)) {
       return `The mainboard ${mainboard_socket} socket is not compatible with the CPU block.`;

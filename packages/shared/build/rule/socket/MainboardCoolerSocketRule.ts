@@ -19,11 +19,11 @@ const MainboardCoolerSocketRule: AttributeRule<typeof attributes> = {
       result.mainboard_socket = "Mainboard socket is not specified.";
     }
 
-    if (cooler_socket.length === 0) {
+    if (!cooler_socket?.length) {
       result.cooler_socket = "Cooler socket is not specified.";
     }
 
-    if (!mainboard_socket || cooler_socket.length === 0) return result;
+    if (!mainboard_socket || !cooler_socket?.length) return result;
 
     if (!cooler_socket.includes(mainboard_socket)) {
       return `The mainboard ${mainboard_socket} socket is not compatible with the cooler.`;

@@ -36,7 +36,7 @@ function RAMValidate(
 
   if (!ram.kit) result.push("RAM kit is not specified.");
 
-  return result;
+  return result.length > 0 ? result : undefined;
 }
 
 const RAMRule: AttributeRule<typeof attributes> = {
@@ -77,7 +77,11 @@ const RAMRule: AttributeRule<typeof attributes> = {
     if (main_board_slot && totalRAMKits > main_board_slot)
       result.main_board_slot = `The total RAM stick(s): ${totalRAMKits} exceed the mainboard's ${main_board_slot} RAM slot capacity.`;
 
-    return result;
+    const hasIssue = Object.values(result).some((value) =>
+      Array.isArray(value) ? value.some(Boolean) : Boolean(value)
+    );
+
+    return hasIssue ? result : undefined;
   },
 
   filter(build) {
@@ -96,9 +100,8 @@ const RAMRule: AttributeRule<typeof attributes> = {
       const vacantSlots =
         rams?.reduce((acc, curr) => acc - (curr?.kit ?? 0), main_board_slot) ?? main_board_slot;
 
-      if (vacantSlots > 0) {
-        result.rams = { ...result.rams, kit: [0, main_board_slot] };
-      }
+      // Only offer RAM kits that fit into the remaining slots.
+      result.rams = { ...result.rams, kit: [0, Math.max(vacantSlots, 0)] };
     }
 
     if (rams && rams.length > 0) {
@@ -115,7 +118,8 @@ const RAMRule: AttributeRule<typeof attributes> = {
         result.main_board_interface = ram_interfaces.filter((val) => val !== undefined);
 
       const ram_kits = rams.reduce((acc, ram) => acc + (ram?.kit ?? 0), 0);
-      if (ram_kits > 0) result.main_board_slot = [0, ram_kits];
+      // The mainboard needs at least as many slots as the selected RAM sticks.
+      if (ram_kits > 0) result.main_board_slot = [ram_kits, Number.MAX_SAFE_INTEGER];
     }
 
     return result;

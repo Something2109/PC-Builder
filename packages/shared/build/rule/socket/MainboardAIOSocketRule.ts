@@ -19,11 +19,11 @@ const MainboardAIOSocketRule: AttributeRule<typeof attributes> = {
       result.mainboard_socket = "Mainboard socket is not specified.";
     }
 
-    if (aio_socket.length === 0) {
+    if (!aio_socket?.length) {
       result.aio_socket = "AIO socket is not specified.";
     }
 
-    if (!mainboard_socket || aio_socket.length === 0) return result;
+    if (!mainboard_socket || !aio_socket?.length) return result;
 
     if (!aio_socket.includes(mainboard_socket)) {
       return `The mainboard ${mainboard_socket} socket is not compatible with the AIO.`;

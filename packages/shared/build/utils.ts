@@ -115,6 +115,11 @@ type BuildFilterValue<T extends BuildAttributeMapping, A extends keyof T> =
 interface ProductRule {
   name: string;
 
+  /**
+   * Extra information (per product) that the rule needs fetched to validate.
+   */
+  attributes?: { [key in Products]?: { [info in Infos]?: string[] } };
+
   validate(build: BuildPartDetails): { [key in Products]?: string };
 }
 
