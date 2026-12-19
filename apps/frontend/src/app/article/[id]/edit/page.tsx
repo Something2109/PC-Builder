@@ -5,14 +5,17 @@ import React from "react";
 
 import { EditArticleClient } from "@/features/article/components/editor/EditArticleClient";
 import { AuthRole } from "@/features/auth";
+import { authHeaders } from "@/features/auth/server";
 import { getBackendUrl } from "@/utils/api";
 
 export default async function ArticleEditPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
 
   // Retrieve with preview=true to load drafts
+  // The backend only honors the preview for an editor, so forward the user's token.
   const response = await fetch(getBackendUrl(`/api/article/${id}?preview=true`), {
     cache: "no-store",
+    headers: await authHeaders(),
   });
 
   if (!response.ok) return notFound();

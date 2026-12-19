@@ -1,5 +1,5 @@
 import { createParamDecorator, ExecutionContext, SetMetadata } from "@nestjs/common";
-import { Tokens } from "@pc-builder/shared/API";
+import { Session } from "@pc-builder/shared/API";
 import { JwtPayload, Roles } from "@pc-builder/shared/user";
 
 /**
@@ -35,7 +35,7 @@ export const AuthUser = createParamDecorator(
 );
 
 export const AuthSession = createParamDecorator(
-  (_: string | undefined, ctx: ExecutionContext): Tokens | undefined => {
+  (_: string | undefined, ctx: ExecutionContext): Session | undefined => {
     const request = ctx.switchToHttp().getRequest();
     return request.session;
   }
