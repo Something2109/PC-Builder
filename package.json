@@ -20,7 +20,7 @@
     "install:all": "npm install",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
-    "prepare": "husky"
+    "prepare": "husky || true"
   },
   "devDependencies": {
     "@types/cors": "^2.8.17",
