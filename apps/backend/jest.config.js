@@ -3,7 +3,8 @@ module.exports = {
   rootDir: ".",
   testRegex: ".*\\.spec\\.ts$",
   transform: {
-    "^.+\\.(t|j)s$": "ts-jest",
+    // TS151002: ts-jest warns on every file about the Node16 module kind of the tsconfig
+    "^.+\\.(t|j)s$": ["ts-jest", { diagnostics: { ignoreCodes: [151002] } }],
   },
   collectCoverageFrom: ["src/**/*.(t|j)s"],
   coverageDirectory: "./coverage",

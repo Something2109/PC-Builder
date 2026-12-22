@@ -1,0 +1,25 @@
+import { skipCsrfProtection } from "./csrf";
+
+describe("skipCsrfProtection", () => {
+  const skips = (originalUrl: string) => skipCsrfProtection({ originalUrl });
+
+  it("skips the crawler's internal ingest endpoints, query string or not", () => {
+    expect(skips("/api/crawler/ingest")).toBe(true);
+    expect(skips("/api/crawler/trace")).toBe(true);
+    expect(skips("/api/crawler/trace?batch=1")).toBe(true);
+  });
+
+  it("keeps protecting the other crawler routes and near-miss paths", () => {
+    expect(skips("/api/crawler/start")).toBe(false);
+    expect(skips("/api/crawler/extract")).toBe(false);
+    expect(skips("/api/crawler/ingest/extra")).toBe(false);
+    expect(skips("/crawler/ingest")).toBe(false);
+  });
+
+  it("keeps the existing exemptions", () => {
+    expect(skips("/api/auth/login")).toBe(true);
+    expect(skips("/api/part/mapper/test")).toBe(true);
+    expect(skips("/api/part/bulk")).toBe(true);
+    expect(skips("/api/article")).toBe(false);
+  });
+});
