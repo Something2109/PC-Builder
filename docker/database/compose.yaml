@@ -6,14 +6,34 @@ x-logging: &logging
     max-file: "${DOCKER_LOG_MAX_FILE:-3}"
 
 services:
+  # Creates the MySQL TLS certificates on the first start (and renews the server
+  # certificate before it expires), then exits
+  mysql-certs:
+    logging: *logging
+    build:
+      context: ./mysql-certs
+    volumes:
+      - MysqlTls:/tls
+      - MysqlCa:/ca
+
   mysql:
     logging: *logging
     image: mysql:9.5 # Pinned to a specific stable version for reproducibility
+    # TCP clients must use TLS; the backend verifies the server certificate with MysqlCa
+    command:
+      - --ssl-ca=/etc/mysql/tls/ca.pem
+      - --ssl-cert=/etc/mysql/tls/server-cert.pem
+      - --ssl-key=/etc/mysql/tls/server-key.pem
+      - --require-secure-transport=ON
+    depends_on:
+      mysql-certs:
+        condition: service_completed_successfully
     ports:
       - "${DATABASE_HOST_PORT:-3306}:3306"
       - "${DATABASE_HOST_PORT_33060:-33060}:33060"
     volumes:
       - Mysql:/var/lib/mysql
+      - MysqlTls:/etc/mysql/tls:ro
     environment:
       - MYSQL_DATABASE=${DATABASE_NAME:-PC_Builder}
       - MYSQL_USER=${DATABASE_USERNAME:-NestjsApp}
@@ -53,3 +73,7 @@ services:
 volumes:
   Mysql:
   Mongo:
+  # Server certificate and key, and the CA key (mysql-certs and mysql only)
+  MysqlTls:
+  # The CA certificate the backend trusts
+  MysqlCa:
