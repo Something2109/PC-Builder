@@ -17,11 +17,17 @@ import fs from "node:fs";
 import path from "node:path";
 import { ZodError } from "zod";
 
-import { BACKEND_URL, backendHeaders, fetchWithRetry, logFailedResponse } from "./backend-client";
+import {
+  BACKEND_URL,
+  backendHeaders,
+  createBackendBatcher,
+  fetchWithRetry,
+  logFailedResponse,
+} from "./backend-client";
 import { ScraperRegistry } from "./core/registry";
 import { CrawlStream } from "./core/stream";
 import { HybridCrawlCache } from "./storage/cache";
-import { appendJsonLines, pruneOldLogs, runFileId } from "./telemetry/log-files";
+import { pruneOldLogs, runFileId } from "./telemetry/log-files";
 import { APIWebsiteInfo, RequestOptions } from "./types/interface";
 
 const app = express();
@@ -33,77 +39,6 @@ const activeSessions = new Map<string, { child: ChildProcess; session: CrawlerSe
 
 /** Errors kept per session for the dashboard; older ones are dropped. */
 const MAX_SESSION_ERRORS = 100;
-
-/** Longest time a batch waits for more records before it is sent. */
-const BATCH_DELAY_MS = 1500;
-
-/**
- * Collect records and post them to a backend endpoint in batches, sent once a batch is full
- * or has waited {@link BATCH_DELAY_MS}. A batch the backend does not take, after retries,
- * is appended to a file under the log folder instead of being lost.
- */
-function createBackendBatcher<T>(options: {
-  /** Backend path, after the API base URL. */
-  endpoint: string;
-  /** Property of the request body holding the batch. */
-  key: string;
-  maxSize: number;
-  /** Where undelivered batches go, relative to the log folder. */
-  undeliveredFile: string;
-}) {
-  let buffer: T[] = [];
-  let timer: NodeJS.Timeout | null = null;
-
-  const keepUndelivered = async (batch: T[], reason: string) => {
-    try {
-      const file = await appendJsonLines(options.undeliveredFile, batch);
-      console.error(
-        `[Crawler Server] ${batch.length} ${options.key} not delivered (${reason}), kept in ${file}`
-      );
-    } catch (err) {
-      console.error(
-        `[Crawler Server] ${batch.length} ${options.key} not delivered (${reason}) and could not be kept:`,
-        err
-      );
-    }
-  };
-
-  const flush = async () => {
-    if (timer) {
-      clearTimeout(timer);
-      timer = null;
-    }
-    if (buffer.length === 0) return;
-    const batch = buffer;
-    buffer = [];
-
-    try {
-      const response = await fetchWithRetry(`${BACKEND_URL}${options.endpoint}`, {
-        method: "POST",
-        headers: backendHeaders,
-        body: JSON.stringify({ [options.key]: batch }),
-      });
-      if (!response.ok) {
-        await logFailedResponse(`ingest batch of ${batch.length} ${options.key}`, response);
-        await keepUndelivered(batch, `status ${response.status}`);
-      }
-    } catch (err) {
-      console.error(`[Crawler Server] Error sending ${options.key} to backend:`, err);
-      await keepUndelivered(batch, "network error");
-    }
-  };
-
-  const add = (record: T) => {
-    buffer.push(record);
-    if (buffer.length >= options.maxSize) {
-      void flush();
-    } else if (!timer) {
-      timer = setTimeout(() => void flush(), BATCH_DELAY_MS);
-    }
-  };
-
-  return { add, flush };
-}
 
 // 1. GET /scrapers - List available scrapers
 app.get("/scrapers", (req: Request, res: Response) => {

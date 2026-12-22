@@ -1,3 +1,5 @@
+import { appendJsonLines } from "./telemetry/log-files";
+
 /** Client for the backend's internal crawler endpoints, shared by the server and scripts. */
 
 /** The backend API base URL, global "/api" prefix included. */
@@ -71,4 +73,84 @@ export async function logFailedResponse(what: string, response: globalThis.Respo
   console.error(
     `[Crawler] Failed to ${what}: ${response.status} ${response.statusText}${body ? ` - ${body.slice(0, 500)}` : ""}`
   );
+}
+
+/** Longest time a batch waits for more records before it is sent. */
+export const BATCH_DELAY_MS = 1500;
+
+/**
+ * Collect records and post them to a backend endpoint in batches, sent once a batch is full
+ * or has waited {@link BATCH_DELAY_MS}. A batch the backend does not take, after retries,
+ * is appended to a file under the log folder instead of being lost.
+ */
+export function createBackendBatcher<T>(options: {
+  /** Backend path, after the API base URL. */
+  endpoint: string;
+  /** Property of the request body holding the batch. */
+  key: string;
+  maxSize: number;
+  /** Where undelivered batches go, relative to the log folder. */
+  undeliveredFile: string;
+  /** First wait between retries of a batch, doubled on each retry. */
+  retryDelayMs?: number;
+  /** Longest time a batch waits for more records. */
+  batchDelayMs?: number;
+}) {
+  let buffer: T[] = [];
+  let timer: NodeJS.Timeout | null = null;
+
+  const keepUndelivered = async (batch: T[], reason: string) => {
+    try {
+      const file = await appendJsonLines(options.undeliveredFile, batch);
+      console.error(
+        `[Crawler Server] ${batch.length} ${options.key} not delivered (${reason}), kept in ${file}`
+      );
+    } catch (err) {
+      console.error(
+        `[Crawler Server] ${batch.length} ${options.key} not delivered (${reason}) and could not be kept:`,
+        err
+      );
+    }
+  };
+
+  const flush = async () => {
+    if (timer) {
+      clearTimeout(timer);
+      timer = null;
+    }
+    if (buffer.length === 0) return;
+    const batch = buffer;
+    buffer = [];
+
+    try {
+      const response = await fetchWithRetry(
+        `${BACKEND_URL}${options.endpoint}`,
+        {
+          method: "POST",
+          headers: backendHeaders,
+          body: JSON.stringify({ [options.key]: batch }),
+        },
+        3,
+        options.retryDelayMs
+      );
+      if (!response.ok) {
+        await logFailedResponse(`ingest batch of ${batch.length} ${options.key}`, response);
+        await keepUndelivered(batch, `status ${response.status}`);
+      }
+    } catch (err) {
+      console.error(`[Crawler Server] Error sending ${options.key} to backend:`, err);
+      await keepUndelivered(batch, "network error");
+    }
+  };
+
+  const add = (record: T) => {
+    buffer.push(record);
+    if (buffer.length >= options.maxSize) {
+      void flush();
+    } else if (!timer) {
+      timer = setTimeout(() => void flush(), options.batchDelayMs ?? BATCH_DELAY_MS);
+    }
+  };
+
+  return { add, flush };
 }

@@ -20,10 +20,10 @@ const FAILED_STAGE: Record<InternalStage, string> = {
 };
 
 /** Longest raw response body kept in a trace; whole pages would bloat the trace store. */
-const MAX_TRACE_PAYLOAD = 50_000;
+export const MAX_TRACE_PAYLOAD = 50_000;
 
 /** Cut a payload down to {@link MAX_TRACE_PAYLOAD} characters, saying how much was left out. */
-function truncatePayload(payload: string): string {
+export function truncatePayload(payload: string): string {
   if (payload.length <= MAX_TRACE_PAYLOAD) return payload;
   const omitted = payload.length - MAX_TRACE_PAYLOAD;
   return `${payload.slice(0, MAX_TRACE_PAYLOAD)}\n... [truncated ${omitted} characters]`;

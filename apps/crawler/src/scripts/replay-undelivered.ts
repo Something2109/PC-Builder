@@ -52,7 +52,11 @@ async function appendLines(file: string, lines: string[]) {
  * Replay one file.
  * @returns The number of records sent and left.
  */
-async function replayFile(file: string, dryRun: boolean): Promise<{ sent: number; left: number }> {
+export async function replayFile(
+  file: string,
+  dryRun: boolean,
+  retryDelayMs?: number
+): Promise<{ sent: number; left: number }> {
   const kind = kindOf(file)!;
   const original = file.endsWith(REPLAYING) ? file.slice(0, -REPLAYING.length) : file;
 
@@ -86,11 +90,16 @@ async function replayFile(file: string, dryRun: boolean): Promise<{ sent: number
     const batch = records.slice(start, start + kind.batchSize);
     let ok = false;
     try {
-      const response = await fetchWithRetry(`${BACKEND_URL}${kind.endpoint}`, {
-        method: "POST",
-        headers: backendHeaders,
-        body: JSON.stringify({ [kind.key]: batch }),
-      });
+      const response = await fetchWithRetry(
+        `${BACKEND_URL}${kind.endpoint}`,
+        {
+          method: "POST",
+          headers: backendHeaders,
+          body: JSON.stringify({ [kind.key]: batch }),
+        },
+        3,
+        retryDelayMs
+      );
       ok = response.ok;
       if (!ok) await logFailedResponse(`replay ${batch.length} ${kind.key} of ${label}`, response);
     } catch (err) {
@@ -113,15 +122,15 @@ async function replayFile(file: string, dryRun: boolean): Promise<{ sent: number
   return { sent, left: left.length };
 }
 
-async function main() {
-  const args = process.argv.slice(2);
+export async function main(args = process.argv.slice(2)) {
   const dryRun = args.includes("--dry-run");
   const given = args.filter((arg) => !arg.startsWith("--"));
 
   const unknown = given.filter((file) => !kindOf(file));
   if (unknown.length > 0) {
     console.error(`Not an undelivered items or traces file: ${unknown.join(", ")}`);
-    process.exit(2);
+    process.exitCode = 2;
+    return;
   }
 
   const files = given.length > 0 ? given : await listUndelivered();
@@ -147,4 +156,5 @@ async function main() {
   if (!dryRun && left > 0) process.exitCode = 1;
 }
 
-main();
+// Run when called as a script, not when imported (tests)
+if (require.main === module) void main();
