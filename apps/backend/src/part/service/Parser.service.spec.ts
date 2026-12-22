@@ -1,0 +1,166 @@
+import { Infos, Products } from "@pc-builder/shared/part";
+import * as Mapping from "@pc-builder/shared/part/mapping";
+
+import { ParseService } from "./Parser.service";
+
+describe("ParseService", () => {
+  const parser = new ParseService();
+
+  describe("options", () => {
+    it("uses the default page options", () => {
+      expect(parser.options({})).toMatchObject({ page: 1, limit: 50 });
+    });
+
+    it("parses the page options and the search", () => {
+      expect(
+        parser.options({ page: "3", limit: "20", q: "ryzen", filter_q: ["am", "x"] })
+      ).toMatchObject({
+        page: 3,
+        limit: 20,
+        q: "ryzen",
+        filter_q: "am",
+      });
+    });
+
+    it("falls back to the defaults for invalid page options", () => {
+      expect(parser.options({ page: "-1", limit: "abc" })).toMatchObject({ page: 1, limit: 50 });
+    });
+
+    it("forces the product of the route", () => {
+      expect(parser.options({ part: "gpu" }, Products.CPU).part).toEqual({ part: [Products.CPU] });
+    });
+
+    it("keeps only the numeric brand and series ids", () => {
+      const { part } = parser.options({ brand: ["1", "abc", "3"], series: "7" });
+
+      expect(part).toEqual({ brand: [1, 3], series: [7] });
+    });
+
+    it("maps the product filters to their information", () => {
+      const options = parser.options(
+        { socket: ["AM5", "LGA1700"], total_cores: ["8", "16"] },
+        Products.CPU
+      );
+
+      expect(options[Infos.CPU_SPEC]).toEqual({
+        socket: ["AM5", "LGA1700"],
+        total_cores: [8, 16],
+      });
+    });
+
+    it("reads a single number filter value as an upper bound", () => {
+      const options = parser.options({ total_cores: "8" }, Products.CPU);
+
+      expect(options[Infos.CPU_SPEC]).toEqual({ total_cores: [0, 8] });
+    });
+
+    it("ignores the empty filters", () => {
+      const options = parser.options({ socket: [] as string[] }, Products.CPU);
+
+      expect(options).not.toHaveProperty(Infos.CPU_SPEC);
+    });
+
+    it("drops the filter values that are not valid", () => {
+      const options = parser.options({ total_cores: ["many", "8"] }, Products.CPU);
+
+      expect(options[Infos.CPU_SPEC]).toEqual({ total_cores: [0, 8] });
+    });
+  });
+
+  describe("summary", () => {
+    it("keeps the basic attributes and maps the product information", () => {
+      const summary = parser.summary(
+        {
+          id: "cpu-1",
+          name: "Ryzen 7 7700X",
+          part: Products.CPU,
+          [Infos.CPU_SPEC]: { socket: "AM5", total_cores: 8, total_threads: 16 },
+        } as never,
+        Products.CPU
+      );
+
+      expect(summary).toMatchObject({
+        id: "cpu-1",
+        name: "Ryzen 7 7700X",
+        socket: "AM5",
+        total_cores: 8,
+        total_threads: 16,
+      });
+    });
+
+    it("maps one-to-many information to a value list", () => {
+      const summary = parser.summary(
+        {
+          id: "case-1",
+          name: "H5 Flow",
+          part: Products.CASE,
+          [Infos.CASE_MAIN]: [{ form_factor: "ATX" }, { form_factor: "mATX" }],
+        } as never,
+        Products.CASE
+      ) as Record<string, unknown>;
+
+      const [attribute] = Object.entries(Mapping.ProductToInfo[Products.CASE]).find(
+        ([, [info]]) => info === Infos.CASE_MAIN
+      )!;
+      expect(summary[attribute]).toEqual(["ATX", "mATX"]);
+    });
+
+    it("leaves out the missing information", () => {
+      const summary = parser.summary(
+        { id: "cpu-1", name: "CPU", part: Products.CPU } as never,
+        Products.CPU
+      );
+
+      expect(summary).not.toHaveProperty("socket");
+    });
+  });
+
+  describe("attributes", () => {
+    it("selects the basic attributes and every information of the product", () => {
+      const attributes = parser.attributes([], Products.CPU);
+
+      expect(attributes.part).toEqual(expect.arrayContaining(["brand", "series"]));
+      expect(attributes[Infos.CPU_SPEC]).toContain("socket");
+    });
+
+    it("selects only the requested attributes", () => {
+      const attributes = parser.attributes(["socket"], Products.CPU);
+
+      expect(attributes.part).toEqual([]);
+      expect(attributes[Infos.CPU_SPEC]).toEqual(["socket"]);
+      expect(attributes[Infos.CPU_PERF]).toEqual([]);
+    });
+
+    it("ignores unknown attributes", () => {
+      expect(() => parser.attributes(["unknown"], Products.CPU)).not.toThrow();
+    });
+  });
+
+  describe("filter", () => {
+    it("maps the information filter back to the product attributes", () => {
+      const filter = parser.filter(
+        {
+          part: { brand: [{ id: 1, name: "AMD" }] },
+          [Infos.CPU_SPEC]: { socket: ["AM5"], total_cores: [4, 16] },
+        } as never,
+        Products.CPU
+      );
+
+      expect(filter).toMatchObject({
+        brand: [{ id: 1, name: "AMD" }],
+        socket: ["AM5"],
+        total_cores: [4, 16],
+      });
+    });
+
+    it("keeps only the requested attribute", () => {
+      const filter = parser.filter(
+        { part: { brand: [] }, [Infos.CPU_SPEC]: { socket: ["AM5"] } } as never,
+        Products.CPU,
+        "socket"
+      );
+
+      expect(filter).toEqual({ socket: ["AM5"] });
+    });
+  });
+});
