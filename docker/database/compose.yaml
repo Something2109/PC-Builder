@@ -1,5 +1,13 @@
+# Container logs rotate instead of growing without limit
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: ${DOCKER_LOG_MAX_SIZE:-10m}
+    max-file: "${DOCKER_LOG_MAX_FILE:-3}"
+
 services:
   mysql:
+    logging: *logging
     image: mysql:9.5 # Pinned to a specific stable version for reproducibility
     ports:
       - "${DATABASE_HOST_PORT:-3306}:3306"
@@ -19,6 +27,7 @@ services:
       retries: 5
 
   mongo:
+    logging: *logging
     build:
       context: ./mongo
       dockerfile: Dockerfile

@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -10,38 +11,46 @@ import { CrawlCache } from "../types/interface";
  * Supports universal types (objects, strings, arrays, etc.) via automatic serialization.
  */
 export class LocalFileCache implements CrawlCache {
-  private cacheDir: string;
+  /**
+   * Private to this instance, so crawls running in parallel processes never share
+   * (or clean up) each other's files.
+   */
+  private readonly cacheDir: string;
+  private created = false;
+  private readonly onExit = () => this.cleanupSync();
 
   constructor() {
-    this.cacheDir = path.join(os.tmpdir(), "pc-builder-crawler-cache");
-    if (!fs.existsSync(this.cacheDir)) {
-      fs.mkdirSync(this.cacheDir, { recursive: true });
-    }
+    this.cacheDir = path.join(
+      os.tmpdir(),
+      "pc-builder-crawler-cache",
+      `${process.pid}-${randomUUID()}`
+    );
 
-    // Register exit/cleanup handlers to prevent bloating tmp directory
-    process.on("exit", () => this.cleanupSync());
-    process.on("SIGINT", () => {
-      this.cleanupSync();
-      process.exit(0);
-    });
-    process.on("SIGTERM", () => {
-      this.cleanupSync();
-      process.exit(0);
-    });
+    // Remove the directory when the process exits. Signal handling belongs to the entry
+    // point: it should exit through process.exit() so that this handler runs.
+    process.once("exit", this.onExit);
+  }
+
+  private ensureDir(): void {
+    if (!this.created) {
+      fs.mkdirSync(this.cacheDir, { recursive: true });
+      this.created = true;
+    }
   }
 
   private cleanupSync(): void {
     try {
-      if (fs.existsSync(this.cacheDir)) {
-        const files = fs.readdirSync(this.cacheDir);
-        for (const file of files) {
-          fs.unlinkSync(path.join(this.cacheDir, file));
-        }
-        fs.rmdirSync(this.cacheDir);
-      }
+      fs.rmSync(this.cacheDir, { recursive: true, force: true });
     } catch {
       // Ignore errors to guarantee no exit failures
     }
+  }
+
+  /** Delete every cached file now instead of at process exit. */
+  dispose(): void {
+    this.cleanupSync();
+    this.created = false;
+    process.removeListener("exit", this.onExit);
   }
 
   private getFilePath(key: string): string {
@@ -50,6 +59,7 @@ export class LocalFileCache implements CrawlCache {
   }
 
   async set<T = any>(key: string, value: T): Promise<void> {
+    this.ensureDir();
     const filePath = this.getFilePath(key);
     const payload = JSON.stringify({
       type: typeof value,
@@ -90,12 +100,10 @@ export class HybridCrawlCache implements CrawlCache {
   private sizeThreshold = 50 * 1024; // 50 KB
 
   async set<T = any>(key: string, value: T): Promise<void> {
-    const payload = JSON.stringify({
-      type: typeof value,
-      data: value,
-    });
+    // Response bodies are strings: measure them without serializing a copy
+    const size = typeof value === "string" ? value.length : (JSON.stringify(value)?.length ?? 0);
 
-    if (payload.length > this.sizeThreshold) {
+    if (size > this.sizeThreshold) {
       await this.fileCache.set(key, value);
     } else {
       this.memoryCache.set(key, { type: typeof value, data: value });
@@ -107,6 +115,12 @@ export class HybridCrawlCache implements CrawlCache {
       return this.memoryCache.get(key)!.data as T;
     }
     return await this.fileCache.get<T>(key);
+  }
+
+  /** Drop every entry and delete the backing temp directory now. */
+  dispose(): void {
+    this.memoryCache.clear();
+    this.fileCache.dispose();
   }
 
   async delete(key: string): Promise<void> {

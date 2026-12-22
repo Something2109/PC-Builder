@@ -28,7 +28,7 @@ export class CdnService {
       this.logger.log(`Saved user uploaded file to: ${destination}`);
       return { url };
     } catch (error: any) {
-      this.logger.error(`Failed to save uploaded image: ${error.message}`);
+      this.logger.error(`Failed to save uploaded image: ${error.message}`, error.stack);
       throw new Error(`Failed to save image: ${error.message}`);
     }
   }
@@ -46,7 +46,7 @@ export class CdnService {
       const fileName = `${partId}.webp`;
       const destination = join(folderPath, fileName);
 
-      this.logger.log(`Downloading external image: ${imageUrl}`);
+      this.logger.debug(`Downloading external image: ${imageUrl}`);
 
       // Fetch external image using native global fetch()
       const response = await fetch(imageUrl, {
@@ -62,7 +62,7 @@ export class CdnService {
 
       const buffer = Buffer.from(await response.arrayBuffer());
 
-      this.logger.log(`Optimizing and saving image to: ${destination}`);
+      this.logger.debug(`Optimizing and saving image to: ${destination}`);
 
       // Process and optimize image to WebP format
       await sharp(buffer)
@@ -73,7 +73,7 @@ export class CdnService {
       // Return the public web URL
       return `/cdn/${productCategory}/${fileName}`;
     } catch (error: any) {
-      this.logger.error(`Failed to download and optimize image ${imageUrl}: ${error.message}`);
+      this.logger.warn(`Failed to download and optimize image ${imageUrl}: ${error.message}`);
       return null; // Return null so we fallback to original image url if download fails
     }
   }

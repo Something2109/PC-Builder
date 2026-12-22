@@ -1,4 +1,7 @@
 import { RequestObject } from "../types/interface";
+import { FetchError, parseRetryAfter } from "./retry";
+
+export const DEFAULT_TIMEOUT_MS = 30_000;
 
 const USER_AGENTS = [
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
@@ -16,8 +19,16 @@ function getRandomUserAgent(): string {
  * A default stealth fetch function.
  * Automatically injects randomized User-Agents and typical desktop browser
  * request headers to mimic legitimate user requests and bypass simple bot-detection filters.
+ * @param req The request to send.
+ * @param timeoutMs Abort the request (including reading the body) after this long,
+ * unless the request carries its own signal. A hung request would otherwise keep the
+ * crawl from ever finishing.
+ * @throws {FetchError} For a non-OK response, with its status and `Retry-After`.
  */
-export async function defaultStealthFetch(req: RequestObject): Promise<Response> {
+export async function defaultStealthFetch(
+  req: RequestObject,
+  timeoutMs = DEFAULT_TIMEOUT_MS
+): Promise<Response> {
   const url = new URL(req.url.toString());
   const host = url.hostname;
 
@@ -46,11 +57,18 @@ export async function defaultStealthFetch(req: RequestObject): Promise<Response>
   const fetchOptions: RequestInit = {
     ...req,
     headers: mergedHeaders,
+    signal: req.signal ?? AbortSignal.timeout(timeoutMs),
   };
 
   const res = await fetch(req.url, fetchOptions);
   if (!res.ok) {
-    throw new Error(`Fetch failed for URL: ${req.url} - Status: ${res.status} ${res.statusText}`);
+    // Release the connection: the body of a failed response is not used
+    await res.body?.cancel().catch(() => {});
+    throw new FetchError(
+      `Fetch failed for URL: ${req.url} - Status: ${res.status} ${res.statusText}`,
+      res.status,
+      parseRetryAfter(res.headers.get("retry-after"))
+    );
   }
   return res;
 }

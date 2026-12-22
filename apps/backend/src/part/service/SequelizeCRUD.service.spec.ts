@@ -1,4 +1,3 @@
- 
 import { Infos, Products } from "@pc-builder/shared/part";
 import * as Mapping from "@pc-builder/shared/part/mapping";
 import { Sequelize } from "sequelize";

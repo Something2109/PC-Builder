@@ -1,10 +1,11 @@
-import { Injectable } from "@nestjs/common";
+import { Injectable, Logger } from "@nestjs/common";
 import fs from "fs";
 import path from "path";
 import { v4 as uuidv4 } from "uuid";
 
 @Injectable()
 export class ImageService {
+  private readonly logger = new Logger(ImageService.name);
   path: string;
 
   constructor() {
@@ -36,7 +37,10 @@ export class ImageService {
 
       return `/images/${save.join("/")}/${filename}`;
     } catch (err) {
-      console.error(err);
+      this.logger.error(
+        `Failed to save article image: ${(err as Error).message}`,
+        (err as Error).stack
+      );
     }
     return undefined;
   }
@@ -47,7 +51,10 @@ export class ImageService {
 
       return imagePath;
     } catch (err) {
-      console.error(err);
+      this.logger.error(
+        `Failed to remove image ${imagePath}: ${(err as Error).message}`,
+        (err as Error).stack
+      );
     }
 
     return null;

@@ -1,4 +1,3 @@
- 
 import { Infos, Products } from "@pc-builder/shared/part";
 import { Schemas, Labels } from "@pc-builder/shared/part/info";
 import * as Mapping from "@pc-builder/shared/part/mapping";

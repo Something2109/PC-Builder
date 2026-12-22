@@ -240,7 +240,6 @@ class SequelizeCRUDService implements DatabaseCRUDInterface {
       [key in string]: Model<any, any>;
     }>((acc, value) => {
       const key = this.hashByAttributes(value, primaryKeys);
-      console.log(info, key);
       acc[key] = value;
       return acc;
     }, {});

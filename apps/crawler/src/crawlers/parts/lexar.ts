@@ -12,8 +12,6 @@ const mapping: { [key in Products]?: string } = {
 const CrawlInfo: APIWebsiteInfo<Element[], Record<string, string>[]> = {
   domain,
 
-  save: "parts",
-
   path(product: Products, page = 1) {
     if (mapping[product]) {
       const url = new URL(`${domain}/product-category/${mapping[product]}/page/${page}`);

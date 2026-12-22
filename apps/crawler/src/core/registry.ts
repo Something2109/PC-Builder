@@ -1,57 +1,96 @@
-import { normalizeDomain } from "@pc-builder/shared";
+import { normalizeDomain, Products, ScraperType } from "@pc-builder/shared";
 import fs from "node:fs";
 import path from "node:path";
 
-import { APIWebsiteInfo } from "../types/interface";
+import { APIWebsiteInfo, isAPIWebsiteInfo } from "../types/interface";
 
+/** A scraper config found in the crawlers directory. */
+export type ScraperEntry = {
+  /** File name without extension, used as the scraper's name in the API. */
+  name: string;
+  domain: string;
+  type: ScraperType;
+  /** Absolute path of the config module, passed to the crawl child process. */
+  path: string;
+  supportedProducts: Products[];
+  config: APIWebsiteInfo<unknown, unknown>;
+};
+
+/** Sub-directories of the crawlers directory, and the scraper type of each. */
+const SCRAPER_DIRS: Record<string, ScraperType> = {
+  sellers: ScraperType.SELLERS,
+  parts: ScraperType.PARTS,
+};
+
+/**
+ * The single place that discovers scraper configs, used by the HTTP server (by name) and by
+ * the crawl stream (by host, when no config is given).
+ */
 export class ScraperRegistry {
-  private static cache = new Map<string, APIWebsiteInfo<unknown, unknown>>();
   private static crawlersDir = path.join(__dirname, "../crawlers");
+  private static entries?: ScraperEntry[];
 
-  static async getScraper(domain: string): Promise<APIWebsiteInfo<unknown, unknown>> {
-    const key = normalizeDomain(domain);
+  /**
+   * Every valid scraper config in `crawlers/sellers` and `crawlers/parts`. Loaded once:
+   * modules are cached by `require` anyway, so a rescan would not pick up edits.
+   */
+  static list(): ScraperEntry[] {
+    if (this.entries) return this.entries;
 
-    if (this.cache.has(key)) {
-      return this.cache.get(key)!;
-    }
+    const entries: ScraperEntry[] = [];
+    for (const [dir, type] of Object.entries(SCRAPER_DIRS)) {
+      const dirPath = path.join(this.crawlersDir, dir);
+      if (!fs.existsSync(dirPath)) continue;
 
-    const subdirs = ["sellers", "parts"];
-    let scraperPath = "";
+      for (const file of fs.readdirSync(dirPath)) {
+        // Support both ts (dev) and js (production dist) files
+        if (!/\.(ts|js)$/.test(file) || file.endsWith(".d.ts")) continue;
 
-    for (const dir of subdirs) {
-      // Support both ts (dev) and js (production dist) files
-      const pTs = path.join(this.crawlersDir, dir, `${key}.ts`);
-      const pJs = path.join(this.crawlersDir, dir, `${key}.js`);
-      if (fs.existsSync(pTs) || fs.existsSync(pJs)) {
-        scraperPath = path.join(this.crawlersDir, dir, `${key}`);
-        break;
+        const filePath = path.join(dirPath, file);
+        try {
+          const config = require(filePath).default;
+          if (!isAPIWebsiteInfo(config)) {
+            console.error(`[ScraperRegistry] ${filePath} does not export a valid scraper config`);
+            continue;
+          }
+          entries.push({
+            name: path.basename(file, path.extname(file)),
+            domain: config.domain,
+            type,
+            path: filePath,
+            supportedProducts: config.supportedProducts ?? [],
+            config,
+          });
+        } catch (err) {
+          console.error(`[ScraperRegistry] Failed to load scraper config ${filePath}:`, err);
+        }
       }
     }
 
-    if (!scraperPath) {
+    this.entries = entries;
+    return entries;
+  }
+
+  /** Find a scraper by its name (file name without extension). */
+  static findByName(name: string): ScraperEntry | undefined {
+    return this.list().find((entry) => entry.name === name);
+  }
+
+  /**
+   * Find the scraper for a host or URL, matching either its file name or its domain.
+   * @throws When no scraper matches.
+   */
+  static async getScraper(domain: string): Promise<APIWebsiteInfo<unknown, unknown>> {
+    const key = normalizeDomain(domain);
+    const entry = this.list().find(
+      (candidate) => candidate.name === key || normalizeDomain(candidate.domain) === key
+    );
+
+    if (!entry) {
       throw new Error(
         `Scraper configuration for '${domain}' (key: ${key}) not found in crawlers directory`
       );
     }
-
-    try {
-      const module = await import(scraperPath);
-      const scraper = module.default || module.scraper;
-
-      if (!scraper) {
-        throw new Error(`Scraper configuration default export missing in ${key}`);
-      }
-
-      this.cache.set(key, scraper);
-      return scraper;
-    } catch (err: unknown) {
-      const error = err as Error;
-      throw new Error(`Failed to load scraper for '${domain}': ${error.message}`);
-    }
-  }
-
-  static register(scraper: APIWebsiteInfo<unknown, unknown>) {
-    const key = normalizeDomain(scraper.domain);
-    this.cache.set(key, scraper);
+    return entry.config;
   }
 }

@@ -36,7 +36,6 @@ function escapeLike(value: string) {
  * @param where - The conditions of the subquery (model attributes).
  */
 function idSubQuery(model: ModelStatic<Model>, where: WhereOptions) {
-   
   const generator = (model.sequelize!.getQueryInterface() as any).queryGenerator;
   const sql: string = generator.selectQuery(
     model.getTableName(),

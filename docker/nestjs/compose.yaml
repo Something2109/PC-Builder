@@ -1,5 +1,13 @@
+# Container logs rotate instead of growing without limit
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: ${DOCKER_LOG_MAX_SIZE:-10m}
+    max-file: "${DOCKER_LOG_MAX_FILE:-3}"
+
 services:
   nestjs-prod:
+    logging: *logging
     build:
       context: ../../
       dockerfile: ./docker/nestjs/Dockerfile
@@ -20,6 +28,7 @@ services:
       - DATABASE_PASSWORD=${DATABASE_PASSWORD:?error}
       - JWT_SECRET=${JWT_SECRET:?error}
       - CSRF_SECRET=${CSRF_SECRET:?error}
+      - CRAWLER_INGEST_TOKEN=${CRAWLER_INGEST_TOKEN:?error}
       - CRAWLER_SERVICE_URL=http://crawler-prod:5001
     profiles:
       - production
@@ -38,6 +47,7 @@ services:
     volumes:
       - ../../.cdn-data:/usr/local/app/apps/backend/cdn
   nestjs-dev:
+    logging: *logging
     build:
       context: ../../
       dockerfile: ./docker/nestjs/Dockerfile
@@ -58,6 +68,7 @@ services:
       - DATABASE_PASSWORD=${DATABASE_PASSWORD:?error}
       - JWT_SECRET=${JWT_SECRET:?error}
       - CSRF_SECRET=${CSRF_SECRET:?error}
+      - CRAWLER_INGEST_TOKEN=${CRAWLER_INGEST_TOKEN:?error}
       - CRAWLER_SERVICE_URL=http://crawler-dev:5001
     profiles:
       - development
