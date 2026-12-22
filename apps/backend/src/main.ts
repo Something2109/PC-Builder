@@ -7,12 +7,16 @@ import { join } from "path";
 
 import { AppModule } from "./app.module";
 import { getAccessToken } from "./utils/auth/tokens";
+import { getLogLevels } from "./utils/logging/log-level";
+import { requestLogger } from "./utils/logging/request-logger";
 
 /** Endpoints the crawler service posts to, which carry the shared crawler token, not a CSRF token. */
 const CRAWLER_INTERNAL_PATHS = new Set(["/api/crawler/ingest", "/api/crawler/trace"]);
 
 async function bootstrap() {
-  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
+    logger: getLogLevels(),
+  });
   app.useStaticAssets(join(process.cwd(), "cdn"), {
     prefix: "/cdn/",
   });
@@ -41,7 +45,7 @@ async function bootstrap() {
     errorConfig: { message: "Invalid CSRF token." },
   });
 
-  app.use(cookieParser(), doubleCsrfProtection);
+  app.use(requestLogger, cookieParser(), doubleCsrfProtection);
 
   await app.listen(process.env.PORT ?? 3000);
 }

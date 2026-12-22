@@ -20,7 +20,10 @@ export class ZodValidationPipe implements PipeTransform {
       return this.validator.parse(value);
     } catch (error) {
       const err = error as ZodError;
-      ZodValidationPipe.logger.error(err);
+      // A client error: log the failed fields only, not as a server error
+      ZodValidationPipe.logger.debug(
+        `Validation failed: ${err.issues.map((issue) => `${issue.path.join(".") || "(root)"}: ${issue.message}`).join("; ")}`
+      );
 
       const body = API.toError(err.issues);
 

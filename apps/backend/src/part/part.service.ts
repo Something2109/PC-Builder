@@ -1,4 +1,4 @@
-import { BadRequestException, Inject, Injectable, Logger } from "@nestjs/common";
+import { BadRequestException, Inject, Injectable } from "@nestjs/common";
 import Part, { Products, Mapping } from "@pc-builder/shared/part";
 
 import {
@@ -15,8 +15,6 @@ import {
 
 @Injectable()
 class PartService implements PartServiceInterface {
-  private readonly logger: Logger = new Logger(PartService.name);
-
   constructor(
     @Inject(PARSE_INTERFACE)
     private readonly parseService: ParseServiceInterface,
