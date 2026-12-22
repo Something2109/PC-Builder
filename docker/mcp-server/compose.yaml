@@ -1,5 +1,13 @@
+# Container logs rotate instead of growing without limit
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: ${DOCKER_LOG_MAX_SIZE:-10m}
+    max-file: "${DOCKER_LOG_MAX_FILE:-3}"
+
 services:
   mcp-server-prod:
+    logging: *logging
     build:
       context: ../../
       dockerfile: ./docker/mcp-server/Dockerfile
@@ -17,6 +25,7 @@ services:
       - production
 
   mcp-server-dev:
+    logging: *logging
     build:
       context: ../../
       dockerfile: ./docker/mcp-server/Dockerfile

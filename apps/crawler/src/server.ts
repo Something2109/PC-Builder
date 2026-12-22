@@ -17,94 +17,33 @@ import fs from "node:fs";
 import path from "node:path";
 import { ZodError } from "zod";
 
-import { defaultStealthFetch } from "./core/fetcher";
-import { APIWebsiteInfo, InternalStage } from "./types/interface";
+import {
+  BACKEND_URL,
+  backendHeaders,
+  createBackendBatcher,
+  fetchWithRetry,
+  logFailedResponse,
+} from "./backend-client";
+import { ScraperRegistry } from "./core/registry";
+import { CrawlStream } from "./core/stream";
+import { HybridCrawlCache } from "./storage/cache";
+import { pruneOldLogs, runFileId } from "./telemetry/log-files";
+import { APIWebsiteInfo, RequestOptions } from "./types/interface";
 
 const app = express();
 const PORT = process.env.PORT || 5001;
-const BACKEND_URL = process.env.BACKEND_URL || "http://localhost:3000";
-
 app.use(cors());
 app.use(express.json());
 
 const activeSessions = new Map<string, { child: ChildProcess; session: CrawlerSession }>();
 
-// Helper to fetch with retry and exponential backoff
-async function fetchWithRetry(
-  url: string,
-  options: RequestInit,
-  retries = 3,
-  delayMs = 1000
-): Promise<globalThis.Response> {
-  try {
-    const response = await fetch(url, options);
-    if (!response.ok && retries > 0) {
-      console.warn(
-        `[Crawler Server] Request to ${url} failed with status ${response.status}. Retrying in ${delayMs}ms... (${retries} retries left)`
-      );
-      await new Promise((resolve) => setTimeout(resolve, delayMs));
-      return fetchWithRetry(url, options, retries - 1, delayMs * 2);
-    }
-    return response;
-  } catch (err) {
-    if (retries > 0) {
-      console.warn(
-        `[Crawler Server] Request to ${url} failed with error. Retrying in ${delayMs}ms... (${retries} retries left)`,
-        err
-      );
-      await new Promise((resolve) => setTimeout(resolve, delayMs));
-      return fetchWithRetry(url, options, retries - 1, delayMs * 2);
-    }
-    throw err;
-  }
-}
-
-// Helper to resolve scraper configurations
-const crawlersDir = path.join(__dirname, "crawlers");
-
-function getScrapersList() {
-  const scrapers: Array<{
-    name: string;
-    domain: string;
-    type: ScraperType;
-    path: string;
-    supportedProducts?: Products[];
-  }> = [];
-  const subdirs = ["sellers", "parts"] as const;
-
-  for (const dir of subdirs) {
-    const dirPath = path.join(crawlersDir, dir);
-    if (!fs.existsSync(dirPath)) continue;
-
-    const files = fs.readdirSync(dirPath);
-    for (const file of files) {
-      if ((file.endsWith(".ts") || file.endsWith(".js")) && !file.endsWith(".d.ts")) {
-        const name = path.basename(file, path.extname(file));
-        const filePath = path.join(dirPath, file);
-        try {
-          const config = require(filePath).default;
-          if (config && config.domain) {
-            scrapers.push({
-              name,
-              domain: config.domain,
-              type: dir === "sellers" ? ScraperType.SELLERS : ScraperType.PARTS,
-              path: filePath,
-              supportedProducts: config.supportedProducts || [],
-            });
-          }
-        } catch (err) {
-          console.error(`Failed to load scraper config ${file}:`, err);
-        }
-      }
-    }
-  }
-  return scrapers;
-}
+/** Errors kept per session for the dashboard; older ones are dropped. */
+const MAX_SESSION_ERRORS = 100;
 
 // 1. GET /scrapers - List available scrapers
 app.get("/scrapers", (req: Request, res: Response) => {
   try {
-    const list = getScrapersList().map(({ name, domain, type, supportedProducts }) => ({
+    const list = ScraperRegistry.list().map(({ name, domain, type, supportedProducts }) => ({
       name,
       domain,
       type,
@@ -121,8 +60,7 @@ app.post("/start", (req: Request, res: Response) => {
   try {
     const { name, products } = CrawlStartSchema.parse(req.body);
 
-    const scrapers = getScrapersList();
-    const scraper = scrapers.find((s) => s.name === name);
+    const scraper = ScraperRegistry.findByName(name);
 
     if (!scraper) {
       return res.status(404).json({ error: `Scraper '${name}' not found` });
@@ -140,6 +78,7 @@ app.post("/start", (req: Request, res: Response) => {
       products && Array.isArray(products) ? products : scraper.supportedProducts || [];
 
     const sessionId = randomUUID();
+    void pruneOldLogs();
 
     // Spawn child process
     const indexScript = fs.existsSync(path.join(__dirname, "index.ts"))
@@ -162,6 +101,7 @@ app.post("/start", (req: Request, res: Response) => {
     });
 
     const session: CrawlerSession = {
+      sessionId,
       name,
       domain: scraper.domain,
       type: scraper.type,
@@ -181,97 +121,57 @@ app.post("/start", (req: Request, res: Response) => {
 
     activeSessions.set(name, { child, session });
 
-    // Ingestion buffer
-    let buffer: CrawlIngestItem[] = [];
-    let bufferTimeout: NodeJS.Timeout | null = null;
-
-    const flushBuffer = async () => {
-      if (buffer.length === 0) return;
-      const batch = [...buffer];
-      buffer = [];
-      if (bufferTimeout) {
-        clearTimeout(bufferTimeout);
-        bufferTimeout = null;
-      }
-
-      try {
-        const response = await fetchWithRetry(`${BACKEND_URL}/crawler/ingest`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ items: batch }),
-        });
-        if (!response.ok) {
-          console.error(`[Crawler Server] Failed to ingest batch: ${response.statusText}`);
-        }
-      } catch (err) {
-        console.error(`[Crawler Server] Error sending batch to backend:`, err);
-      }
-    };
-
-    // Trace buffer
-    let traceBuffer: any[] = [];
-    let traceBufferTimeout: NodeJS.Timeout | null = null;
-
-    const flushTraceBuffer = async () => {
-      if (traceBuffer.length === 0) return;
-      const batch = [...traceBuffer];
-      traceBuffer = [];
-      if (traceBufferTimeout) {
-        clearTimeout(traceBufferTimeout);
-        traceBufferTimeout = null;
-      }
-
-      try {
-        const response = await fetchWithRetry(`${BACKEND_URL}/crawler/trace`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ traces: batch }),
-        });
-        if (!response.ok) {
-          console.error(`[Crawler Server] Failed to ingest trace batch: ${response.statusText}`);
-        }
-      } catch (err) {
-        console.error(`[Crawler Server] Error sending trace batch to backend:`, err);
-      }
-    };
+    // Results and traces are sent to the backend in batches
+    const fileId = runFileId(sessionId);
+    const items = createBackendBatcher<CrawlIngestItem>({
+      endpoint: "/crawler/ingest",
+      key: "items",
+      maxSize: 100,
+      undeliveredFile: `undelivered/${fileId}-items.jsonl`,
+    });
+    const traces = createBackendBatcher<unknown>({
+      endpoint: "/crawler/trace",
+      key: "traces",
+      maxSize: 50,
+      undeliveredFile: `undelivered/${fileId}-traces.jsonl`,
+    });
 
     child.on("message", (message: any) => {
       if (message.progress) {
         session.progress = message.progress;
       } else if (message.result) {
-        // Add result to buffer
-        buffer.push({
+        items.add({
           result: message.result,
           info: {
             product: message.info.product,
             url: message.info.data.init?.url || message.info.request?.url || message.info.request,
           },
         });
-
-        if (buffer.length >= 100) {
-          flushBuffer();
-        } else if (!bufferTimeout) {
-          bufferTimeout = setTimeout(flushBuffer, 1500);
-        }
       } else if (message.trace) {
-        traceBuffer.push(message.trace);
-        if (traceBuffer.length >= 50) {
-          flushTraceBuffer();
-        } else if (!traceBufferTimeout) {
-          traceBufferTimeout = setTimeout(flushTraceBuffer, 1500);
-        }
+        traces.add(message.trace);
       } else if (message.error) {
+        // Keep the latest errors only; progress.failed holds the total
         session.errors.push(message.error);
+        if (session.errors.length > MAX_SESSION_ERRORS) {
+          session.errors.splice(0, session.errors.length - MAX_SESSION_ERRORS);
+        }
       }
     });
 
-    child.on("exit", (code) => {
-      flushBuffer();
-      flushTraceBuffer();
-      session.state = code === 0 ? CrawlState.COMPLETED : CrawlState.FAILED;
-      session.endTime = new Date();
-      console.log(`[Crawler Server] Scraper '${name}' exited with code ${code}`);
+    child.on("exit", (code, signal) => {
+      void items.flush();
+      void traces.flush();
+      // A session stopped through /stop keeps its STOPPED state whatever the exit code is
+      if (session.state === CrawlState.CRAWLING) {
+        session.state = code === 0 ? CrawlState.COMPLETED : CrawlState.FAILED;
+        session.endTime = new Date();
+      }
+      console.log(
+        `[Crawler Server] Scraper '${name}' exited with code ${code}${signal ? ` (${signal})` : ""}`
+      );
     });
+
+    res.json({ message: `Crawl session for '${name}' started`, sessionId, session });
   } catch (err: any) {
     if (err instanceof ZodError) {
       return res.status(400).json({ error: "Validation failed", details: err.issues });
@@ -290,7 +190,16 @@ app.post("/stop", (req: Request, res: Response) => {
       return res.status(400).json({ error: `No active crawling session found for '${name}'` });
     }
 
-    active.child.kill("SIGINT");
+    // Ask the child to exit by itself first (cleans up its temp cache), then force it
+    const { child } = active;
+    if (child.connected) {
+      child.send({ stop: true });
+    } else {
+      child.kill("SIGINT");
+    }
+    setTimeout(() => {
+      if (child.exitCode === null && child.signalCode === null) child.kill("SIGKILL");
+    }, 5000).unref();
     active.session.state = CrawlState.STOPPED;
     active.session.endTime = new Date();
 
@@ -312,80 +221,62 @@ app.get("/status", (req: Request, res: Response) => {
   res.json(list);
 });
 
-// Inprocess manual extraction helper
+/**
+ * Crawl a single page in-process through the same pipeline as a full crawl (rate limit,
+ * retries, timeout, parse), without following the links `extract` returns.
+ * @returns The parsed items, and the messages of items that failed.
+ * @throws The first error when nothing could be extracted at all.
+ */
 async function runManualExtraction(
   scraper: APIWebsiteInfo<unknown, unknown>,
-  urlStr: string,
+  request: RequestOptions["request"],
   product: Products
-) {
-  const url = new URL(urlStr);
-  const fetcher = scraper.fetch || defaultStealthFetch;
-
-  const requestObject = { url };
-  const response = await fetcher(requestObject as any);
-
-  let payload = "";
-  if (response && typeof (response as any).text === "function") {
-    payload = await (response as any).text();
-  } else if (response && typeof (response as any).json === "function") {
-    payload = JSON.stringify(await (response as any).json());
-  } else if (response) {
-    payload = String(response);
-  }
-
-  const mockResponse = {
-    text: async () => payload,
-    json: async () => JSON.parse(payload),
-    ok: true,
-    status: 200,
-  } as any;
-
-  const info: any = {
-    request: url,
-    product,
-    stage: InternalStage.Fetch,
-    data: {
-      [InternalStage.Init]: requestObject,
-      [InternalStage.Fetch]: payload,
+): Promise<{ items: unknown[]; errors: string[] }> {
+  const singlePage: APIWebsiteInfo<unknown, unknown> = {
+    ...scraper,
+    async extract(response, info) {
+      const result = await scraper.extract.call(scraper, response, info);
+      return Array.isArray(result) ? result : result.raw;
     },
-    index: 0,
   };
 
-  const extractResult = await scraper.extract(mockResponse, info);
+  const cache = new HybridCrawlCache();
+  const stream = new CrawlStream(singlePage, { cache, sessionId: "manual-run" });
+  const items: unknown[] = [];
+  const errors: Error[] = [];
 
-  const raw = Array.isArray(extractResult) ? extractResult : extractResult.raw;
+  stream.on("data", (item) => items.push(item));
+  stream.monitorStream.on("data", (chunk) => {
+    if (chunk?.error) errors.push(chunk.error);
+  });
 
-  const parsedItems: any[] = [];
+  const finished = new Promise<void>((resolve, reject) => {
+    stream.once("end", resolve);
+    stream.once("error", reject);
+  });
+  stream.end({ request, product });
 
-  for (let i = 0; i < raw.length; i++) {
-    const rawItem = raw[i];
-    let parsed = rawItem;
-    if (scraper.parse) {
-      const extractInfo = {
-        ...info,
-        stage: InternalStage.Extract,
-        data: { ...info.data, [InternalStage.Extract]: rawItem },
-      };
-      parsed = await scraper.parse(rawItem, extractInfo);
-    }
-    parsedItems.push(parsed);
+  try {
+    await finished;
+  } finally {
+    cache.dispose?.();
   }
 
-  return parsedItems;
+  if (items.length === 0 && errors.length > 0) throw errors[0];
+  return { items, errors: errors.map((error) => error.message) };
 }
 
 // 5. POST /test - Test a crawl on the first page in-process (does not save to DB)
 app.post("/test", async (req: Request, res: Response) => {
   try {
     const { name, product } = CrawlTestSchema.parse(req.body);
-    const scrapers = getScrapersList();
-    const scraperConfig = scrapers.find((s) => s.name === name);
+    const scraperConfig = ScraperRegistry.findByName(name);
 
     if (!scraperConfig) {
       return res.status(404).json({ error: `Scraper '${name}' not found` });
     }
 
-    const scraper: APIWebsiteInfo<any, any> = require(scraperConfig.path).default;
+    const scraper = scraperConfig.config;
     if (!scraper.path) {
       return res.status(400).json({ error: `Scraper '${name}' does not support path generation` });
     }
@@ -397,17 +288,9 @@ app.post("/test", async (req: Request, res: Response) => {
       });
     }
 
-    const url =
-      typeof requestOptions.request === "string" || requestOptions.request instanceof URL
-        ? requestOptions.request.toString()
-        : (requestOptions.request as any).url?.toString();
-
-    if (!url) {
-      return res.status(400).json({ error: "Could not resolve URL from scraper config" });
-    }
-
-    const results = await runManualExtraction(scraper, url, product);
-    res.json({ success: true, count: results.length, items: results });
+    // The request is passed as the scraper built it, headers and method included
+    const { items, errors } = await runManualExtraction(scraper, requestOptions.request, product);
+    res.json({ success: true, count: items.length, items, errors });
   } catch (err: any) {
     if (err instanceof ZodError) {
       return res.status(400).json({ error: "Validation failed", details: err.issues });
@@ -421,14 +304,13 @@ app.post("/test", async (req: Request, res: Response) => {
 app.post("/extract", async (req: Request, res: Response) => {
   try {
     const { url, product, name } = CrawlExtractSchema.parse(req.body);
-    const scrapers = getScrapersList();
-    const scraperConfig = scrapers.find((s) => s.name === name);
+    const scraperConfig = ScraperRegistry.findByName(name);
 
     if (!scraperConfig) {
       return res.status(404).json({ error: `Scraper '${name}' not found` });
     }
 
-    const scraper: APIWebsiteInfo<any, any> = require(scraperConfig.path).default;
+    const scraper = scraperConfig.config;
 
     // Check if the domain matches the URL domain
     const urlHostname = new URL(url).hostname.replace("www.", "");
@@ -440,27 +322,30 @@ app.post("/extract", async (req: Request, res: Response) => {
       });
     }
 
-    const results = await runManualExtraction(scraper, url, product);
+    const { items, errors } = await runManualExtraction(scraper, url, product);
 
     // Save results to DB via ingestion endpoint if we found items and it's a seller scraper
-    if (results.length > 0 && scraperConfig.type === ScraperType.SELLERS) {
-      const itemsToIngest = results.map((item) => ({
+    if (items.length > 0 && scraperConfig.type === ScraperType.SELLERS) {
+      const itemsToIngest = items.map((item) => ({
         result: item,
         info: { product, url },
       }));
 
       try {
-        await fetchWithRetry(`${BACKEND_URL}/crawler/ingest`, {
+        const response = await fetchWithRetry(`${BACKEND_URL}/crawler/ingest`, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: backendHeaders,
           body: JSON.stringify({ items: itemsToIngest }),
         });
+        if (!response.ok) {
+          await logFailedResponse("ingest manually extracted items", response);
+        }
       } catch (ingestErr) {
         console.error("Ingestion error during manual extract:", ingestErr);
       }
     }
 
-    res.json({ success: true, count: results.length, items: results });
+    res.json({ success: true, count: items.length, items, errors });
   } catch (err: any) {
     if (err instanceof ZodError) {
       return res.status(400).json({ error: "Validation failed", details: err.issues });
@@ -472,4 +357,7 @@ app.post("/extract", async (req: Request, res: Response) => {
 
 app.listen(PORT, () => {
   console.log(`[Crawler Server] Isolated Express.js crawler server running on port ${PORT}`);
+  pruneOldLogs().then((count) => {
+    if (count > 0) console.log(`[Crawler Server] Deleted ${count} old log files`);
+  });
 });

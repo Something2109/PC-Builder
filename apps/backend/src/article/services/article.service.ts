@@ -1,4 +1,4 @@
-import { Injectable } from "@nestjs/common";
+import { Injectable, Logger } from "@nestjs/common";
 import { InjectModel } from "@nestjs/mongoose";
 import { Article, ArticleStatus, Summary, ArticleDto, slugify } from "@pc-builder/shared/article";
 import { Products } from "@pc-builder/shared/part";
@@ -8,6 +8,8 @@ import { ArticleClass } from "../entities/Article.entity";
 
 @Injectable()
 export class ArticleService {
+  private readonly logger = new Logger(ArticleService.name);
+
   constructor(@InjectModel("article") private articleModel: Model<ArticleClass>) {}
 
   /**
@@ -84,7 +86,7 @@ export class ArticleService {
       this.articleModel
         .updateOne(query, { $inc: { views: 1 } })
         .exec()
-        .catch((e) => console.error("Failed to increment views:", e));
+        .catch((e: Error) => this.logger.error(`Failed to increment views: ${e.message}`, e.stack));
     }
 
     return this.toArticleType(instance);

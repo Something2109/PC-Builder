@@ -33,8 +33,6 @@ type HacomPartDataAPI = {
 const CrawlInfo: APIWebsiteInfo<HacomPartDataAPI, RetailProductType> = {
   domain,
 
-  save: "sellers",
-
   path(product) {
     if (mapping[product]) {
       const url = new URL(`${domain}/api-client/api/v1/TblItemV/get-list`);

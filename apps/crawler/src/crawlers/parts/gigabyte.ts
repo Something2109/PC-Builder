@@ -17,8 +17,6 @@ const mapping: { [key in Products]?: string } = {
 const CrawlInfo: APIWebsiteInfo<any, Record<string, string>> = {
   domain,
 
-  save: "parts",
-
   path(product: Products, page: number = 1) {
     if (mapping[product]) {
       const url = new URL(`${domain}/Ajax/Product/GetConsumerListPageInfo`);

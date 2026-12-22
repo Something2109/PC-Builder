@@ -61,4 +61,4 @@ RUN chown -R nestjs:nodejs /usr/local/app/apps/backend/
 USER nestjs
 EXPOSE 3000
 WORKDIR /usr/local/app/apps/backend
-CMD ["node", "dist/apps/backend/controllers/main"]
+CMD ["node", "dist/apps/backend/src/main"]

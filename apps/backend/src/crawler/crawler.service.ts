@@ -43,7 +43,7 @@ export class CrawlerService {
       return { count: 0 };
     }
 
-    this.logger.log(`Ingesting batch of ${items.length} crawled products.`);
+    this.logger.debug(`Ingesting batch of ${items.length} crawled products.`);
 
     const records = items.map((item) => {
       const { result, info } = item;
@@ -76,7 +76,7 @@ export class CrawlerService {
       });
       return { count: records.length };
     } catch (err: any) {
-      this.logger.error("Failed to bulk upsert crawled products:", err);
+      this.logger.error(`Failed to bulk upsert crawled products: ${err.message}`, err.stack);
       throw new InternalServerErrorException(`Database ingestion failed: ${err.message}`);
     }
   }
@@ -102,7 +102,10 @@ export class CrawlerService {
       if (err instanceof BadRequestException) {
         throw err;
       }
-      this.logger.error(`Failed to connect to crawler service at ${url}:`, err);
+      this.logger.error(
+        `Failed to connect to crawler service at ${url}: ${err.message}`,
+        err.stack
+      );
       throw new InternalServerErrorException(`Crawler service unreachable: ${err.message}`);
     }
   }
@@ -145,12 +148,15 @@ export class CrawlerService {
     if (!traces || !Array.isArray(traces) || traces.length === 0) {
       return { count: 0 };
     }
-    this.logger.log(`Ingesting batch of ${traces.length} crawl trace logs into MongoDB.`);
+    this.logger.debug(`Ingesting batch of ${traces.length} crawl trace logs into MongoDB.`);
     try {
       await this.crawlLogModel.insertMany(traces);
       return { count: traces.length };
     } catch (err: any) {
-      this.logger.error("Failed to bulk save crawl trace logs to MongoDB:", err);
+      this.logger.error(
+        `Failed to bulk save crawl trace logs to MongoDB: ${err.message}`,
+        err.stack
+      );
       throw new InternalServerErrorException(`MongoDB trace ingestion failed: ${err.message}`);
     }
   }
@@ -187,7 +193,7 @@ export class CrawlerService {
         pages: Math.ceil(total / limit),
       };
     } catch (err: any) {
-      this.logger.error("Failed to query crawl trace logs from MongoDB:", err);
+      this.logger.error(`Failed to query crawl trace logs from MongoDB: ${err.message}`, err.stack);
       throw new InternalServerErrorException(`Failed to retrieve trace logs: ${err.message}`);
     }
   }

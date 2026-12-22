@@ -163,14 +163,20 @@ class SequelizeCRUDService implements DatabaseCRUDInterface {
   }
 
   /**
-   * Map the info enum to models.
+   * Map the info enum to the includes of the part query.
+   * One-to-many information (PCIe slots, ports...) is fetched in a separate query:
+   * joining several of them at once returns the product of their row counts.
    * @param infos The info list.
-   * @returns The model list mapped from the info list.
+   * @returns The include list mapped from the info list.
    */
   protected infoToModel(infos?: Infos[]): Includeable[] {
     if (!infos) return [];
 
-    return infos.map((info) => this.InfoModels[info]);
+    return infos.map((info) => ({
+      model: this.InfoModels[info],
+      as: info,
+      separate: PartInformation.associations[info].isMultiAssociation,
+    }));
   }
 
   /**

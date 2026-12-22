@@ -1,5 +1,13 @@
+# Container logs rotate instead of growing without limit
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: ${DOCKER_LOG_MAX_SIZE:-10m}
+    max-file: "${DOCKER_LOG_MAX_FILE:-3}"
+
 services:
   nginx-prod:
+    logging: *logging
     build:
       context: .
       target: prod
@@ -15,6 +23,7 @@ services:
     volumes:
       - ../../.cdn-data:/usr/share/nginx/html/cdn:ro
   nginx-dev:
+    logging: *logging
     build:
       context: .
       target: dev

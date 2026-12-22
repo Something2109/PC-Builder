@@ -1,10 +1,13 @@
 import { Products } from "@pc-builder/shared";
 import { Readable, Writable } from "node:stream";
+import { finished } from "node:stream/promises";
 
+import { HybridCrawlCache } from "../storage/cache";
 import { StreamStorageWriter } from "../storage/storage";
 import { ErrorHandler } from "../telemetry/error-handler";
+import { LOG_DIR, runFileId } from "../telemetry/log-files";
 import { StreamMonitor } from "../telemetry/monitor";
-import { APIWebsiteInfo, CrawlStorageAdapter } from "../types/interface";
+import { APIWebsiteInfo, CrawlCache, CrawlStorageAdapter } from "../types/interface";
 import { CrawlStream } from "./stream";
 
 /**
@@ -20,6 +23,8 @@ class Crawler<Raw, Final = Raw, Fetched = Response> {
   private readonly errorHandler: ErrorHandler;
   private readonly monitor?: Writable;
   private readonly sessionId?: string;
+  /** One cache per crawl, shared by the pipeline and the error handler. */
+  private readonly cache: CrawlCache;
 
   /**
    * The crawler constructor.
@@ -35,10 +40,12 @@ class Crawler<Raw, Final = Raw, Fetched = Response> {
       logPath?: string;
       monitor?: Writable;
       sessionId?: string;
+      cache?: CrawlCache;
     }
   ) {
     this.info = info;
     this.sessionId = options?.sessionId;
+    this.cache = options?.cache ?? new HybridCrawlCache();
 
     this.input = new Readable({
       objectMode: true,
@@ -48,46 +55,51 @@ class Crawler<Raw, Final = Raw, Fetched = Response> {
     this.output =
       options?.output ??
       (options?.adapter ? new StreamStorageWriter(options.adapter) : this.createDefaultOutput());
+    // Each run writes its own log files, named after its session
+    const logPath = options?.logPath ?? LOG_DIR;
+    const fileId = runFileId(this.sessionId);
     this.errorHandler =
       options?.errorHandler ??
-      new ErrorHandler({ path: options?.logPath ?? "./logs", sessionId: this.sessionId });
-    this.monitor = options?.monitor ?? new StreamMonitor({ logPath: options?.logPath ?? "./logs" });
+      new ErrorHandler({ path: logPath, fileId, sessionId: this.sessionId, cache: this.cache });
+    this.monitor = options?.monitor ?? new StreamMonitor({ logPath, fileId });
   }
   /**
    * The crawl function.
    * Initializes the {@link CrawlStream} pipeline, connects it to input/output,
    * sets up monitoring, and starts the crawl process.
    * @param products Optional list of products to start crawling with.
+   * @returns A promise resolved once every request (including the links found while crawling)
+   * has settled and the output, monitor and error handler have flushed.
    */
-  async crawl(products?: Products[]) {
-    const crawlStream = new CrawlStream(this.info, { sessionId: this.sessionId });
+  async crawl(products?: Products[]): Promise<void> {
+    const crawlStream = new CrawlStream(this.info, {
+      sessionId: this.sessionId,
+      cache: this.cache,
+    });
 
-    // 1. Input Piping
-    this.input.pipe(crawlStream, { end: false });
+    // 1. Input Piping: ending the input lets the crawl stream finish once it runs out of work
+    this.input.pipe(crawlStream);
 
     // 2. Output Piping
     // CrawlStream readable side now only emits successful results (Final).
-    crawlStream.pipe(this.output, { end: false });
+    crawlStream.pipe(this.output);
 
-    // 3. Link Handling (Recycle links)
-    crawlStream.on("link", (link) => {
-      this.input.push(link);
-    });
-
-    // 4. Monitoring & Error Handling
+    // 3. Monitoring & Error Handling
+    const sinks: Writable[] = [this.output, this.errorHandler];
     if (this.monitor) {
-      crawlStream.monitorStream.pipe(this.monitor, { end: false });
+      crawlStream.monitorStream.pipe(this.monitor);
+      sinks.push(this.monitor);
     }
-    crawlStream.monitorStream.pipe(this.errorHandler, { end: false });
+    crawlStream.monitorStream.pipe(this.errorHandler);
 
-    // 5. Error propagation
-    crawlStream.on("error", (err) => {
-      // Log fatal stream errors if needed
-      console.error(err);
-    });
+    // 4. Error propagation: a fatal stream error aborts the crawl
+    const failed = new Promise<never>((_, reject) => crawlStream.once("error", reject));
 
-    // Start with seeds
+    // Start with seeds, then close the input
     this.start(products);
+    this.input.push(null);
+
+    await Promise.race([Promise.all(sinks.map((sink) => finished(sink))), failed]);
   }
 
   /**

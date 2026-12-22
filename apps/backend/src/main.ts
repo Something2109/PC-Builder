@@ -2,14 +2,18 @@ import { NestFactory } from "@nestjs/core";
 import { NestExpressApplication } from "@nestjs/platform-express";
 import cookieParser from "cookie-parser";
 import { doubleCsrf } from "csrf-csrf";
-import { Request } from "express";
 import { join } from "path";
 
 import { AppModule } from "./app.module";
+import { skipCsrfProtection } from "./utils/auth/csrf";
 import { getAccessToken } from "./utils/auth/tokens";
+import { getLogLevels } from "./utils/logging/log-level";
+import { requestLogger } from "./utils/logging/request-logger";
 
 async function bootstrap() {
-  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
+    logger: getLogLevels(),
+  });
   app.useStaticAssets(join(process.cwd(), "cdn"), {
     prefix: "/cdn/",
   });
@@ -22,10 +26,7 @@ async function bootstrap() {
   const { doubleCsrfProtection } = doubleCsrf({
     getSecret: () => process.env.CSRF_SECRET!,
     getSessionIdentifier: getAccessToken,
-    skipCsrfProtection: (request: Request) =>
-      request.originalUrl.startsWith("/api/auth") ||
-      request.originalUrl.includes("/mapper/") ||
-      request.originalUrl.includes("/bulk"),
+    skipCsrfProtection,
     cookieName: "CSRF_Token",
     cookieOptions: {
       httpOnly: false,
@@ -36,7 +37,7 @@ async function bootstrap() {
     errorConfig: { message: "Invalid CSRF token." },
   });
 
-  app.use(cookieParser(), doubleCsrfProtection);
+  app.use(requestLogger, cookieParser(), doubleCsrfProtection);
 
   await app.listen(process.env.PORT ?? 3000);
 }

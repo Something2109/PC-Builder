@@ -21,8 +21,11 @@ import { PartModule } from "./part/part.module";
 import { SeriesModule } from "./series/series.module";
 import { UserModule } from "./user/user.module";
 import { AppExceptionFilter } from "./utils/filters/exception.filter";
+import { MigrationService } from "./utils/migration.service";
 import { AuthGuard } from "./utils/role/role.guard";
 import { SessionExtractionMiddleware } from "./utils/session.middleware";
+
+const sequelizeLogger = new Logger("Sequelize");
 
 @Module({
   controllers: [AppController],
@@ -49,12 +52,10 @@ import { SessionExtractionMiddleware } from "./utils/session.middleware";
         password: config.get<string>("DATABASE_PASSWORD"),
         database: config.get<string>("DATABASE_NAME") || "PC_Builder",
         autoLoadModels: true,
-        synchronize: true,
-        sync: config.get<string>("DB_ALTER") === "true" ? { alter: true } : undefined,
-        logging: (
-          (logger: Logger) => (sql: string, timeout: any) =>
-            setTimeout(() => logger.verbose(sql), timeout ?? 0)
-        )(new Logger("Sequelize")),
+        // The schema is managed by the migrations (models/migrations), never synced from the models.
+        synchronize: false,
+        // Every query, at verbose level (enabled with LOG_LEVEL=verbose)
+        logging: (sql: string) => sequelizeLogger.verbose(sql),
       }),
     }),
     MongooseModule.forRootAsync({
@@ -70,11 +71,14 @@ import { SessionExtractionMiddleware } from "./utils/session.middleware";
           onConnectionCreate: (connection: Connection) => {
             const logger = new Logger("Mongodb");
 
-            connection.on("connected", () => logger.verbose("Mongodb database connected"));
+            connection.on("connected", () => logger.log("Mongodb database connected"));
             connection.on("open", () => logger.verbose("Mongodb database open"));
-            connection.on("disconnected", () => logger.verbose("Mongodb database disconnected"));
-            connection.on("reconnected", () => logger.verbose("Mongodb database reconnected"));
+            connection.on("disconnected", () => logger.warn("Mongodb database disconnected"));
+            connection.on("reconnected", () => logger.log("Mongodb database reconnected"));
             connection.on("disconnecting", () => logger.verbose("Mongodb database disconnecting"));
+            connection.on("error", (err: Error) =>
+              logger.error(`Mongodb connection error: ${err.message}`, err.stack)
+            );
           },
         };
       },
@@ -100,6 +104,7 @@ import { SessionExtractionMiddleware } from "./utils/session.middleware";
       provide: APP_FILTER,
       useClass: AppExceptionFilter,
     },
+    MigrationService,
   ],
 })
 export class AppModule {

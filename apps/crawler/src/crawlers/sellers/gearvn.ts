@@ -38,8 +38,6 @@ type GearvnPartDataAPI = {
 const CrawlInfo: APIWebsiteInfo<GearvnPartDataAPI, RetailProductType> = {
   domain,
 
-  save: "sellers",
-
   path(product: Products, page = 1) {
     if (mapping[product]) {
       const url = new URL(`${domain}/collections/${mapping[product]}/products.json`);

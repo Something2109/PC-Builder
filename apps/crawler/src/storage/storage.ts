@@ -99,22 +99,4 @@ export class StreamStorageWriter extends Writable {
   }
 }
 
-export class DatabaseStorageAdapter<T = any> implements CrawlStorageAdapter<T> {
-  constructor(private transform: (item: T) => any = (item) => item) {}
-
-  async initialize(domain: string, product: Products): Promise<void> {
-    console.log(`[DB STORAGE] Initializing database connection for ${domain} - ${product}`);
-  }
-
-  async write(domain: string, product: Products, items: T[]): Promise<void> {
-    const transformed = items.map(this.transform);
-    console.log(
-      `[DB STORAGE] Saving ${transformed.length} items to database for ${domain} - ${product}`
-    );
-  }
-
-  async finalize(domain: string, product: Products): Promise<void> {
-    console.log(`[DB STORAGE] Finalizing database connection for ${domain} - ${product}`);
-  }
-}
 export { isCrawlStorageAdapter } from "../types/interface";

@@ -11,8 +11,6 @@ const mapping: { [key in Products]?: string } = {
 const CrawlInfo: APIWebsiteInfo<Document, any> = {
   domain,
 
-  save: "parts",
-
   path(product: Products, page = 1) {
     if (mapping[product]) {
       const url = new URL(`${domain}/libs/apps/intel/support/ark/advancedFilterSearch`);

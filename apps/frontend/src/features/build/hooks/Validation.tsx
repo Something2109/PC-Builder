@@ -1,38 +1,61 @@
 "use client";
 
 import Build from "@pc-builder/shared/build";
+import { isAxiosError } from "axios";
 import { createContext, useActionState, useContext } from "react";
 import axiosInstance from "@/lib/axios";
 
-const DefaultResult = { missing: {}, rules: {}, products: {} };
+const DefaultResult: Build.Result = { issues: [] };
 
-type Validation = {
+type ValidationState = {
   result: Build.Result;
+  /** Whether the build has been validated at least once. */
+  validated: boolean;
+  /** The error message when the validation request failed. */
+  error?: string;
+};
+
+type Validation = ValidationState & {
   pending: boolean;
   validate: (list: Build.List) => void;
 };
 
 const ValidationContext = createContext<Validation>({
   result: DefaultResult,
+  validated: false,
   pending: false,
   validate: function (): void {
     throw new Error("You are trying to call validate without a context.");
   },
 });
 
+function getErrorMessage(err: unknown) {
+  if (isAxiosError(err)) {
+    const message = err.response?.data?.message;
+    if (typeof message === "string") return message;
+    if (!err.response) return "Cannot reach the server. Please try again.";
+  }
+  return "Failed to validate the build. Please try again.";
+}
+
 function useValidateAction() {
-  const [state, setState, pending] = useActionState<Build.Result, Build.List>(async (_, list) => {
-    try {
-      const response = await axiosInstance.post<Build.Result>(`/build/validate`, list);
+  const [state, setState, pending] = useActionState<ValidationState, Build.List>(
+    async (previous, list) => {
+      try {
+        const response = await axiosInstance.post<Build.Result>(`/build/validate`, list);
 
-      return response.data;
-    } catch (err) {
-      console.error(err);
-    }
-    return DefaultResult;
-  }, DefaultResult);
+        return { result: response.data, validated: true };
+      } catch (err) {
+        console.error(err);
+        // Keep the previous result visible and surface the error instead of
+        // silently resetting to the "not validated yet" state.
+        return { ...previous, error: getErrorMessage(err) };
+      }
+    },
+    { result: DefaultResult, validated: false }
+  );
 
-  return { result: state, validate: setState, pending } as const;
+  return { ...state, validate: setState, pending } as const;
 }
 
 function ValidationProvider({ children }: Readonly<{ children: React.ReactNode }>) {

@@ -6,7 +6,7 @@ import { z } from "zod";
 import { Crawler } from "./core/crawler";
 import { LocalFileStorageAdapter } from "./storage/storage";
 import { ProcessWriter } from "./telemetry/ipc-writer";
-import { isCrawlInfo } from "./types/interface";
+import { isAPIWebsiteInfo } from "./types/interface";
 
 /** Create an argument object based on the {@link process.argv} list */
 
@@ -45,7 +45,7 @@ if (!fs.existsSync(filepath)) {
 
 const websiteInfo = require(filepath).default;
 
-if (!isCrawlInfo(websiteInfo)) {
+if (!isAPIWebsiteInfo(websiteInfo)) {
   throw new Error(
     `The default object in the path: ${filepath} is not implemented the API the crawler required.`
   );
@@ -75,8 +75,45 @@ if (process.connected) {
 
 const sessionId = argumentList["session-id"]?.[0];
 
+/** Shutdown handling */
+
+/**
+ * Exit through process.exit() so that "exit" handlers (temporary cache cleanup) run.
+ * With an IPC channel, a final message with a callback makes sure every earlier
+ * message has been written before the process goes away.
+ */
+function exit(code: number) {
+  if (process.connected && process.send) {
+    process.send({ done: true, code }, undefined, undefined, () => process.exit(code));
+  } else {
+    process.exit(code);
+  }
+}
+
+// Exit codes 128 + signal number, so the parent sees a non-zero code for a stopped crawl
+process.once("SIGINT", () => exit(130));
+process.once("SIGTERM", () => exit(143));
+// Graceful stop request from the parent. Needed on Windows, where kill() terminates the
+// process at once without running signal or exit handlers.
+process.on("message", (message: unknown) => {
+  if (message && typeof message === "object" && "stop" in message) exit(130);
+});
+
 /** Crawl session */
 
 const crawler = new Crawler(websiteInfo, { output, adapter, sessionId });
 
-crawler.crawl(productList);
+crawler
+  .crawl(productList)
+  .then(() => {
+    if (process.connected) {
+      exit(0);
+    } else {
+      // Let pending file writes of the storage adapter flush before the process ends
+      process.exitCode = 0;
+    }
+  })
+  .catch((err) => {
+    console.error(err);
+    exit(1);
+  });

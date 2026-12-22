@@ -1,5 +1,13 @@
+# Container logs rotate instead of growing without limit
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: ${DOCKER_LOG_MAX_SIZE:-10m}
+    max-file: "${DOCKER_LOG_MAX_FILE:-3}"
+
 services:
   nextjs-prod:
+    logging: *logging
     build:
       context: ../../
       dockerfile: ./docker/nextjs/Dockerfile
@@ -28,6 +36,7 @@ services:
       retries: 3
       start_period: 40s
   nextjs-dev:
+    logging: *logging
     build:
       context: ../../
       dockerfile: ./docker/nextjs/Dockerfile
