@@ -8,6 +8,9 @@ import { join } from "path";
 import { AppModule } from "./app.module";
 import { getAccessToken } from "./utils/auth/tokens";
 
+/** Endpoints the crawler service posts to, which carry the shared crawler token, not a CSRF token. */
+const CRAWLER_INTERNAL_PATHS = new Set(["/api/crawler/ingest", "/api/crawler/trace"]);
+
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
   app.useStaticAssets(join(process.cwd(), "cdn"), {
@@ -25,7 +28,9 @@ async function bootstrap() {
     skipCsrfProtection: (request: Request) =>
       request.originalUrl.startsWith("/api/auth") ||
       request.originalUrl.includes("/mapper/") ||
-      request.originalUrl.includes("/bulk"),
+      request.originalUrl.includes("/bulk") ||
+      // Service-to-service calls from the crawler, guarded by InternalServiceGuard instead
+      CRAWLER_INTERNAL_PATHS.has(request.originalUrl.split("?")[0]),
     cookieName: "CSRF_Token",
     cookieOptions: {
       httpOnly: false,

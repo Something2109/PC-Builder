@@ -11,7 +11,8 @@ services:
         condition: service_healthy
     environment:
       - PORT=5001
-      - BACKEND_URL=http://nestjs-prod:3000
+      - BACKEND_URL=http://nestjs-prod:3000/api
+      - CRAWLER_INGEST_TOKEN=${CRAWLER_INGEST_TOKEN:?error}
     profiles:
       - production
 
@@ -24,7 +25,8 @@ services:
       - 5001:5001
     environment:
       - PORT=5001
-      - BACKEND_URL=http://nestjs-dev:3000
+      - BACKEND_URL=http://nestjs-dev:3000/api
+      - CRAWLER_INGEST_TOKEN=${CRAWLER_INGEST_TOKEN:?error}
     profiles:
       - development
     develop:

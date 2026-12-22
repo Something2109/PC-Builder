@@ -24,7 +24,22 @@ import { APIWebsiteInfo, RequestOptions } from "./types/interface";
 
 const app = express();
 const PORT = process.env.PORT || 5001;
-const BACKEND_URL = process.env.BACKEND_URL || "http://localhost:3000";
+/** The backend API base URL, global "/api" prefix included. */
+const BACKEND_URL = (process.env.BACKEND_URL || "http://localhost:3000/api").replace(/\/+$/, "");
+/** Token shared with the backend, required by its internal ingest endpoints. */
+const CRAWLER_INGEST_TOKEN = process.env.CRAWLER_INGEST_TOKEN;
+
+if (!CRAWLER_INGEST_TOKEN) {
+  console.warn(
+    "[Crawler Server] CRAWLER_INGEST_TOKEN is not set: the backend will refuse crawled items and traces."
+  );
+}
+
+/** Headers of a JSON request to the backend's internal crawler endpoints. */
+const backendHeaders: Record<string, string> = {
+  "Content-Type": "application/json",
+  ...(CRAWLER_INGEST_TOKEN ? { "x-crawler-token": CRAWLER_INGEST_TOKEN } : {}),
+};
 
 app.use(cors());
 app.use(express.json());
@@ -156,7 +171,7 @@ app.post("/start", (req: Request, res: Response) => {
       try {
         const response = await fetchWithRetry(`${BACKEND_URL}/crawler/ingest`, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: backendHeaders,
           body: JSON.stringify({ items: batch }),
         });
         if (!response.ok) {
@@ -183,7 +198,7 @@ app.post("/start", (req: Request, res: Response) => {
       try {
         const response = await fetchWithRetry(`${BACKEND_URL}/crawler/trace`, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: backendHeaders,
           body: JSON.stringify({ traces: batch }),
         });
         if (!response.ok) {
@@ -400,7 +415,7 @@ app.post("/extract", async (req: Request, res: Response) => {
       try {
         await fetchWithRetry(`${BACKEND_URL}/crawler/ingest`, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: backendHeaders,
           body: JSON.stringify({ items: itemsToIngest }),
         });
       } catch (ingestErr) {

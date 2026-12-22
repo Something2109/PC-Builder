@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Query, UsePipes } from "@nestjs/common";
+import { Controller, Get, Post, Body, Query, UseGuards, UsePipes } from "@nestjs/common";
 import {
   CrawlStartPayload,
   CrawlStopPayload,
@@ -14,6 +14,7 @@ import {
   CrawlTraceIngestPayload,
 } from "@pc-builder/shared/crawler";
 import { Roles } from "@pc-builder/shared/user";
+import { InternalServiceGuard } from "src/utils/internal/internal.guard";
 import { Role } from "src/utils/role/role.decorator";
 import { ZodValidationPipe } from "src/utils/utils.modules";
 
@@ -23,9 +24,10 @@ import { CrawlerService } from "./crawler.service";
 export class CrawlerController {
   constructor(private readonly crawlerService: CrawlerService) {}
 
-  // 1. Ingest crawled results (Private / Internal endpoint)
-  // No Role decorator means it's accessible without auth (used internally by Express crawler service)
+  // 1. Ingest crawled results (Internal endpoint, used by the Express crawler service)
+  // Skips CSRF (see main.ts), so it is protected by the shared crawler token instead
   @Post("ingest")
+  @UseGuards(InternalServiceGuard)
   @UsePipes(new ZodValidationPipe(CrawlIngestSchema))
   async ingest(@Body() body: CrawlIngestPayload) {
     return this.crawlerService.ingestProducts(body.items);
@@ -77,8 +79,9 @@ export class CrawlerController {
     return this.crawlerService.extractUrl(body.name, body.url, body.product);
   }
 
-  // 8. Ingest crawl trace logs (Private / Internal endpoint)
+  // 8. Ingest crawl trace logs (Internal endpoint, protected like /ingest)
   @Post("trace")
+  @UseGuards(InternalServiceGuard)
   @UsePipes(new ZodValidationPipe(CrawlTraceIngestSchema))
   async ingestTrace(@Body() body: CrawlTraceIngestPayload) {
     return this.crawlerService.ingestCrawlTraces(body.traces);
