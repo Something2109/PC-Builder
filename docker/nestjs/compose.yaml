@@ -1,5 +1,13 @@
+# Container logs rotate instead of growing without limit
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: ${DOCKER_LOG_MAX_SIZE:-10m}
+    max-file: "${DOCKER_LOG_MAX_FILE:-3}"
+
 services:
   nestjs-prod:
+    logging: *logging
     build:
       context: ../../
       dockerfile: ./docker/nestjs/Dockerfile
@@ -39,6 +47,7 @@ services:
     volumes:
       - ../../.cdn-data:/usr/local/app/apps/backend/cdn
   nestjs-dev:
+    logging: *logging
     build:
       context: ../../
       dockerfile: ./docker/nestjs/Dockerfile

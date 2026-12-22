@@ -44,8 +44,9 @@ RUN npm ci --omit=dev && npm cache clean --force
 # Copy the built application from the builder stage
 COPY --from=builder --chown=nestjs:nodejs /usr/local/app/apps/crawler/dist ./apps/crawler/dist
 
-# Give the nestjs user full read-write access to the workdir
-RUN chown -R nestjs:nodejs /usr/local/app/apps/crawler/
+# Give the nestjs user full read-write access to the workdir, log folder included
+# (a new named volume mounted there takes this ownership)
+RUN mkdir -p /usr/local/app/apps/crawler/logs && chown -R nestjs:nodejs /usr/local/app/apps/crawler/
 
 USER nestjs
 EXPOSE 5001

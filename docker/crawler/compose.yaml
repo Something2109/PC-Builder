@@ -1,5 +1,13 @@
+# Container logs rotate instead of growing without limit
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: ${DOCKER_LOG_MAX_SIZE:-10m}
+    max-file: "${DOCKER_LOG_MAX_FILE:-3}"
+
 services:
   crawler-prod:
+    logging: *logging
     build:
       context: ../../
       dockerfile: ./docker/crawler/Dockerfile
@@ -13,10 +21,15 @@ services:
       - PORT=5001
       - BACKEND_URL=http://nestjs-prod:3000/api
       - CRAWLER_INGEST_TOKEN=${CRAWLER_INGEST_TOKEN:?error}
+      - CRAWLER_LOG_DIR=/usr/local/app/apps/crawler/logs
+    volumes:
+      # Crawl logs and undelivered batches outlive the container
+      - crawler-logs:/usr/local/app/apps/crawler/logs
     profiles:
       - production
 
   crawler-dev:
+    logging: *logging
     build:
       context: ../../
       dockerfile: ./docker/crawler/Dockerfile
@@ -27,6 +40,10 @@ services:
       - PORT=5001
       - BACKEND_URL=http://nestjs-dev:3000/api
       - CRAWLER_INGEST_TOKEN=${CRAWLER_INGEST_TOKEN:?error}
+      - CRAWLER_LOG_DIR=/usr/local/app/apps/crawler/logs
+    volumes:
+      # Crawl logs and undelivered batches outlive the container
+      - crawler-logs:/usr/local/app/apps/crawler/logs
     profiles:
       - development
     develop:
@@ -43,3 +60,6 @@ services:
           path: ../../apps/crawler/package.json
         - action: rebuild
           path: ../../package-lock.json
+
+volumes:
+  crawler-logs:

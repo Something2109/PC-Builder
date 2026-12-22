@@ -5,6 +5,7 @@
   "scripts": {
     "start": "ts-node -r tsconfig-paths/register src/index.ts",
     "server": "ts-node -r tsconfig-paths/register src/server.ts",
+    "replay": "ts-node -r tsconfig-paths/register src/scripts/replay-undelivered.ts",
     "build": "tsc"
   },
   "dependencies": {
