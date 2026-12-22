@@ -5,6 +5,7 @@ import { finished } from "node:stream/promises";
 import { HybridCrawlCache } from "../storage/cache";
 import { StreamStorageWriter } from "../storage/storage";
 import { ErrorHandler } from "../telemetry/error-handler";
+import { LOG_DIR, runFileId } from "../telemetry/log-files";
 import { StreamMonitor } from "../telemetry/monitor";
 import { APIWebsiteInfo, CrawlCache, CrawlStorageAdapter } from "../types/interface";
 import { CrawlStream } from "./stream";
@@ -54,14 +55,13 @@ class Crawler<Raw, Final = Raw, Fetched = Response> {
     this.output =
       options?.output ??
       (options?.adapter ? new StreamStorageWriter(options.adapter) : this.createDefaultOutput());
+    // Each run writes its own log files, named after its session
+    const logPath = options?.logPath ?? LOG_DIR;
+    const fileId = runFileId(this.sessionId);
     this.errorHandler =
       options?.errorHandler ??
-      new ErrorHandler({
-        path: options?.logPath ?? "./logs",
-        sessionId: this.sessionId,
-        cache: this.cache,
-      });
-    this.monitor = options?.monitor ?? new StreamMonitor({ logPath: options?.logPath ?? "./logs" });
+      new ErrorHandler({ path: logPath, fileId, sessionId: this.sessionId, cache: this.cache });
+    this.monitor = options?.monitor ?? new StreamMonitor({ logPath, fileId });
   }
   /**
    * The crawl function.

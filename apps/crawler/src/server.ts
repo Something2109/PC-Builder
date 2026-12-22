@@ -20,6 +20,7 @@ import { ZodError } from "zod";
 import { ScraperRegistry } from "./core/registry";
 import { CrawlStream } from "./core/stream";
 import { HybridCrawlCache } from "./storage/cache";
+import { appendJsonLines, pruneOldLogs, runFileId } from "./telemetry/log-files";
 import { APIWebsiteInfo, RequestOptions } from "./types/interface";
 
 const app = express();
@@ -99,6 +100,80 @@ async function logFailedResponse(what: string, response: globalThis.Response) {
   );
 }
 
+/** Errors kept per session for the dashboard; older ones are dropped. */
+const MAX_SESSION_ERRORS = 100;
+
+/** Longest time a batch waits for more records before it is sent. */
+const BATCH_DELAY_MS = 1500;
+
+/**
+ * Collect records and post them to a backend endpoint in batches, sent once a batch is full
+ * or has waited {@link BATCH_DELAY_MS}. A batch the backend does not take, after retries,
+ * is appended to a file under the log folder instead of being lost.
+ */
+function createBackendBatcher<T>(options: {
+  /** Backend path, after the API base URL. */
+  endpoint: string;
+  /** Property of the request body holding the batch. */
+  key: string;
+  maxSize: number;
+  /** Where undelivered batches go, relative to the log folder. */
+  undeliveredFile: string;
+}) {
+  let buffer: T[] = [];
+  let timer: NodeJS.Timeout | null = null;
+
+  const keepUndelivered = async (batch: T[], reason: string) => {
+    try {
+      const file = await appendJsonLines(options.undeliveredFile, batch);
+      console.error(
+        `[Crawler Server] ${batch.length} ${options.key} not delivered (${reason}), kept in ${file}`
+      );
+    } catch (err) {
+      console.error(
+        `[Crawler Server] ${batch.length} ${options.key} not delivered (${reason}) and could not be kept:`,
+        err
+      );
+    }
+  };
+
+  const flush = async () => {
+    if (timer) {
+      clearTimeout(timer);
+      timer = null;
+    }
+    if (buffer.length === 0) return;
+    const batch = buffer;
+    buffer = [];
+
+    try {
+      const response = await fetchWithRetry(`${BACKEND_URL}${options.endpoint}`, {
+        method: "POST",
+        headers: backendHeaders,
+        body: JSON.stringify({ [options.key]: batch }),
+      });
+      if (!response.ok) {
+        await logFailedResponse(`ingest batch of ${batch.length} ${options.key}`, response);
+        await keepUndelivered(batch, `status ${response.status}`);
+      }
+    } catch (err) {
+      console.error(`[Crawler Server] Error sending ${options.key} to backend:`, err);
+      await keepUndelivered(batch, "network error");
+    }
+  };
+
+  const add = (record: T) => {
+    buffer.push(record);
+    if (buffer.length >= options.maxSize) {
+      void flush();
+    } else if (!timer) {
+      timer = setTimeout(() => void flush(), BATCH_DELAY_MS);
+    }
+  };
+
+  return { add, flush };
+}
+
 // 1. GET /scrapers - List available scrapers
 app.get("/scrapers", (req: Request, res: Response) => {
   try {
@@ -137,6 +212,7 @@ app.post("/start", (req: Request, res: Response) => {
       products && Array.isArray(products) ? products : scraper.supportedProducts || [];
 
     const sessionId = randomUUID();
+    void pruneOldLogs();
 
     // Spawn child process
     const indexScript = fs.existsSync(path.join(__dirname, "index.ts"))
@@ -159,6 +235,7 @@ app.post("/start", (req: Request, res: Response) => {
     });
 
     const session: CrawlerSession = {
+      sessionId,
       name,
       domain: scraper.domain,
       type: scraper.type,
@@ -178,93 +255,46 @@ app.post("/start", (req: Request, res: Response) => {
 
     activeSessions.set(name, { child, session });
 
-    // Ingestion buffer
-    let buffer: CrawlIngestItem[] = [];
-    let bufferTimeout: NodeJS.Timeout | null = null;
-
-    const flushBuffer = async () => {
-      if (buffer.length === 0) return;
-      const batch = [...buffer];
-      buffer = [];
-      if (bufferTimeout) {
-        clearTimeout(bufferTimeout);
-        bufferTimeout = null;
-      }
-
-      try {
-        const response = await fetchWithRetry(`${BACKEND_URL}/crawler/ingest`, {
-          method: "POST",
-          headers: backendHeaders,
-          body: JSON.stringify({ items: batch }),
-        });
-        if (!response.ok) {
-          await logFailedResponse(`ingest batch of ${batch.length} items`, response);
-        }
-      } catch (err) {
-        console.error(`[Crawler Server] Error sending batch to backend:`, err);
-      }
-    };
-
-    // Trace buffer
-    let traceBuffer: any[] = [];
-    let traceBufferTimeout: NodeJS.Timeout | null = null;
-
-    const flushTraceBuffer = async () => {
-      if (traceBuffer.length === 0) return;
-      const batch = [...traceBuffer];
-      traceBuffer = [];
-      if (traceBufferTimeout) {
-        clearTimeout(traceBufferTimeout);
-        traceBufferTimeout = null;
-      }
-
-      try {
-        const response = await fetchWithRetry(`${BACKEND_URL}/crawler/trace`, {
-          method: "POST",
-          headers: backendHeaders,
-          body: JSON.stringify({ traces: batch }),
-        });
-        if (!response.ok) {
-          await logFailedResponse(`ingest batch of ${batch.length} traces`, response);
-        }
-      } catch (err) {
-        console.error(`[Crawler Server] Error sending trace batch to backend:`, err);
-      }
-    };
+    // Results and traces are sent to the backend in batches
+    const fileId = runFileId(sessionId);
+    const items = createBackendBatcher<CrawlIngestItem>({
+      endpoint: "/crawler/ingest",
+      key: "items",
+      maxSize: 100,
+      undeliveredFile: `undelivered/${fileId}-items.jsonl`,
+    });
+    const traces = createBackendBatcher<unknown>({
+      endpoint: "/crawler/trace",
+      key: "traces",
+      maxSize: 50,
+      undeliveredFile: `undelivered/${fileId}-traces.jsonl`,
+    });
 
     child.on("message", (message: any) => {
       if (message.progress) {
         session.progress = message.progress;
       } else if (message.result) {
-        // Add result to buffer
-        buffer.push({
+        items.add({
           result: message.result,
           info: {
             product: message.info.product,
             url: message.info.data.init?.url || message.info.request?.url || message.info.request,
           },
         });
-
-        if (buffer.length >= 100) {
-          flushBuffer();
-        } else if (!bufferTimeout) {
-          bufferTimeout = setTimeout(flushBuffer, 1500);
-        }
       } else if (message.trace) {
-        traceBuffer.push(message.trace);
-        if (traceBuffer.length >= 50) {
-          flushTraceBuffer();
-        } else if (!traceBufferTimeout) {
-          traceBufferTimeout = setTimeout(flushTraceBuffer, 1500);
-        }
+        traces.add(message.trace);
       } else if (message.error) {
+        // Keep the latest errors only; progress.failed holds the total
         session.errors.push(message.error);
+        if (session.errors.length > MAX_SESSION_ERRORS) {
+          session.errors.splice(0, session.errors.length - MAX_SESSION_ERRORS);
+        }
       }
     });
 
     child.on("exit", (code, signal) => {
-      flushBuffer();
-      flushTraceBuffer();
+      void items.flush();
+      void traces.flush();
       // A session stopped through /stop keeps its STOPPED state whatever the exit code is
       if (session.state === CrawlState.CRAWLING) {
         session.state = code === 0 ? CrawlState.COMPLETED : CrawlState.FAILED;
@@ -461,4 +491,7 @@ app.post("/extract", async (req: Request, res: Response) => {
 
 app.listen(PORT, () => {
   console.log(`[Crawler Server] Isolated Express.js crawler server running on port ${PORT}`);
+  pruneOldLogs().then((count) => {
+    if (count > 0) console.log(`[Crawler Server] Deleted ${count} old log files`);
+  });
 });

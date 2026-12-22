@@ -251,8 +251,10 @@ export default function SessionMonitor({ sessions }: SessionMonitorProps) {
                     />
                   </svg>
                   <span>
-                    Show {errors.length} Execution Error
-                    {errors.length > 1 ? "s" : ""}
+                    {/* The server keeps the latest errors only; progress.failed is the total */}
+                    {progress.failed > errors.length
+                      ? `Show latest ${errors.length} of ${progress.failed} Execution Errors`
+                      : `Show ${errors.length} Execution Error${errors.length > 1 ? "s" : ""}`}
                   </span>
                 </button>
               )}

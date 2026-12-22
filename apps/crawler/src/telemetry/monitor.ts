@@ -3,6 +3,7 @@ import path from "node:path";
 import { Writable, WritableOptions } from "node:stream";
 
 import { CrawlInfo, ErrorObject, InternalStage } from "../types/interface";
+import { LOG_DIR, runFileId } from "./log-files";
 import { safeStringify } from "./safe-json";
 
 /** Minimum time between two progress messages sent to the parent process. */
@@ -10,11 +11,14 @@ const PROGRESS_INTERVAL_MS = 500;
 
 type MonitorOptions = WritableOptions & {
   logPath?: string;
+  /** Suffix of the log file name, one file per crawl run. */
+  fileId?: string;
 };
 
 /**
  * A Writable stream that acts as a logging monitor.
- * It consumes the aggregated stream from the crawler and writes formatted logs to a file.
+ * It consumes the aggregated stream from the crawler and writes formatted logs to a file,
+ * one per crawl run (monitor-<session id>.log).
  */
 export class StreamMonitor extends Writable {
   private readonly logStream: WriteStream;
@@ -26,15 +30,15 @@ export class StreamMonitor extends Writable {
   private progressTimer?: NodeJS.Timeout;
 
   constructor(options?: MonitorOptions) {
-    const { logPath, ...writableOptions } = options ?? {};
+    const { logPath, fileId, ...writableOptions } = options ?? {};
     super({ objectMode: true, ...writableOptions });
-    const logDir = logPath ?? "./logs";
+    const logDir = logPath ?? LOG_DIR;
 
     if (!existsSync(logDir)) {
       mkdirSync(logDir, { recursive: true });
     }
 
-    this.logStream = createWriteStream(path.join(logDir, "monitor.log"), {
+    this.logStream = createWriteStream(path.join(logDir, `monitor-${fileId ?? runFileId()}.log`), {
       flags: "a",
     });
 

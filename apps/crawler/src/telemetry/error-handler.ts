@@ -5,6 +5,7 @@ import { Writable, WritableOptions } from "node:stream";
 
 import { HybridCrawlCache } from "../storage/cache";
 import { CrawlCache, ErrorObject, InternalStage, summarizeCrawlInfo } from "../types/interface";
+import { runFileId } from "./log-files";
 import { safeStringify } from "./safe-json";
 
 /**
@@ -18,6 +19,16 @@ const FAILED_STAGE: Record<InternalStage, string> = {
   [InternalStage.Parse]: "output",
 };
 
+/** Longest raw response body kept in a trace; whole pages would bloat the trace store. */
+const MAX_TRACE_PAYLOAD = 50_000;
+
+/** Cut a payload down to {@link MAX_TRACE_PAYLOAD} characters, saying how much was left out. */
+function truncatePayload(payload: string): string {
+  if (payload.length <= MAX_TRACE_PAYLOAD) return payload;
+  const omitted = payload.length - MAX_TRACE_PAYLOAD;
+  return `${payload.slice(0, MAX_TRACE_PAYLOAD)}\n... [truncated ${omitted} characters]`;
+}
+
 /** Read a numeric property a stage attached to the error (status, attempts, timing). */
 function numberProp(error: unknown, key: string): number | undefined {
   const value = (error as Record<string, unknown> | undefined)?.[key];
@@ -30,8 +41,16 @@ export class ErrorHandler extends Writable {
   /** Must be the cache the crawl stream writes to, or cached payloads cannot be read. */
   private readonly cache: CrawlCache;
 
-  constructor(options: WritableOptions & { path: string; sessionId?: string; cache?: CrawlCache }) {
-    const { path: logPath, sessionId, cache, ...writableOptions } = options;
+  constructor(
+    options: WritableOptions & {
+      path: string;
+      /** Suffix of the log file name, one file per crawl run. */
+      fileId?: string;
+      sessionId?: string;
+      cache?: CrawlCache;
+    }
+  ) {
+    const { path: logPath, fileId, sessionId, cache, ...writableOptions } = options;
     super({ objectMode: true, ...writableOptions });
     this.sessionId = sessionId;
     this.cache = cache ?? new HybridCrawlCache();
@@ -39,7 +58,7 @@ export class ErrorHandler extends Writable {
       mkdirSync(logPath, { recursive: true });
     }
     this.logStream = createWriteStream(
-      path.join(logPath, "failed_requests.jsonl"),
+      path.join(logPath, `failed_requests-${fileId ?? runFileId(sessionId)}.jsonl`),
       { flags: "a" } // Append mode
     );
   }
@@ -112,7 +131,7 @@ export class ErrorHandler extends Writable {
         responseTimeMs: fetchFailed
           ? (numberProp(error, "responseTimeMs") ?? 0)
           : (info?.meta?.responseTimeMs ?? 0),
-        rawPayload: rawPayload || undefined,
+        rawPayload: rawPayload ? truncatePayload(rawPayload) : undefined,
       },
       extractStage: {
         success: failedStage === InternalStage.Parse || failedStage === "output",
