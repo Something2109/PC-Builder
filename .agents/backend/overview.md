@@ -27,7 +27,7 @@
 
 - `apps/backend/src/article/`: CRUD for articles; has `Article.entity.ts`, services for articles and images.
 - `apps/backend/src/auth/`: Login/refresh/guarding; `auth.guard.ts`, `auth.service.ts`.
-- `apps/backend/src/build/`: Build workflows and validations, exposes endpoints to compute/validate builds.
+- `apps/backend/src/build/`: Build workflows and validations, exposes endpoints to compute/validate builds. Validation issue codes: [build_issues.md](./build_issues.md).
 - `apps/backend/src/part/`: Parts listing/filtering/detail; includes interfaces and Sequelize services.
 - `apps/backend/src/user/`: User management, guards, pipes, and service.
 

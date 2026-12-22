@@ -5,12 +5,12 @@ import { Primitive } from "../interface";
 import { Infos, Products } from "../part";
 import { z } from "zod";
 
+import { IssueDraft, issue } from "./issue/code";
+
 namespace Info {
   export type Tuple<P extends Products, I extends Infos> = [P, I] | readonly [P, I];
 
   export type Validate<I extends Infos> = Part.Infer.InfoType<I>;
-
-  export type Result = string[] | string | undefined;
 
   export type Filter<I extends Infos> = {
     [key in keyof Information.Info[I]]?: string[] | number[];
@@ -23,8 +23,6 @@ namespace Attribute {
     | readonly [P, I, A];
 
   export type Validate<I extends Infos, A extends string> = Part.Infer.AttributeType<I, A>;
-
-  export type Result = string | undefined;
 
   export type Filter = string[] | number[];
 }
@@ -75,28 +73,6 @@ type BuildValidateAttributes<T extends BuildAttributeMapping> = {
       : undefined;
 };
 
-type BuildAttributeValue<T extends BuildAttributeMapping, A extends keyof T> =
-  T[A] extends Info.Tuple<Products, infer I>
-    ? Info.Validate<I>
-    : T[A] extends Attribute.Tuple<Products, infer I, infer A>
-      ? Attribute.Validate<I, A>
-      : undefined;
-
-type BuildValidateResult<T extends BuildAttributeMapping> = {
-  -readonly [key in keyof T]?: T[key] extends Info.Tuple<infer P, Infos>
-    ? BuildListInferValue<P, Info.Result>
-    : T[key] extends Attribute.Tuple<infer P, Infos, string>
-      ? BuildListInferValue<P, Attribute.Result>
-      : undefined;
-};
-
-type BuildResultValue<T extends BuildAttributeMapping, A extends keyof T> =
-  T[A] extends Info.Tuple<Products, Infos>
-    ? Info.Result
-    : T[A] extends Attribute.Tuple<Products, Infos, string>
-      ? Attribute.Result
-      : undefined;
-
 type BuildFilterAttributes<T extends BuildAttributeMapping> = {
   -readonly [key in keyof T]?: T[key] extends Info.Tuple<Products, infer I>
     ? Info.Filter<I>
@@ -105,17 +81,18 @@ type BuildFilterAttributes<T extends BuildAttributeMapping> = {
       : undefined;
 };
 
-type BuildFilterValue<T extends BuildAttributeMapping, A extends keyof T> =
-  T[A] extends Info.Tuple<Products, infer I>
-    ? Info.Filter<I>
-    : T[A] extends Attribute.Tuple<Products, Infos, string>
-      ? Attribute.Filter
-      : undefined;
-
 interface ProductRule {
   name: string;
 
-  validate(build: BuildPartDetails): { [key in Products]?: string };
+  /**
+   * Extra information (per product) that the rule needs fetched to validate.
+   */
+  attributes?: { [key in Products]?: { [info in Infos]?: string[] } };
+
+  /**
+   * @returns The issues of the build, targeting products. Empty when there is none.
+   */
+  validate(build: BuildPartDetails): IssueDraft[];
 }
 
 interface AttributeRule<T extends BuildAttributeMapping> {
@@ -123,11 +100,61 @@ interface AttributeRule<T extends BuildAttributeMapping> {
 
   attributes: T;
 
-  validate(
-    build: Readonly<BuildValidateAttributes<T>>
-  ): BuildValidateResult<T> | string | undefined;
+  /**
+   * @returns The issues found, targeting the rule's attributes (keys of {@link attributes}).
+   * Empty when the parts are compatible.
+   */
+  validate(build: Readonly<BuildValidateAttributes<T>>): IssueDraft[];
 
   filter(build: Readonly<BuildValidateAttributes<T>>): BuildFilterAttributes<T>;
+}
+
+/**
+ * The products that can have several parts in a build (e.g. RAM).
+ */
+const MultipleProducts: ReadonlySet<Products> = new Set(
+  (Object.entries(BuildPartSchema.shape) as [Products, z.ZodType][])
+    .filter(([, schema]) => (schema as { unwrap?: () => unknown }).unwrap?.() instanceof z.ZodArray)
+    .map(([product]) => product)
+);
+
+const isEmptyValue = (value: unknown) =>
+  value === undefined ||
+  value === null ||
+  value === "" ||
+  (Array.isArray(value) && value.length === 0);
+
+/**
+ * Create a `SPEC_MISSING` issue for every given attribute that has no value
+ * (for a product with several parts, one issue per part without the value).
+ *
+ * @param attributes - The rule attribute mapping.
+ * @param build - The values passed to the rule.
+ * @param keys - The attributes to check.
+ */
+function missingSpecs<T extends BuildAttributeMapping>(
+  attributes: T,
+  build: Readonly<BuildValidateAttributes<T>>,
+  keys: readonly (keyof T & string)[]
+): IssueDraft<keyof T & string>[] {
+  const drafts: IssueDraft<keyof T & string>[] = [];
+
+  for (const key of keys) {
+    const [product, info, attribute] = attributes[key] as readonly [Products, Infos, string?];
+    const params = { product, info, attribute };
+    const value = (build as Record<string, unknown>)[key];
+
+    if (MultipleProducts.has(product) && Array.isArray(value) && value.length > 0) {
+      value.forEach((item, index) => {
+        if (isEmptyValue(item))
+          drafts.push(issue("SPEC_MISSING", params, { attribute: key, index }));
+      });
+    } else if (isEmptyValue(value)) {
+      drafts.push(issue("SPEC_MISSING", params, { attribute: key }));
+    }
+  }
+
+  return drafts;
 }
 
 export type {
@@ -136,12 +163,8 @@ export type {
   BuildPartList,
   BuildPartDetails,
   BuildAttributeMapping,
-  BuildAttributeValue,
   BuildValidateAttributes,
-  BuildValidateResult,
-  BuildResultValue,
   BuildFilterAttributes,
-  BuildFilterValue,
 };
 
-export { BuildPartSchema };
+export { BuildPartSchema, MultipleProducts, missingSpecs };
