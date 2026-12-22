@@ -1,14 +1,86 @@
 "use client";
 
+import {
+  BuildIssue,
+  CategoryLabels,
+  IssueCategory,
+  formatIssue,
+  groupIssuesByCategory,
+  summarizeIssues,
+} from "@pc-builder/shared/build/issue";
+import { useBuildContext } from "@/features/build/hooks/BuildContext";
 import { useValidation } from "@/features/build/hooks/Validation";
+
+/** Display order of the categories, from the most blocking to the least. */
+const CategoryOrder = [
+  IssueCategory.MISSING_PART,
+  IssueCategory.CONFLICT,
+  IssueCategory.INCOMPATIBLE,
+  IssueCategory.SIZE_NOT_FIT,
+  IssueCategory.CAPACITY_EXCEEDED,
+  IssueCategory.MISSING_SPEC,
+];
+
+/**
+ * The message of an issue, prefixed with the names of the parts it is about.
+ */
+function issueText(issue: BuildIssue, names: Map<string, string>) {
+  const message = formatIssue(issue.code, issue.params as never);
+  const parts = issue.parts.map((id) => names.get(id)).filter(Boolean);
+
+  return parts.length > 0 ? `${parts.join(", ")}: ${message}` : message;
+}
+
+function CategoryGroup({
+  category,
+  issues,
+  names,
+}: {
+  category: IssueCategory;
+  issues: BuildIssue[];
+  names: Map<string, string>;
+}) {
+  const isWarning = category === IssueCategory.MISSING_SPEC;
+
+  return (
+    <div
+      className={`p-3 rounded-xl border text-xs space-y-1.5 ${
+        isWarning ? "border-amber-500/20 bg-amber-500/10" : "border-border bg-slate-50/5"
+      }`}
+    >
+      <span className={`font-bold block ${isWarning ? "text-amber-500" : "text-text"}`}>
+        {CategoryLabels[category]} ({issues.length})
+      </span>
+      {issues.map((issue, index) => (
+        <span key={`${issue.code}-${index}`} className="text-text/60 block leading-normal">
+          {issueText(issue, names)}
+        </span>
+      ))}
+    </div>
+  );
+}
 
 export default function BuildResultList() {
   const {
-    result: { rules },
+    result: { issues },
+    validated,
+    error: requestError,
   } = useValidation();
+  const { details } = useBuildContext();
 
-  // If rules is empty, validation hasn't run yet
-  if (Object.keys(rules).length === 0) {
+  if (requestError) {
+    return (
+      <div
+        role="alert"
+        className="rounded-xl border border-red-500/20 bg-red-500/10 p-4 text-xs text-red-500"
+      >
+        <strong className="block text-sm">Could not check compatibility</strong>
+        {requestError}
+      </div>
+    );
+  }
+
+  if (!validated) {
     return (
       <div className="text-xs text-text/50 text-center py-4 bg-slate-50/5 rounded-xl border border-dashed border-border/80">
         Click <strong className="text-accent-indigo">Check</strong> above to verify component
@@ -17,33 +89,45 @@ export default function BuildResultList() {
     );
   }
 
-  const errors = Object.entries(rules)
-    .filter(([, val]) => val.error)
-    .map(([name, val]) => ({ name, error: val.error }));
+  const names = new Map(
+    Object.values(details)
+      .flatMap((value) => (Array.isArray(value) ? value : value ? [value] : []))
+      .map((part) => [part.id, part.name] as const)
+  );
 
-  // If no errors, build is compatible!
-  if (errors.length === 0) {
+  const { status, errors } = summarizeIssues(issues);
+  const groups = groupIssuesByCategory(issues);
+  const categoryGroups = CategoryOrder.filter((category) => groups[category]).map((category) => (
+    <CategoryGroup key={category} category={category} issues={groups[category]!} names={names} />
+  ));
+
+  if (status !== "incompatible") {
     return (
-      <div className="rounded-xl border border-mint/20 bg-mint/10 p-4 text-mint flex gap-3 items-start">
-        <svg
-          className="size-5 shrink-0 text-mint"
-          fill="none"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-          strokeWidth="2.5"
-        >
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
-          />
-        </svg>
-        <div className="space-y-0.5">
-          <h4 className="text-sm font-bold">Fully Compatible!</h4>
-          <p className="text-[11px] text-mint/80">
-            All active compatibility checks passed successfully.
-          </p>
+      <div className="space-y-3">
+        <div className="rounded-xl border border-mint/20 bg-mint/10 p-4 text-mint flex gap-3 items-start">
+          <svg
+            className="size-5 shrink-0 text-mint"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            strokeWidth="2.5"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
+            />
+          </svg>
+          <div className="space-y-0.5">
+            <h4 className="text-sm font-bold">Fully Compatible!</h4>
+            <p className="text-[11px] text-mint/80">
+              {status === "incomplete"
+                ? "No incompatibility found, but some checks lack part information."
+                : "All active compatibility checks passed successfully."}
+            </p>
+          </div>
         </div>
+        {categoryGroups}
       </div>
     );
   }
@@ -67,7 +151,7 @@ export default function BuildResultList() {
         </svg>
         <div className="space-y-0.5">
           <h4 className="text-sm font-bold">
-            {errors.length} Issue{errors.length > 1 ? "s" : ""} Found
+            {errors} Issue{errors > 1 ? "s" : ""} Found
           </h4>
           <p className="text-[11px] text-red-500/80">
             Compatibility checks failed. Review issues below.
@@ -75,18 +159,8 @@ export default function BuildResultList() {
         </div>
       </div>
 
-      {/* Scrollable Error Cards */}
-      <div className="space-y-2 max-h-[300px] overflow-y-auto pr-1">
-        {errors.map(({ name, error }) => (
-          <div
-            key={`Rule-${name}`}
-            className="p-3 rounded-xl border border-border bg-slate-50/5 text-xs space-y-1"
-          >
-            <span className="font-bold text-text block leading-tight">{name}</span>
-            <span className="text-text/60 block leading-normal">{error}</span>
-          </div>
-        ))}
-      </div>
+      {/* Scrollable Issue Groups */}
+      <div className="space-y-2 max-h-[300px] overflow-y-auto pr-1">{categoryGroups}</div>
     </div>
   );
 }

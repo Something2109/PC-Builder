@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useBuildContext } from "@/features/build/hooks/BuildContext";
+import { IssueSeverity, filterIssues, formatIssue } from "@pc-builder/shared/build/issue";
 import { useValidation } from "@/features/build/hooks/Validation";
 import SummaryTable from "@/features/part/components/summary/SummaryTable";
 import Part, { Product, Products } from "@pc-builder/shared/part";
@@ -38,14 +39,23 @@ export default function BuildProductList() {
 function ProductTypeComponent({ product }: { product: Products }) {
   const { details: context, remove: removeProduct } = useBuildContext();
   const {
-    result: { products: errors },
+    result: { issues },
   } = useValidation();
 
   let details = context[product];
   if (!Array.isArray(details) && details) details = [details];
 
   const addable = !context[product] || Array.isArray(context[product]);
-  const hasError = Boolean(errors[product]);
+  // Every error about this product (missing part, incompatibility, size...).
+  const errorMessages = [
+    ...new Set(
+      filterIssues(issues, { product, severity: IssueSeverity.ERROR }).map((issue) =>
+        formatIssue(issue.code, issue.params as never)
+      )
+    ),
+  ];
+
+  const hasError = errorMessages.length > 0;
 
   const cardBorderClass = hasError
     ? "border-red-500/30 ring-1 ring-red-500/10 bg-red-500/2 shadow-xs shadow-red-500/5"
@@ -109,12 +119,15 @@ function ProductTypeComponent({ product }: { product: Products }) {
         )}
 
         {/* Error Messages */}
-        {hasError && errors[product] && (
-          <div className="mt-3 px-3 py-2.5 rounded-xl bg-red-500/10 border border-red-500/20 text-xs text-red-500 font-semibold flex items-center gap-2">
+        {errorMessages.map((message) => (
+          <div
+            key={message}
+            className="mt-3 px-3 py-2.5 rounded-xl bg-red-500/10 border border-red-500/20 text-xs text-red-500 font-semibold flex items-center gap-2"
+          >
             <span className="size-1.5 rounded-full bg-red-500 animate-pulse" />
-            <span>{errors[product]}</span>
+            <span>{message}</span>
           </div>
-        )}
+        ))}
 
         {/* Add Another (for multiple items support) */}
         {addable && details && details.length > 0 && (

@@ -1,4 +1,4 @@
-import { Injectable, OnModuleInit } from "@nestjs/common";
+import { Injectable, OnApplicationBootstrap } from "@nestjs/common";
 import { ModuleRef } from "@nestjs/core";
 import { InjectModel } from "@nestjs/sequelize";
 import {
@@ -14,7 +14,7 @@ import AliasEntry from "@/models/alias/AliasEntry.entity";
 import { AliasSeedService } from "./alias-seed.service";
 
 @Injectable()
-export class DbAliasRegistry implements IAliasRegistry, OnModuleInit {
+export class DbAliasRegistry implements IAliasRegistry, OnApplicationBootstrap {
   // In-memory cache
   private basicForward: Record<string, string[]> = {};
   private productForward: Record<string, Record<string, Record<string, string[]>>> = {};
@@ -37,7 +37,8 @@ export class DbAliasRegistry implements IAliasRegistry, OnModuleInit {
     private moduleRef: ModuleRef
   ) {}
 
-  async onModuleInit(): Promise<void> {
+  // After every module init, so the database migrations (MigrationService) have run.
+  async onApplicationBootstrap(): Promise<void> {
     this.seedService = this.moduleRef.get(AliasSeedService, { strict: false });
     await this.seedService.seedIfNeeded();
     await this.loadFromDb();

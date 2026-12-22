@@ -1,5 +1,6 @@
-import { AttributeRule } from "../utils";
 import { Infos, Products } from "../../part";
+import { IssueDraft, issue } from "../issue/code";
+import { AttributeRule, missingSpecs } from "../utils";
 
 const attributes = {
   mainboard_form_factor: [Products.MAIN, Infos.MAIN_SPEC, "form_factor"],
@@ -12,24 +13,25 @@ const CaseMainboardRule: AttributeRule<typeof attributes> = {
   attributes,
 
   validate(build) {
-    const result: ReturnType<typeof this.validate> = {};
     const { mainboard_form_factor, case_main_support } = build;
 
-    if (!mainboard_form_factor) {
-      result.mainboard_form_factor = "Mainboard form factor is not specified.";
-    }
+    if (!mainboard_form_factor || !case_main_support?.length)
+      return missingSpecs(attributes, build, ["mainboard_form_factor", "case_main_support"]);
 
-    if (case_main_support.length === 0) {
-      result.case_main_support = "Case Mainboard form factor is not specified.";
-    }
-
-    if (!mainboard_form_factor || case_main_support.length === 0) return result;
+    const issues: IssueDraft<keyof typeof attributes>[] = [];
 
     if (!case_main_support.includes(mainboard_form_factor)) {
-      return `The case does not support the mainboard ${mainboard_form_factor} form factor.`;
+      issues.push(
+        issue(
+          "CASE_MAINBOARD_FORM_FACTOR_UNSUPPORTED",
+          { formFactor: mainboard_form_factor },
+          { attribute: "mainboard_form_factor" },
+          { attribute: "case_main_support" }
+        )
+      );
     }
 
-    return;
+    return issues;
   },
 
   filter(build) {

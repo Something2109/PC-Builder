@@ -20,6 +20,7 @@ import { MapperModule } from "./mapper/mapper.module";
 import { PartModule } from "./part/part.module";
 import { SeriesModule } from "./series/series.module";
 import { UserModule } from "./user/user.module";
+import { MigrationService } from "./utils/migration.service";
 import { AuthGuard } from "./utils/role/role.guard";
 import { SessionExtractionMiddleware } from "./utils/session.middleware";
 
@@ -50,8 +51,8 @@ const sequelizeLogger = new Logger("Sequelize");
         password: config.get<string>("DATABASE_PASSWORD"),
         database: config.get<string>("DATABASE_NAME") || "PC_Builder",
         autoLoadModels: true,
-        synchronize: true,
-        sync: config.get<string>("DB_ALTER") === "true" ? { alter: true } : undefined,
+        // The schema is managed by the migrations (models/migrations), never synced from the models.
+        synchronize: false,
         // Every query, at verbose level (enabled with LOG_LEVEL=verbose)
         logging: (sql: string) => sequelizeLogger.verbose(sql),
       }),
@@ -98,6 +99,7 @@ const sequelizeLogger = new Logger("Sequelize");
       provide: APP_GUARD,
       useClass: AuthGuard,
     },
+    MigrationService,
   ],
 })
 export class AppModule {

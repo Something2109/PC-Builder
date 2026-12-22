@@ -6,6 +6,7 @@ import {
   DataTypes,
   fn,
   IncludeOptions,
+  literal,
   Model,
   ModelStatic,
   Op,
@@ -20,6 +21,30 @@ import { PartInformation } from "@/models/parts";
 import { DatabaseListInterface, ModelAttributeList } from "../interface/database.interface";
 
 type ListOptions = Part.Filter & API.PageOptions & API.SearchOptions & { filter_q?: string };
+
+/**
+ * Escape the LIKE wildcards of a user input so it is matched literally.
+ */
+function escapeLike(value: string) {
+  return value.replace(/[\\%_]/g, (char) => `\\${char}`);
+}
+
+/**
+ * Create a `(SELECT id FROM <table> WHERE ...)` subquery literal of a model,
+ * to filter the parts with `id IN (...)` without joining the table.
+ * @param model - The model to select the ids from.
+ * @param where - The conditions of the subquery (model attributes).
+ */
+function idSubQuery(model: ModelStatic<Model>, where: WhereOptions) {
+  const generator = (model.sequelize!.getQueryInterface() as any).queryGenerator;
+  const sql: string = generator.selectQuery(
+    model.getTableName(),
+    { attributes: ["id"], where, model },
+    model
+  );
+
+  return literal(`(${sql.replace(/;$/, "")})`);
+}
 
 const filterToWhereMap: Record<string, ReturnType<typeof col>> = {
   brand: col("brandRelation.name"),
@@ -120,6 +145,7 @@ class SequelizeContext {
   private readonly partFilter?: Part.Filter["part"];
   private readonly q?: string;
   private readonly filter_q?: string;
+  private readonly infoWhere: WhereOptions<PartInformation>[];
 
   /**
    * Initializes a new instance of the SequelizeContext class.
@@ -140,6 +166,25 @@ class SequelizeContext {
     this.pageOptions = this.buildPageOptions(options);
     this.orderOptions = this.buildOrderOptions(options);
     this.InfoModels = this.initializeInfoModels(options, attrs);
+    this.infoWhere = this.createInfoWhereOptions(options);
+  }
+
+  /**
+   * Create one `id IN (SELECT id FROM <info> WHERE ...)` condition per filtered information.
+   * Filtering with a subquery instead of a join works for every information,
+   * including the ones not selected for the summary and the one-to-many ones,
+   * and keeps all the rows of the information for display.
+   *
+   * @param options - The list and query parameters.
+   */
+  private createInfoWhereOptions(options: ListOptions): WhereOptions<PartInformation>[] {
+    return Object.values(Infos).flatMap((info) => {
+      const where = defaultFilter(options[info] ?? undefined) as Record<string, unknown>;
+      if (Object.keys(where).length === 0) return [];
+
+      const model = PartInformation.associations[info].target;
+      return [{ id: { [Op.in]: idSubQuery(model, where) } }];
+    });
   }
 
   /**
@@ -210,24 +255,29 @@ class SequelizeContext {
    * @returns A promise resolving to a paginated list payload (containing count and items array).
    */
   async list() {
-    const include: IncludeOptions[] = this.InfoModels
-      ? Object.values(this.InfoModels)
-          .filter(({ summary }) => summary)
-          .map(({ model, summary, required }) => ({
-            model,
-            attributes: ["id", ...summary],
-            required,
-          }))
-      : [];
+    // Only for display: the filters are applied with subqueries (see createInfoWhereOptions).
+    // One-to-many information is fetched in a separate query, so the main query stays flat:
+    // the limit applies to parts (not joined rows) and the search can use the brand and series joins.
+    const include: IncludeOptions[] = Object.keys(this.InfoModels).map((key) => {
+      const info = key as Infos;
+      const association = PartInformation.associations[info];
 
-    const { count, rows } = await this.PartModel.findAndCountAll({
-      where: this.partWhere,
-      ...this.pageOptions,
-      order: this.orderOptions,
-      include,
-      distinct: true, // prevent multiple id row count if the query returns more than 1 row for an id.
-      col: include.length === 0 ? `${this.PartModel.tableName}.id` : undefined,
+      return {
+        association: info,
+        attributes: ["id", ...this.InfoModels[info]!.summary],
+        required: false,
+        separate: association.isMultiAssociation,
+      };
     });
+
+    const where: WhereOptions<PartInformation> = {
+      [Op.and]: [this.partWhere, ...this.infoWhere].filter(Boolean) as WhereOptions[],
+    };
+
+    const [count, rows] = await Promise.all([
+      this.PartModel.count({ where, distinct: true, col: `${this.PartModel.name}.id` }),
+      this.PartModel.findAll({ where, ...this.pageOptions, order: this.orderOptions, include }),
+    ]);
 
     return { total: count, list: rows.map((value) => value.toJSON()) };
   }
@@ -350,9 +400,10 @@ class SequelizeContext {
     let queryWhere = where;
     if (this.filter_q) {
       queryWhere = {
-        [Op.and]: [where, sequelizeWhere(nameExpr, { [Op.like]: `%${this.filter_q}%` })].filter(
-          Boolean
-        ) as WhereOptions[],
+        [Op.and]: [
+          where,
+          sequelizeWhere(nameExpr, { [Op.like]: `%${escapeLike(this.filter_q)}%` }),
+        ].filter(Boolean) as WhereOptions[],
       };
     }
 
@@ -397,9 +448,10 @@ class SequelizeContext {
     let queryWhere = where;
     if (this.filter_q) {
       queryWhere = {
-        [Op.and]: [where, sequelizeWhere(attrExpr, { [Op.like]: `%${this.filter_q}%` })].filter(
-          Boolean
-        ) as WhereOptions[],
+        [Op.and]: [
+          where,
+          sequelizeWhere(attrExpr, { [Op.like]: `%${escapeLike(this.filter_q)}%` }),
+        ].filter(Boolean) as WhereOptions[],
       };
     }
 
@@ -518,21 +570,28 @@ class SequelizeContext {
   ): WhereOptions<PartInformation> | undefined {
     if (!query) return undefined;
 
-    const nameKey = prefix ? `$${prefix}name$` : "name";
-    const codeNameKey = prefix ? `$${prefix}code_name$` : "code_name";
-    const brandKey = `$${prefix}brandRelation.name$`;
-    const seriesKey = `$${prefix}seriesRelation.name$`;
+    const pattern = escapeLike(query);
+    const contains = { [Op.like]: `%${pattern}%` };
 
-    const where = {
-      [Op.or]: {
-        [nameKey]: { [Op.like]: `%${query}%` },
-        [codeNameKey]: { [Op.like]: `${query}%` },
-        [brandKey]: { [Op.like]: `%${query}%` },
-        [seriesKey]: { [Op.like]: `%${query}%` },
-      },
+    // The brand and series are matched with subqueries instead of the joined relations,
+    // since the joins are not always in the same (sub)query as this condition.
+    const brandIds = idSubQuery(PartInformation.associations.brandRelation.target, {
+      name: contains,
+    });
+    const seriesIds = idSubQuery(PartInformation.associations.seriesRelation.target, {
+      name: contains,
+    });
+
+    const key = (attribute: string) => (prefix ? `$${prefix}${attribute}$` : attribute);
+
+    return {
+      [Op.or]: [
+        { [key("name")]: contains },
+        { [key("code_name")]: { [Op.like]: `${pattern}%` } },
+        { [key(prefix ? "brand_id" : "brandId")]: { [Op.in]: brandIds } },
+        { [key(prefix ? "series_id" : "seriesId")]: { [Op.in]: seriesIds } },
+      ],
     };
-
-    return where;
   }
 }
 

@@ -32,7 +32,8 @@ class BuildDetailBuilder {
   }
 
   add(product: Products, summary: Part.Summary) {
-    if (!ArrayProducts.has(product) && this.details[product] && this.details[product].length > 1) {
+    // A single product (CPU, mainboard...) only holds one part.
+    if (!ArrayProducts.has(product) && (this.details[product]?.length ?? 0) > 0) {
       return undefined;
     }
 
