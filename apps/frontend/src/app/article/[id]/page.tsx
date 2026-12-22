@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import React from "react";
 
 import { ArticleComponent } from "@/features/article/components/Article";
-import { verifyToken } from "@/features/auth/server";
+import { authHeaders, verifyToken } from "@/features/auth/server";
 import { getBackendUrl } from "@/utils/api";
 
 export default async function ArticlePage({ params }: { params: Promise<{ id: string }> }) {
@@ -15,8 +15,10 @@ export default async function ArticlePage({ params }: { params: Promise<{ id: st
   const isAdmin = user && (user.role === Roles.ADMIN || user.role === Roles.GUEST);
 
   const url = getBackendUrl(`/api/article/${id}${isAdmin ? "?preview=true" : ""}`);
+  // The backend only honors the preview for an editor, so forward the user's token.
   const response = await fetch(url, {
     cache: "no-store",
+    headers: isAdmin ? await authHeaders() : undefined,
   });
 
   if (!response.ok) return notFound();
