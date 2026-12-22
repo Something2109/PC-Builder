@@ -46,34 +46,57 @@ app.use(express.json());
 
 const activeSessions = new Map<string, { child: ChildProcess; session: CrawlerSession }>();
 
-// Helper to fetch with retry and exponential backoff
+/**
+ * Whether a failed response may succeed when sent again: server errors, timeouts and rate
+ * limits. Other 4xx (bad token, validation, missing route) fail the same way every time.
+ */
+function isRetryableStatus(status: number): boolean {
+  return status >= 500 || status === 408 || status === 429;
+}
+
+/**
+ * Fetch with retries and exponential backoff, on network errors and retryable statuses only.
+ * @returns The last response, which may not be ok.
+ * @throws The network error of the last attempt.
+ */
 async function fetchWithRetry(
   url: string,
   options: RequestInit,
   retries = 3,
   delayMs = 1000
 ): Promise<globalThis.Response> {
-  try {
-    const response = await fetch(url, options);
-    if (!response.ok && retries > 0) {
-      console.warn(
-        `[Crawler Server] Request to ${url} failed with status ${response.status}. Retrying in ${delayMs}ms... (${retries} retries left)`
-      );
-      await new Promise((resolve) => setTimeout(resolve, delayMs));
-      return fetchWithRetry(url, options, retries - 1, delayMs * 2);
+  for (let attempt = 0; ; attempt++) {
+    const retriesLeft = retries - attempt;
+    let reason: string;
+    let error: unknown;
+
+    try {
+      const response = await fetch(url, options);
+      if (response.ok || !isRetryableStatus(response.status) || retriesLeft <= 0) {
+        return response;
+      }
+      reason = `status ${response.status}`;
+    } catch (err) {
+      if (retriesLeft <= 0) throw err;
+      reason = "error";
+      error = err;
     }
-    return response;
-  } catch (err) {
-    if (retries > 0) {
-      console.warn(
-        `[Crawler Server] Request to ${url} failed with error. Retrying in ${delayMs}ms... (${retries} retries left)`,
-        err
-      );
-      await new Promise((resolve) => setTimeout(resolve, delayMs));
-      return fetchWithRetry(url, options, retries - 1, delayMs * 2);
-    }
-    throw err;
+
+    const wait = delayMs * 2 ** attempt;
+    console.warn(
+      `[Crawler Server] Request to ${url} failed with ${reason}. Retrying in ${wait}ms... (${retriesLeft} retries left)`,
+      ...(error ? [error] : [])
+    );
+    await new Promise((resolve) => setTimeout(resolve, wait));
   }
+}
+
+/** Log a backend response that was not ok, with its status and body. */
+async function logFailedResponse(what: string, response: globalThis.Response) {
+  const body = await response.text().catch(() => "");
+  console.error(
+    `[Crawler Server] Failed to ${what}: ${response.status} ${response.statusText}${body ? ` - ${body.slice(0, 500)}` : ""}`
+  );
 }
 
 // 1. GET /scrapers - List available scrapers
@@ -175,7 +198,7 @@ app.post("/start", (req: Request, res: Response) => {
           body: JSON.stringify({ items: batch }),
         });
         if (!response.ok) {
-          console.error(`[Crawler Server] Failed to ingest batch: ${response.statusText}`);
+          await logFailedResponse(`ingest batch of ${batch.length} items`, response);
         }
       } catch (err) {
         console.error(`[Crawler Server] Error sending batch to backend:`, err);
@@ -202,7 +225,7 @@ app.post("/start", (req: Request, res: Response) => {
           body: JSON.stringify({ traces: batch }),
         });
         if (!response.ok) {
-          console.error(`[Crawler Server] Failed to ingest trace batch: ${response.statusText}`);
+          await logFailedResponse(`ingest batch of ${batch.length} traces`, response);
         }
       } catch (err) {
         console.error(`[Crawler Server] Error sending trace batch to backend:`, err);
@@ -413,11 +436,14 @@ app.post("/extract", async (req: Request, res: Response) => {
       }));
 
       try {
-        await fetchWithRetry(`${BACKEND_URL}/crawler/ingest`, {
+        const response = await fetchWithRetry(`${BACKEND_URL}/crawler/ingest`, {
           method: "POST",
           headers: backendHeaders,
           body: JSON.stringify({ items: itemsToIngest }),
         });
+        if (!response.ok) {
+          await logFailedResponse("ingest manually extracted items", response);
+        }
       } catch (ingestErr) {
         console.error("Ingestion error during manual extract:", ingestErr);
       }
