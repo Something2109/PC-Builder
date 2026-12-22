@@ -1,4 +1,4 @@
-import { BadRequestException } from "@nestjs/common";
+import { BadRequestException, ConflictException } from "@nestjs/common";
 import { Test, TestingModule } from "@nestjs/testing";
 import { Products } from "@pc-builder/shared/part";
 
@@ -119,10 +119,19 @@ describe("PartService", () => {
       expect(result).toEqual(mockInstance);
     });
 
-    it("should throw BadRequestException on CRUD errors", async () => {
-      crudService.create.mockRejectedValue(new Error("Validation failed"));
+    it("should propagate CRUD errors without rewrapping them", async () => {
+      const conflict = new ConflictException("Part already exists");
+      crudService.create.mockRejectedValue(conflict);
 
-      await expect(service.create(Products.CPU, {} as any)).rejects.toThrow(BadRequestException);
+      await expect(service.create(Products.CPU, {} as any)).rejects.toBe(conflict);
+    });
+
+    it("should not turn unexpected errors into BadRequestException", async () => {
+      crudService.create.mockRejectedValue(new Error("connection lost"));
+
+      await expect(service.create(Products.CPU, {} as any)).rejects.not.toBeInstanceOf(
+        BadRequestException
+      );
     });
   });
 

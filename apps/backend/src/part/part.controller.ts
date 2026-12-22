@@ -10,7 +10,6 @@ import {
   Delete,
   ParseEnumPipe,
   Inject,
-  InternalServerErrorException,
 } from "@nestjs/common";
 import Part, { Products } from "@pc-builder/shared/part";
 import { Roles } from "@pc-builder/shared/user";
@@ -71,13 +70,7 @@ export class PartController {
     @Param("part", ProductValidator) part: Products,
     @Body(new ZodValidationPipe(Part.DTO)) body: Part.DTO
   ) {
-    const partInfo = await this.service.create(part, body);
-
-    if (typeof partInfo !== "string") {
-      return partInfo;
-    }
-
-    throw new InternalServerErrorException("Failed to create new product.");
+    return await this.service.create(part, body);
   }
 
   @Role(Roles.ADMIN)
@@ -99,15 +92,7 @@ export class PartController {
       if (parsed.success) {
         try {
           const created = await this.service.create(product, parsed.data);
-          if (created) {
-            results.push({ index: i, id: created.id, name: created.name });
-          } else {
-            errors.push({
-              index: i,
-              data: partData,
-              error: "Failed to save to database",
-            });
-          }
+          results.push({ index: i, id: created.id, name: created.name });
         } catch (err: any) {
           errors.push({ index: i, data: partData, error: err.message });
         }

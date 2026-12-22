@@ -1,6 +1,6 @@
 import { Module, Logger, MiddlewareConsumer } from "@nestjs/common";
 import { ConfigModule, ConfigService } from "@nestjs/config";
-import { APP_GUARD } from "@nestjs/core";
+import { APP_FILTER, APP_GUARD } from "@nestjs/core";
 import { JwtModule } from "@nestjs/jwt";
 import { MongooseModule } from "@nestjs/mongoose";
 import { SequelizeModule } from "@nestjs/sequelize";
@@ -20,6 +20,7 @@ import { MapperModule } from "./mapper/mapper.module";
 import { PartModule } from "./part/part.module";
 import { SeriesModule } from "./series/series.module";
 import { UserModule } from "./user/user.module";
+import { AppExceptionFilter } from "./utils/filters/exception.filter";
 import { MigrationService } from "./utils/migration.service";
 import { AuthGuard } from "./utils/role/role.guard";
 import { SessionExtractionMiddleware } from "./utils/session.middleware";
@@ -98,6 +99,10 @@ const sequelizeLogger = new Logger("Sequelize");
     {
       provide: APP_GUARD,
       useClass: AuthGuard,
+    },
+    {
+      provide: APP_FILTER,
+      useClass: AppExceptionFilter,
     },
     MigrationService,
   ],
