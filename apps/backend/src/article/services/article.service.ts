@@ -112,6 +112,8 @@ export class ArticleService {
 
     const instance = await this.articleModel.create({
       ...dto,
+      // The DTO accepts any string; the schema's enum rejects unknown parts on save.
+      part: dto.part as Products[],
       slug,
       views: 0,
       status: dto.status || ArticleStatus.Draft,

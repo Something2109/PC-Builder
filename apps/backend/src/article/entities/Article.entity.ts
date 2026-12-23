@@ -52,7 +52,7 @@ export class ArticleClass implements Omit<Article, "id"> {
   declare views: number;
 
   @Prop({ type: Date })
-  declare publishedAt?: Date;
+  declare publishedAt?: Date | null;
 
   declare createdAt: Date;
 
