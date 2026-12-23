@@ -49,6 +49,7 @@
 ### Environment Variables
 
 - `MYSQL_HOST`, `MYSQL_PORT`
+- `MYSQL_SSL_CA`: CA certificate path; the MySQL connection then uses TLS and verifies the server certificate. In Docker, the `mysql-certs` service creates the certificates (volumes `MysqlTls`, `MysqlCa`) and MySQL requires TLS on TCP.
 - `MONGO_HOST`
 - `DATABASE_NAME`, `DATABASE_USERNAME`, `DATABASE_PASSWORD`
 - `JWT_SECRET`

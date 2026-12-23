@@ -22,6 +22,8 @@ services:
     environment:
       - MYSQL_HOST=mysql
       - MYSQL_PORT=3306
+      # Verify the MySQL server certificate (created by mysql-certs)
+      - MYSQL_SSL_CA=/run/mysql-ca/ca.pem
       - MONGO_HOST=mongo:27017
       - DATABASE_NAME=${DATABASE_NAME:-PC_Builder}
       - DATABASE_USERNAME=${DATABASE_USERNAME:-NestjsApp}
@@ -46,6 +48,7 @@ services:
       start_period: 40s
     volumes:
       - ../../.cdn-data:/usr/local/app/apps/backend/cdn
+      - MysqlCa:/run/mysql-ca:ro
   nestjs-dev:
     logging: *logging
     build:
@@ -62,6 +65,8 @@ services:
     environment:
       - MYSQL_HOST=mysql
       - MYSQL_PORT=3306
+      # Verify the MySQL server certificate (created by mysql-certs)
+      - MYSQL_SSL_CA=/run/mysql-ca/ca.pem
       - MONGO_HOST=mongo:27017
       - DATABASE_NAME=${DATABASE_NAME:-PC_Builder}
       - DATABASE_USERNAME=${DATABASE_USERNAME:-NestjsApp}
@@ -86,6 +91,7 @@ services:
       start_period: 40s
     volumes:
       - ../../.cdn-data:/usr/local/app/apps/backend/cdn
+      - MysqlCa:/run/mysql-ca:ro
     develop:
       watch:
         - action: sync

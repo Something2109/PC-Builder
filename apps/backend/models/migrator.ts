@@ -4,6 +4,18 @@ import { SequelizeStorage, Umzug } from "umzug";
 import Migrations from "./migrations";
 
 /**
+ * Write an Umzug log record on one line, e.g. `event=migrated name=0001-baseline durationSeconds=1.015`.
+ */
+export function formatMigrationLog(message: Record<string, unknown>) {
+  return Object.entries(message)
+    .map(
+      ([key, value]) =>
+        `${key}=${typeof value === "object" ? JSON.stringify(value) : String(value)}`
+    )
+    .join(" ");
+}
+
+/**
  * Create the migrator of the database.
  * The applied migrations are recorded in the `SequelizeMeta` table.
  * @param sequelize - The connection to migrate.
@@ -19,9 +31,9 @@ export function createMigrator(
     storage: new SequelizeStorage({ sequelize }),
     logger: logger
       ? {
-          info: (message) => logger.info(message),
-          warn: (message) => logger.warn(message),
-          error: (message) => logger.error(message),
+          info: (message) => logger.info(formatMigrationLog(message)),
+          warn: (message) => logger.warn(formatMigrationLog(message)),
+          error: (message) => logger.error(formatMigrationLog(message)),
           debug: () => {},
         }
       : undefined,
