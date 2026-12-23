@@ -1,0 +1,61 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Type check, lint and test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - name: Type check
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Test
+        run: npm test
+
+  docker:
+    name: Build production images
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # Placeholders: compose refuses to load without these. Nothing is started.
+    env:
+      DATABASE_ROOT_PASSWORD: ci-placeholder
+      DATABASE_PASSWORD: ci-placeholder
+      DATABASE_NAME: pcbuilder
+      DATABASE_USERNAME: pcbuilder
+      JWT_SECRET: ci-placeholder
+      CSRF_SECRET: ci-placeholder
+      CRAWLER_INGEST_TOKEN: ci-placeholder
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Validate compose files
+        run: |
+          docker compose --profile production config --quiet
+          docker compose --profile development config --quiet
+
+      - name: Build images
+        run: docker compose --profile production build
