@@ -6,6 +6,7 @@
     "start": "ts-node -r tsconfig-paths/register src/index.ts",
     "server": "ts-node -r tsconfig-paths/register src/server.ts",
     "replay": "ts-node -r tsconfig-paths/register src/scripts/replay-undelivered.ts",
+    "map-data": "ts-node -r tsconfig-paths/register src/scripts/map-data.ts",
     "build": "tsc",
     "test": "jest"
   },
