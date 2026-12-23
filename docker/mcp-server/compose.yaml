@@ -19,8 +19,21 @@ services:
         condition: service_healthy
     environment:
       - PORT=3012
-      - TRANSPORT=sse
+      - TRANSPORT=http
       - BACKEND_URL=http://nestjs-prod:3000/api
+      - MCP_AUTH_TOKEN=${MCP_AUTH_TOKEN:?error}
+      - MCP_ALLOWED_HOSTS=${MCP_ALLOWED_HOSTS:-}
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://localhost:3012/health').then(r => r.ok ? process.exit(0) : process.exit(1)).catch(() => process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
     profiles:
       - production
 
@@ -34,8 +47,20 @@ services:
       - 5002:3012
     environment:
       - PORT=3012
-      - TRANSPORT=sse
+      - TRANSPORT=http
       - BACKEND_URL=http://nestjs-dev:3000/api
+      - MCP_AUTH_TOKEN=${MCP_AUTH_TOKEN:-}
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://localhost:3012/health').then(r => r.ok ? process.exit(0) : process.exit(1)).catch(() => process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
     profiles:
       - development
     develop:

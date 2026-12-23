@@ -84,6 +84,7 @@ docker compose --profile production down
 - NestJS:
   - Dev: mapped `5000:3000` (internal 3000). API served under `/api`
   - Prod: mapped `5000:3000` (internal 3000). API served under `/api`
+- MCP server: mapped `5002:3012`. Endpoint `/mcp`, see [apps/mcp-server](./apps/mcp-server)
 - MySQL: `3306` (client) and `33060` (X Protocol)
 - MongoDB: `27017`
 
@@ -106,6 +107,11 @@ Backend (`nestjs`):
 - `DATABASE_NAME`, `DATABASE_USERNAME`, `DATABASE_PASSWORD`
 - `JWT_SECRET`
 - Optional: `PORT` (defaults to 3000)
+
+MCP server (`mcp-server`):
+
+- `MCP_AUTH_TOKEN` (required in production): bearer token MCP clients must send
+- Optional: `MCP_ALLOWED_HOSTS`, `BACKEND_TIMEOUT_MS`
 
 Databases (`database` stack):
 
@@ -131,7 +137,7 @@ The project is structured as an **npm workspaces monorepo**:
   - **[frontend/](./apps/frontend)**: Next.js frontend application.
   - **[backend/](./apps/backend)**: NestJS backend API.
   - **[crawler/](./apps/crawler)**: Parts catalog crawler script.
-  - **[mcp-server/](./apps/mcp-server)**: MCP server exposing PC Builder tools over stdio or SSE.
+  - **[mcp-server/](./apps/mcp-server)**: MCP server exposing PC Builder tools over Streamable HTTP or stdio.
 - **[packages/](./packages)**: Shared library modules.
   - **[shared/](./packages/shared)**: Common schemas (Zod), rules, and interfaces.
 - **[docker/](./docker)**: Service-specific Docker configurations and profiles.
