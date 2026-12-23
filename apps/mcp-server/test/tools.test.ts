@@ -25,11 +25,16 @@ describe("tools", () => {
   it("registers every tool as read-only", async () => {
     const { tools } = await session.client.listTools();
     assert.deepEqual(tools.map((tool) => tool.name).sort(), [
+      "compare_parts",
+      "get_article",
       "get_build_details",
       "get_part_details",
       "get_suitable_parts",
+      "list_articles",
+      "list_brands",
       "list_filters",
       "list_parts",
+      "list_series",
       "validate_build",
     ]);
     for (const tool of tools) {

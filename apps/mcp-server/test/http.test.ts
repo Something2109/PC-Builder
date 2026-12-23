@@ -93,7 +93,7 @@ describe("HTTP transport with a token", () => {
     const client = await connect(base, TOKEN);
     try {
       const { tools } = await client.listTools();
-      assert.equal(tools.length, 6);
+      assert.equal(tools.length, 11);
 
       const result = await client.callTool({ name: "list_parts", arguments: { product: "cpu" } });
       assert.deepEqual(result.structuredContent, { total: 1, list: [{ path: "/api/part/cpu" }] });
@@ -131,7 +131,7 @@ describe("HTTP transport with allowed hosts", () => {
   it("serves an allowed host without a token when none is set", async () => {
     const client = await connect(base);
     try {
-      assert.equal((await client.listTools()).tools.length, 6);
+      assert.equal((await client.listTools()).tools.length, 11);
     } finally {
       await client.close();
     }

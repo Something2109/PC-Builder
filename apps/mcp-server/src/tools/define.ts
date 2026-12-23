@@ -25,8 +25,8 @@ export interface ToolDefinition<Input extends z.ZodObject> {
   handler: (input: z.infer<Input>, context: ToolContext) => Promise<unknown>;
 }
 
-/** Adds a tool to a server. Kept generic so each tool keeps its own input type. */
-export type ToolRegistrar = (server: McpServer, context: ToolContext) => void;
+/** Adds a tool, resource or prompt to a server. */
+export type Registrar = (server: McpServer, context: ToolContext) => void;
 
 /** Every tool here only reads the PC Builder catalog. */
 const READ_ONLY: ToolAnnotations = {
@@ -62,7 +62,7 @@ export function failure(message: string): CallToolResult {
  */
 export function defineTool<Input extends z.ZodObject>(
   definition: ToolDefinition<Input>
-): ToolRegistrar {
+): Registrar {
   return (server, context) => {
     server.registerTool(
       definition.name,
