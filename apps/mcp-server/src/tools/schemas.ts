@@ -1,7 +1,7 @@
 import { Build, Products } from "@pc-builder/shared";
 import { z } from "zod";
 
-export const MAX_PAGE_LIMIT = 50;
+const MAX_PAGE_LIMIT = 50;
 export const DEFAULT_PAGE_LIMIT = 10;
 
 export const ProductSchema = z.enum(Products);
@@ -29,8 +29,10 @@ export const FiltersSchema = z
   .record(z.string(), z.union([FilterValue, z.array(FilterValue)]))
   .optional()
   .describe(
-    "Attribute filters for the product category, such as { socket: 'LGA1700' }. " +
-      "A list of values matches any of them. Call list_filters to see the valid keys and values."
+    "Attribute filters, such as { socket: 'AM5', brand: 3 }. Call list_filters for the valid " +
+      "keys and values. Text: a value or a list of values, matching any of them. " +
+      "brand and series: the numeric id from list_filters. " +
+      "Numbers: [min, max] for a range; a single number means at most that value."
   );
 
 /**

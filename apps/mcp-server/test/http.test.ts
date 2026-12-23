@@ -1,7 +1,7 @@
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import assert from "node:assert/strict";
-import { request, Server } from "node:http";
+import { Server } from "node:http";
 import { AddressInfo } from "node:net";
 import { after, before, describe, it } from "node:test";
 
@@ -30,28 +30,6 @@ async function connect(base: string, token?: string) {
   });
   await client.connect(transport);
   return client;
-}
-
-/** Send a request with a chosen Host header, which fetch does not allow. */
-function postWithHost(base: string, host: string): Promise<number> {
-  const url = new URL(`${base}/mcp`);
-  return new Promise((resolve, reject) => {
-    const req = request(
-      {
-        hostname: url.hostname,
-        port: url.port,
-        path: url.pathname,
-        method: "POST",
-        headers: { host },
-      },
-      (res) => {
-        res.resume();
-        resolve(res.statusCode ?? 0);
-      }
-    );
-    req.on("error", reject);
-    req.end();
-  });
 }
 
 describe("HTTP transport with a token", () => {
@@ -93,7 +71,7 @@ describe("HTTP transport with a token", () => {
     const client = await connect(base, TOKEN);
     try {
       const { tools } = await client.listTools();
-      assert.equal(tools.length, 11);
+      assert.equal(tools.length, 8);
 
       const result = await client.callTool({ name: "list_parts", arguments: { product: "cpu" } });
       assert.deepEqual(result.structuredContent, { total: 1, list: [{ path: "/api/part/cpu" }] });
@@ -113,14 +91,14 @@ describe("HTTP transport with a token", () => {
   });
 });
 
-describe("HTTP transport with allowed hosts", () => {
+describe("HTTP transport without a token", () => {
   let backend: MockBackend;
   let server: Server;
   let base: string;
 
   before(async () => {
     backend = await startMockBackend();
-    ({ server, base } = await start(backend, { allowedHosts: ["127.0.0.1"] }));
+    ({ server, base } = await start(backend, {}));
   });
 
   after(async () => {
@@ -128,16 +106,12 @@ describe("HTTP transport with allowed hosts", () => {
     await backend.close();
   });
 
-  it("serves an allowed host without a token when none is set", async () => {
+  it("serves any client", async () => {
     const client = await connect(base);
     try {
-      assert.equal((await client.listTools()).tools.length, 11);
+      assert.equal((await client.listTools()).tools.length, 8);
     } finally {
       await client.close();
     }
-  });
-
-  it("refuses other hosts", async () => {
-    assert.equal(await postWithHost(base, "evil.example.com"), 403);
   });
 });

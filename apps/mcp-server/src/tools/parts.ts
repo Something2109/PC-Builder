@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { apiPath } from "../backend/client";
-import { defineTool, ToolInputError } from "./define";
+import { defineTool } from "./define";
 import {
   DEFAULT_PAGE_LIMIT,
   FiltersSchema,
@@ -10,7 +10,7 @@ import {
   SearchSchema,
 } from "./schemas";
 
-export const listParts = defineTool({
+const listParts = defineTool({
   name: "list_parts",
   title: "List parts",
   description:
@@ -35,32 +35,21 @@ export const listParts = defineTool({
     }),
 });
 
-export const getPartDetails = defineTool({
+const MAX_DETAILED_PARTS = 5;
+
+const getPartDetails = defineTool({
   name: "get_part_details",
   title: "Get part details",
-  description: "Get the full specifications of one part.",
-  inputSchema: z.object({
-    product: ProductSchema.describe("Product category of the part"),
-    id: z.string().min(1).describe("The part's ID or slug"),
-  }),
-  handler: ({ product, id }, { backend }) => backend.get(apiPath("part", product, id)),
-});
-
-export const MAX_COMPARED_PARTS = 5;
-
-export const compareParts = defineTool({
-  name: "compare_parts",
-  title: "Compare parts",
   description:
-    `Get the full specifications of 2 to ${MAX_COMPARED_PARTS} parts of one category side by side. ` +
-    "Parts that cannot be found are listed under not_found instead of failing the call.",
+    `Get the full specifications of 1 to ${MAX_DETAILED_PARTS} parts of one category; pass several ` +
+    "IDs to compare them side by side. Parts that cannot be found are listed under not_found.",
   inputSchema: z.object({
     product: ProductSchema.describe("Product category of the parts"),
     ids: z
       .array(z.string().min(1))
-      .min(2)
-      .max(MAX_COMPARED_PARTS)
-      .describe("IDs or slugs of the parts to compare"),
+      .min(1)
+      .max(MAX_DETAILED_PARTS)
+      .describe("IDs or slugs of the parts"),
   }),
   handler: async ({ product, ids }, { backend }) => {
     const unique = [...new Set(ids)];
@@ -75,7 +64,7 @@ export const compareParts = defineTool({
       else notFound.push({ id: unique[index], error: errorText(result.reason) });
     });
 
-    // Nothing to compare: report the first failure as the tool error.
+    // Nothing found: report the first failure as the tool error.
     if (parts.length === 0) throw (results[0] as PromiseRejectedResult).reason;
 
     return { parts, not_found: notFound };
@@ -86,26 +75,21 @@ function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-export const listFilters = defineTool({
+const listFilters = defineTool({
   name: "list_filters",
   title: "List filters",
   description:
-    "List the filter attributes of a product category and the values each one can take. " +
-    "Use the keys and values as `filters` in list_parts and get_suitable_parts. " +
+    "List the filter attributes of a product category and the values they can take: a list of " +
+    "values for text attributes, [min, max] for numbers, and { id, name } for brand and series. " +
     "Passing filters narrows the values to the parts that still match them.",
   inputSchema: z.object({
     product: ProductSchema.optional().describe(
       "Product category; omit for the attributes every part has, such as brand"
     ),
-    attribute: z.string().min(1).optional().describe("Return only this attribute; needs a product"),
     filters: FiltersSchema,
   }),
-  handler: async ({ product, attribute, filters }, { backend }) => {
-    if (attribute && !product) {
-      throw new ToolInputError("`attribute` needs a `product`.");
-    }
-    return backend.get(apiPath("part", "filter", product, attribute), filters);
-  },
+  handler: ({ product, filters }, { backend }) =>
+    backend.get(apiPath("part", "filter", product), filters),
 });
 
-export const partTools = [listParts, getPartDetails, compareParts, listFilters];
+export const partTools = [listParts, getPartDetails, listFilters];

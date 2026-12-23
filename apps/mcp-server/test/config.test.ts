@@ -12,7 +12,6 @@ describe("loadConfig", () => {
       backendUrl: "http://localhost:5000/api",
       backendTimeoutMs: 15_000,
       authToken: undefined,
-      allowedHosts: undefined,
     });
   });
 
@@ -23,18 +22,13 @@ describe("loadConfig", () => {
   });
 
   it("treats empty values as unset", () => {
-    const config = loadConfig({ TRANSPORT: "", MCP_AUTH_TOKEN: "", MCP_ALLOWED_HOSTS: "" });
+    const config = loadConfig({ TRANSPORT: "", MCP_AUTH_TOKEN: "" });
     assert.equal(config.transport, "stdio");
     assert.equal(config.authToken, undefined);
-    assert.equal(config.allowedHosts, undefined);
   });
 
-  it("parses the host list and trims the backend URL", () => {
-    const config = loadConfig({
-      MCP_ALLOWED_HOSTS: " MCP.example.com, localhost ,",
-      BACKEND_URL: "http://nestjs:3000/api/",
-    });
-    assert.deepEqual(config.allowedHosts, ["mcp.example.com", "localhost"]);
+  it("trims the trailing slash of the backend URL", () => {
+    const config = loadConfig({ BACKEND_URL: "http://nestjs:3000/api/" });
     assert.equal(config.backendUrl, "http://nestjs:3000/api");
   });
 

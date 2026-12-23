@@ -11,15 +11,17 @@ import {
   SearchSchema,
 } from "./schemas";
 
-export const getBuildDetails = defineTool({
+const getBuildDetails = defineTool({
   name: "get_build_details",
   title: "Get build details",
-  description: "Look up every part selected in a build list and return their details.",
+  description:
+    "Look up every part of a build list at once and return a summary of each, by category. " +
+    "Use it for a build list whose parts you do not know yet.",
   inputSchema: z.object({ build_list: BuildListSchema }),
   handler: ({ build_list }, { backend }) => backend.post(apiPath("build"), build_list),
 });
 
-export const validateBuild = defineTool({
+const validateBuild = defineTool({
   name: "validate_build",
   title: "Validate build",
   description:
@@ -29,7 +31,7 @@ export const validateBuild = defineTool({
   handler: ({ build_list }, { backend }) => backend.post(apiPath("build", "validate"), build_list),
 });
 
-export const getSuitableParts = defineTool({
+const getSuitableParts = defineTool({
   name: "get_suitable_parts",
   title: "Get suitable parts",
   description:

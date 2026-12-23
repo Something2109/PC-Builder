@@ -9,7 +9,7 @@ import { Config } from "../config";
 import { createServer } from "../server";
 import { ToolContext } from "../tools/define";
 
-export const MCP_PATH = "/mcp";
+const MCP_PATH = "/mcp";
 const SHUTDOWN_GRACE_MS = 10_000;
 
 /** Answer with a JSON-RPC error, the shape MCP clients expect from this endpoint. */
@@ -35,22 +35,11 @@ function requireToken(token: string) {
   };
 }
 
-/** Refuse requests for unknown Host headers, which guards against DNS rebinding. */
-function requireHost(allowedHosts: string[]) {
-  return (req: Request, res: Response, next: NextFunction) => {
-    if (allowedHosts.includes(req.hostname.toLowerCase())) {
-      next();
-      return;
-    }
-    rpcError(res, 403, `Host not allowed: ${req.hostname}`);
-  };
-}
-
 /**
  * The Streamable HTTP endpoint runs stateless: each POST gets its own server and
  * transport, so no session state is kept and any replica can answer any request.
  */
-export function createHttpApp(config: Config, context: ToolContext) {
+function createHttpApp(config: Config, context: ToolContext) {
   const app = express();
   app.disable("x-powered-by");
 
@@ -58,10 +47,7 @@ export function createHttpApp(config: Config, context: ToolContext) {
     res.json({ status: "ok" });
   });
 
-  const guards = [
-    ...(config.allowedHosts ? [requireHost(config.allowedHosts)] : []),
-    ...(config.authToken ? [requireToken(config.authToken)] : []),
-  ];
+  const guards = config.authToken ? [requireToken(config.authToken)] : [];
 
   app.use(
     MCP_PATH,

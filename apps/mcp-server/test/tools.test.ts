@@ -25,16 +25,13 @@ describe("tools", () => {
   it("registers every tool as read-only", async () => {
     const { tools } = await session.client.listTools();
     assert.deepEqual(tools.map((tool) => tool.name).sort(), [
-      "compare_parts",
       "get_article",
       "get_build_details",
       "get_part_details",
       "get_suitable_parts",
       "list_articles",
-      "list_brands",
       "list_filters",
       "list_parts",
-      "list_series",
       "validate_build",
     ]);
     for (const tool of tools) {
@@ -90,24 +87,66 @@ describe("tools", () => {
   });
 
   it("get_part_details accepts a slug and encodes it", async () => {
-    await session.call("get_part_details", { product: "gpu", id: "rtx 4090/oc" });
+    await session.call("get_part_details", { product: "gpu", ids: ["rtx 4090/oc"] });
     assert.equal(backend.requests[0].path, "/api/part/gpu/rtx%204090%2Foc");
   });
 
-  it("list_filters builds the path from product and attribute", async () => {
-    await session.call("list_filters", { product: "ram", attribute: "type" });
+  it("get_part_details fetches each part once and lists the missing ones", async () => {
+    backend.respond((req, res) => {
+      if (req.path.endsWith("/missing")) {
+        res.status(404).json({ statusCode: 404, message: "Cannot find cpu part" });
+      } else {
+        res.json({ id: req.path.split("/").pop() });
+      }
+    });
+
+    const result = await session.call("get_part_details", {
+      product: "cpu",
+      ids: ["a", "b", "a", "missing"],
+    });
+
+    assert.equal(result.isError, undefined);
+    assert.equal(backend.requests.length, 3);
+    assert.deepEqual(result.structuredContent, {
+      parts: [{ id: "a" }, { id: "b" }],
+      not_found: [{ id: "missing", error: "The backend answered 404: Cannot find cpu part" }],
+    });
+  });
+
+  it("get_part_details takes at most 5 parts", async () => {
+    const result = await session.call("get_part_details", {
+      product: "cpu",
+      ids: ["1", "2", "3", "4", "5", "6"],
+    });
+    assert.equal(result.isError, true);
+    assert.equal(backend.requests.length, 0);
+  });
+
+  it("list_filters passes the filters for one or every category", async () => {
+    await session.call("list_filters", { product: "ram", filters: { brand: 2 } });
     await session.call("list_filters", {});
     assert.deepEqual(
-      backend.requests.map((request) => request.path),
-      ["/api/part/filter/ram/type", "/api/part/filter"]
+      backend.requests.map(({ path, query }) => ({ path, query })),
+      [
+        { path: "/api/part/filter/ram", query: { brand: "2" } },
+        { path: "/api/part/filter", query: {} },
+      ]
     );
   });
 
-  it("list_filters needs a product for an attribute", async () => {
-    const result = await session.call("list_filters", { attribute: "type" });
-    assert.equal(result.isError, true);
-    assert.match(textOf(result), /needs a `product`/);
-    assert.equal(backend.requests.length, 0);
+  it("list_articles only asks for published articles", async () => {
+    await session.call("list_articles", { part: "cpu", topic: "guide" });
+    await session.call("get_article", { id: "best-cpu-2026" });
+    assert.deepEqual(
+      backend.requests.map(({ path, query }) => ({ path, query })),
+      [
+        {
+          path: "/api/article",
+          query: { status: "published", part: "cpu", topic: "guide", limit: "10" },
+        },
+        { path: "/api/article/best-cpu-2026", query: {} },
+      ]
+    );
   });
 
   it("the build tools post the build list", async () => {
@@ -141,7 +180,7 @@ describe("tools", () => {
     backend.respond((_req, res) =>
       res.status(404).json({ statusCode: 404, message: "Cannot find cpu part" })
     );
-    const result = await session.call("get_part_details", { product: "cpu", id: "nope" });
+    const result = await session.call("get_part_details", { product: "cpu", ids: ["nope"] });
     assert.equal(result.isError, true);
     assert.equal(textOf(result), "The backend answered 404: Cannot find cpu part");
   });

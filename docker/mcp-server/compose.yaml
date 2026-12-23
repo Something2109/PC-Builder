@@ -22,7 +22,6 @@ services:
       - TRANSPORT=http
       - BACKEND_URL=http://nestjs-prod:3000/api
       - MCP_AUTH_TOKEN=${MCP_AUTH_TOKEN:?error}
-      - MCP_ALLOWED_HOSTS=${MCP_ALLOWED_HOSTS:-}
     healthcheck:
       test:
         [

@@ -111,7 +111,7 @@ Backend (`nestjs`):
 MCP server (`mcp-server`):
 
 - `MCP_AUTH_TOKEN` (required in production): bearer token MCP clients must send
-- Optional: `MCP_ALLOWED_HOSTS`, `BACKEND_TIMEOUT_MS`
+- Optional: `BACKEND_TIMEOUT_MS`
 
 Databases (`database` stack):
 

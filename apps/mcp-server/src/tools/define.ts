@@ -4,14 +4,6 @@ import type { z } from "zod";
 
 import { BackendClient, BackendError } from "../backend/client";
 
-/** A problem with the arguments the model passed; its message is shown as the tool result. */
-export class ToolInputError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = "ToolInputError";
-  }
-}
-
 export interface ToolContext {
   backend: BackendClient;
 }
@@ -25,7 +17,7 @@ export interface ToolDefinition<Input extends z.ZodObject> {
   handler: (input: z.infer<Input>, context: ToolContext) => Promise<unknown>;
 }
 
-/** Adds a tool, resource or prompt to a server. */
+/** Adds a tool or prompt to a server. */
 export type Registrar = (server: McpServer, context: ToolContext) => void;
 
 /** Every tool here only reads the PC Builder catalog. */
@@ -78,9 +70,7 @@ export function defineTool<Input extends z.ZodObject>(
         try {
           return success(await definition.handler(input as z.infer<Input>, context));
         } catch (error) {
-          if (error instanceof BackendError || error instanceof ToolInputError) {
-            return failure(error.message);
-          }
+          if (error instanceof BackendError) return failure(error.message);
           console.error(`Tool ${definition.name} failed:`, error);
           return failure(`The ${definition.name} tool failed unexpectedly.`);
         }

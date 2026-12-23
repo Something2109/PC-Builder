@@ -11,7 +11,6 @@ const EnvSchema = z.object({
   BACKEND_URL: optional(z.url()),
   BACKEND_TIMEOUT_MS: optional(z.coerce.number().int().positive()),
   MCP_AUTH_TOKEN: optional(z.string()),
-  MCP_ALLOWED_HOSTS: optional(z.string()),
 });
 
 export interface Config {
@@ -22,13 +21,11 @@ export interface Config {
   backendTimeoutMs: number;
   /** When set, every HTTP request must send `Authorization: Bearer <token>`. */
   authToken?: string;
-  /** When set, requests whose Host header is not in the list are refused. */
-  allowedHosts?: string[];
 }
 
-export const DEFAULT_PORT = 3012;
-export const DEFAULT_BACKEND_URL = "http://localhost:5000/api";
-export const DEFAULT_BACKEND_TIMEOUT_MS = 15_000;
+const DEFAULT_PORT = 3012;
+const DEFAULT_BACKEND_URL = "http://localhost:5000/api";
+const DEFAULT_BACKEND_TIMEOUT_MS = 15_000;
 
 /**
  * Read and validate the server configuration from the environment.
@@ -44,10 +41,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   }
 
   const vars = parsed.data;
-  const allowedHosts = vars.MCP_ALLOWED_HOSTS?.split(",")
-    .map((host) => host.trim().toLowerCase())
-    .filter(Boolean);
-
   return {
     transport: vars.TRANSPORT ?? (vars.PORT === undefined ? "stdio" : "http"),
     port: vars.PORT ?? DEFAULT_PORT,
@@ -55,6 +48,5 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     backendUrl: (vars.BACKEND_URL ?? DEFAULT_BACKEND_URL).replace(/\/+$/, ""),
     backendTimeoutMs: vars.BACKEND_TIMEOUT_MS ?? DEFAULT_BACKEND_TIMEOUT_MS,
     authToken: vars.MCP_AUTH_TOKEN,
-    allowedHosts: allowedHosts?.length ? allowedHosts : undefined,
   };
 }

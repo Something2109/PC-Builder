@@ -2,7 +2,6 @@ import type { GetPromptResult } from "@modelcontextprotocol/sdk/types.js";
 
 import { z } from "zod";
 
-import { PRODUCTS_URI } from "../resources/catalog";
 import { Registrar } from "../tools/define";
 
 function userMessage(text: string): GetPromptResult {
@@ -34,13 +33,12 @@ export const planBuildPrompt: Registrar = (server) => {
           `
 
 Work with the PC Builder tools:
-1. Read ${PRODUCTS_URI} for the categories and how each fits in a build list.
-2. Start with the CPU and the graphic card, which matter most for the use case. Use list_filters
-   and list_brands to narrow list_parts, and compare_parts to choose between candidates.
-3. Pick each further part with get_suitable_parts so it fits the parts already chosen:
+1. Start with the CPU and the graphic card, which matter most for the use case. Use list_filters
+   to narrow list_parts, and get_part_details with several IDs to choose between candidates.
+2. Pick each further part with get_suitable_parts so it fits the parts already chosen:
    mainboard, RAM, storage, PSU, case, then cooling.
-4. Run validate_build on the finished list and fix every problem it reports.
-5. The catalog has no prices, so do not quote any. If there is a budget, say which choices it
+3. Run validate_build on the finished list and fix every problem it reports.
+4. The catalog has no prices, so do not quote any. If there is a budget, say which choices it
    affects and leave the price check to me.
 
 Finish with a table of the chosen parts (category, name, ID) and one line on why each was chosen.`
