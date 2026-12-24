@@ -94,6 +94,7 @@ const Mainboard: MapperSource = {
         ...memory(record.lines("Memory"), context),
       },
       [Infos.MAIN_POWER]: internal.power,
+      [Infos.MAIN_FAN]: internal.fan,
       [Infos.MAIN_PCIE]: pcieSlots(record.lines("Expansion Slots"), context),
       [Infos.MAIN_STORAGE]: internal.storage,
       [Infos.MAIN_USB]: internal.usb,

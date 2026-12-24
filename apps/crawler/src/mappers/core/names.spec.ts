@@ -70,7 +70,18 @@ describe("names", () => {
         "system fan/water cooling pump header": "AIO Pump",
         "Chassis Fan header": "Chassis",
         "system fan header": "Chassis",
+        "APU fan header": "CPU",
         "temperature sensor": undefined,
+      },
+    ],
+    [
+      "pins of a fan header",
+      Names.fanPins,
+      {
+        "4-pin CPU Fan header": "4 pin",
+        "3 pin system fan": "3 pin",
+        "CPU fan header": "Unknown",
+        "2-pin system fan": undefined,
       },
     ],
     [

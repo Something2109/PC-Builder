@@ -1,13 +1,13 @@
 import { ExternalPorts, InternalConnectors } from "@pc-builder/shared/interface";
 
-import { fanHeader, powerConnector } from "../core/names";
+import { fanHeader, fanPins, powerConnector } from "../core/names";
 import { MapContext } from "../core/types";
 import { generation, isUsb } from "./mainboard-ports";
 import { Item } from "./split";
 
 type FanRow = {
   type: InternalConnectors.Fan.Type;
-  connector: InternalConnectors.Fan.Connector;
+  connector: InternalConnectors.Fan.Header;
   count: number;
 };
 type PowerRow = { type: InternalConnectors.Power.Mainboard; count: number };
@@ -28,9 +28,8 @@ const POWER =
 function fan({ text, count }: Item): FanRow | string {
   const type = fanHeader(text.replace(/(?:Power|Storage) related.*/i, ""));
   if (!type) return "no matching fan type";
-  const pins = text.match(/\b([34])\s*-?\s*pin/i)?.[1];
-  if (!pins) return "pins of the fan header not told";
-  return { type, connector: pins === "3" ? "3 pin" : "4 pin", count };
+  const connector = fanPins(text);
+  return connector ? { type, connector, count } : "no matching number of pins";
 }
 
 function power(text: string): InternalConnectors.Power.Mainboard[] {

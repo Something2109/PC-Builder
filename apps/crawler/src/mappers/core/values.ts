@@ -161,13 +161,13 @@ export function efficiency(text?: string): Efficiency | undefined {
 
 /** `GDDR6X` in `16GB GDDR6X`. */
 export function graphicMemoryType(text?: string): InternalConnectors.SGRAM | undefined {
-  const name = text?.match(/GDDR\d[XW]?/i)?.[0].toUpperCase();
+  const name = text?.match(/HBM(?:\dE?)?|(?<!LP)G?DDR\d[XW]?/i)?.[0].toUpperCase();
   return InternalConnectors.SGRAM.options.find((option) => option === name);
 }
 
-/** `DDR5` in `DDR5 UDIMM`; `LPDDR5` has no value in the database. */
+/** `DDR5` in `DDR5 UDIMM`, `LPDDR4X` in `LPDDR4x-4267`. */
 export function memoryType(text?: string): InternalConnectors.RAM | undefined {
-  const name = text?.match(/(?:LP)?DDR\d?/i)?.[0].toUpperCase();
+  const name = text?.match(/LPDDR\dX?|(?:LP)?DDR\d?/i)?.[0].toUpperCase();
   return InternalConnectors.RAM.options.find(
     (option) => option === (name === "DDR" ? "DDR1" : name)
   );

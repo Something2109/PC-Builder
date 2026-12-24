@@ -126,20 +126,17 @@ function oldSlots(lines: string[], context: MapContext) {
     }
     const rest = group.count - group.slots.length;
     const slots = [...group.slots, ...Array.from({ length: rest }, () => ({}) as Partial<Slot>)];
-    const missing = new Set<string>();
     const rows = slots.flatMap((slot) => {
       const row = {
-        controller: slot.controller ?? group.controller,
+        controller: slot.controller ?? group.controller ?? ("Unknown" as const),
         version: slot.version ?? group.version,
         width: group.width,
         count: 1,
       };
-      if (row.controller && row.version) return [row];
-      missing.add(row.controller ? "version" : "controller");
-      return [];
+      return row.version ? [row] : [];
     });
-    for (const field of missing)
-      context.issue("mainboard_pcie", `the ${field} of a slot is not stated`, group.text);
+    if (rows.length < slots.length)
+      context.issue("mainboard_pcie", "the version of a slot is not stated", group.text);
     return rows;
   });
 }

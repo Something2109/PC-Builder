@@ -194,7 +194,7 @@ describe("Intel processors", () => {
     expect(issues).toEqual([]);
   });
 
-  it("leaves out the memory types without an enum value", () => {
+  it("saves every memory type of the cell, and both of `LPDDR5/x`", () => {
     const { parts, issues } = cpu({
       Model: "Intel® Core™ i7-1365UE Processor",
       "Product Collection": "13th Generation Intel® Core™ i7 Processors",
@@ -271,6 +271,9 @@ describe("Intel processors", () => {
             speed: 3200,
             channel_count: 2,
           },
+          { type: "LPDDR5", speed: 6400, channel_count: 2 },
+          { type: "LPDDR5X", speed: 6400, channel_count: 2 },
+          { type: "LPDDR4X", speed: 4267, channel_count: 2 },
         ],
         gpu_spec: {
           family: "Iris Xe Graphics",
@@ -289,18 +292,7 @@ describe("Intel processors", () => {
         },
       },
     ]);
-    expect(issues).toEqual([
-      {
-        field: "cpu_memory.type",
-        reason: "no value for LPDDR5",
-        value: "LPDDR5, speed 6400, channel_count 2",
-      },
-      {
-        field: "cpu_memory.type",
-        reason: "no value for LPDDR4x",
-        value: "LPDDR4x, speed 4267, channel_count 2",
-      },
-    ]);
+    expect(issues).toEqual([]);
   });
 
   it("gives each type of a memory cell its own speed, capacity and channels", () => {
@@ -359,6 +351,7 @@ describe("Intel processors", () => {
             channel_count: 4,
             bandwidth: 59.7,
           },
+          { type: "LPDDR4X", speed: 3733, capacity: 16, channel_count: 4, bandwidth: 59.7 },
           {
             type: "DDR4",
             speed: 3200,

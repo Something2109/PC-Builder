@@ -494,7 +494,7 @@ describe("MSI graphic cards", () => {
         code_name: "N730K-2GD3/LP",
         brand: "MSI",
         gpu_performance: { boost_frequency: 0.902, tdp: 23 },
-        gpu_memory: { speed: 1600, capacity: 2, bus_width: 64 },
+        gpu_memory: { type: "DDR3", speed: 1600, capacity: 2, bus_width: 64 },
         graphic_card_spec: { width: 69, length: 146, height: 21, pcie: 2, minimum_psu: 300 },
         graphic_card_external_port: [
           { type: "DVI", name: "DVI-D", count: 1 },
@@ -503,7 +503,6 @@ describe("MSI graphic cards", () => {
       },
     ]);
     expect(issues).toEqual([
-      { field: "gpu_memory.type", reason: "no matching value", value: "2GB DDR3" },
       { field: "graphic_card_port", reason: "no matching port, or no version", value: "HDMI™/" },
     ]);
     expect(unread).toEqual([]);
@@ -644,6 +643,11 @@ describe("MSI mainboards", () => {
           { generation: "3.0", connector: "Type-A", count: 1 },
           { generation: "3.1", connector: "Type-C", count: 1 },
         ],
+        mainboard_fan: [
+          { type: "CPU", connector: "Unknown", count: 1 },
+          { type: "AIO Pump", connector: "Unknown", count: 1 },
+          { type: "Chassis", connector: "Unknown", count: 5 },
+        ],
         external_ports: [
           { type: "Network", name: "2.5G RJ45 LAN Ethernet", count: 1 },
           { type: "Peripheral", name: "USB 2.0 Type-A", count: 2 },
@@ -662,21 +666,6 @@ describe("MSI mainboards", () => {
         field: "mainboard_power",
         reason: "the pins of the CPU connector are not stated",
         value: "2x Power Connector(CPU_PWR)",
-      },
-      {
-        field: "mainboard_fan",
-        reason: "the pins of the header are not stated",
-        value: "1x CPU Fan",
-      },
-      {
-        field: "mainboard_fan",
-        reason: "the pins of the header are not stated",
-        value: "1x Pump Fan",
-      },
-      {
-        field: "mainboard_fan",
-        reason: "the pins of the header are not stated",
-        value: "5x System Fan",
       },
     ]);
     expect(unread).toEqual([]);

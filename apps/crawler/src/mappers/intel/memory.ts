@@ -24,7 +24,8 @@ type Limits = {
   speed?: number;
 };
 
-const TYPE = /(LP-?)?DDR(\d?X?)(?:\/(\d)(?!\d))?/gi;
+/** `DDR3/4` and `LPDDR5/x` are two types. */
+const TYPE = /(LP-?)?DDR(\d?X?)(?:\/(\d|x)(?![\dx]))?/gi;
 
 /** `1333/1600` and `2400MT/s`, but not `1.35V`, `16GB` or `1DPC`. */
 const speeds = (text: string) =>
@@ -38,7 +39,7 @@ const speeds = (text: string) =>
 export function memoryItems(text: string): MemoryItem[] {
   const matches = [...text.matchAll(TYPE)];
   const segments = matches.map((match, index) => ({
-    names: [match[2], match[3]]
+    names: [match[2], /x/i.test(match[3] ?? "") ? `${match[2]}x` : match[3]]
       .filter((generation, position) => position === 0 || generation)
       .map((generation) => `${match[1] ? "LP" : ""}DDR${generation.toLowerCase()}`),
     before: text.slice(0, match.index),
@@ -122,7 +123,7 @@ export function memoryRows(text: string | undefined, limits: Limits, context: Ma
   }
 
   return [...rows].flatMap(([name, { bits: _bits, ...row }]): MemoryRow[] => {
-    const type = InternalConnectors.RAM.options.find((option) => option === name);
+    const type = InternalConnectors.RAM.options.find((option) => option === name.toUpperCase());
     if (type) return [{ type, ...row }];
     const detail = Object.entries(row)
       .filter(([, value]) => value !== undefined)

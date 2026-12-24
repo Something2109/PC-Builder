@@ -1,6 +1,6 @@
 import { InternalConnectors } from "@pc-builder/shared/interface";
 
-import { fanHeader, powerConnector } from "../core/names";
+import { fanHeader, fanPins, powerConnector } from "../core/names";
 import { RecordReader } from "../core/reader";
 import { MapContext, PartDraft } from "../core/types";
 import { UsbPorts, usbName } from "./mainboard-usb";
@@ -58,10 +58,7 @@ function addPower(headers: Headers, item: { text: string; name: string }, count:
 function addFan(headers: Headers, item: { name: string }, count: number) {
   // An `extend fan` header does not say what it cools
   const type = fanHeader(item.name);
-  const pins = item.name.match(/^(\d)-pin/)?.[1];
-  const connector = InternalConnectors.Fan.Connector.options.find(
-    (option) => option === `${pins} pin`
-  );
+  const connector = fanPins(item.name);
   if (!type || !connector) return false;
   headers.fan.push({ type, connector, count });
   return true;
@@ -105,7 +102,8 @@ function gluedHeaders(text: string, context: MapContext) {
     } else if (/CPU_PWR/.test(name)) {
       context.issue("mainboard_power", "the pins of the CPU connector are not stated", item);
     } else if (/ARGB\+FAN|\bfan\b/i.test(name)) {
-      context.issue("mainboard_fan", "the pins of the header are not stated", item);
+      if (!addFan(headers, { name }, Number(count)))
+        context.issue("mainboard_fan", "unknown fan header", item);
     } else if (!/^USB [\d.]+/.test(name) && !OTHER.some((pattern) => pattern.test(name))) {
       context.issue("mainboard_connector", "unknown connector", item);
     }

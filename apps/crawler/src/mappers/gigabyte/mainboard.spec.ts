@@ -127,6 +127,10 @@ describe("Gigabyte mainboard layouts", () => {
           { generation: "3.0", connector: "Type-A", count: 1 },
           { generation: "2.0", connector: "Type-A", count: 2 },
         ],
+        mainboard_fan: [
+          { type: "CPU", connector: "Unknown", count: 1 },
+          { type: "Chassis", connector: "Unknown", count: 3 },
+        ],
         external_ports: [
           { type: "Peripheral", name: "USB 2.0 Type-A", count: 4 },
           { type: "Peripheral", name: "Dual PS/2", count: 1 },
@@ -141,7 +145,6 @@ describe("Gigabyte mainboard layouts", () => {
       },
     ]);
     expect(issues.map(describeIssue)).toEqual([
-      "mainboard_fan: number of pins not stated: 1 x CPU fan header, 3 x system fan headers",
       "external_ports: audio jacks not detailed: 3 x audio jacks",
     ]);
   });
@@ -225,11 +228,18 @@ describe("Gigabyte mainboard layouts", () => {
           { type: "ATX Main 20 + 4 pin", count: 1 },
           { type: "ATX 12V 4 + 4 pin", count: 1 },
         ],
-        mainboard_pcie: [{ controller: "CPU", version: 3, width: "x16", count: 1 }],
+        mainboard_pcie: [
+          { controller: "CPU", version: 3, width: "x16", count: 1 },
+          { controller: "Unknown", version: 2, width: "x1", count: 1 },
+        ],
         mainboard_storage: [{ form_factor: "SATA", count: 4 }],
         mainboard_usb: [
           { generation: "3.0", connector: "Type-A", count: 1 },
           { generation: "2.0", connector: "Type-A", count: 2 },
+        ],
+        mainboard_fan: [
+          { type: "CPU", connector: "Unknown", count: 1 },
+          { type: "Chassis", connector: "Unknown", count: 1 },
         ],
         external_ports: [
           { type: "Peripheral", name: "Dual PS/2", count: 1 },
@@ -245,10 +255,7 @@ describe("Gigabyte mainboard layouts", () => {
         ],
       },
     ]);
-    expect(issues.map(describeIssue)).toEqual([
-      "mainboard_fan: number of pins not stated: 1 x APU fan header, 1 x system fan header",
-      "mainboard_pcie: CPU or chipset not stated: 1 x x1 2.0",
-    ]);
+    expect(issues.map(describeIssue)).toEqual([]);
   });
 
   it("maps the oldest pages with connectors", () => {
@@ -332,8 +339,8 @@ describe("Gigabyte mainboard layouts", () => {
     ]);
     expect(issues.map(describeIssue)).toEqual([
       "mainboard_storage: no matching drive connector: 1 x FDD connector",
-      "mainboard_fan: number of pins not stated: 3 x Cooling fan pin headers",
-      "mainboard_pcie: CPU or chipset not stated: 1 x x16, 2 x x1",
+      "mainboard_fan: no matching fan type: 3 x Cooling fan pin headers",
+      "mainboard_pcie: version not stated: 1 x x16, 2 x x1",
       "external_ports: no matching port type: 1 x COM port connector",
       "external_ports: no matching port type: 1 x LPT port",
     ]);
@@ -422,6 +429,7 @@ describe("Gigabyte mainboard layouts", () => {
           { form_factor: "mSATA", count: 1 },
         ],
         mainboard_usb: [{ generation: "2.0", connector: "Type-A", count: 2 }],
+        mainboard_fan: [{ type: "Chassis", connector: "Unknown", count: 1 }],
         external_ports: [
           { type: "Display", name: "VGA", count: 1 },
           { type: "Peripheral", name: "USB 3.0 Type-A", count: 2 },
@@ -432,7 +440,6 @@ describe("Gigabyte mainboard layouts", () => {
     ]);
     expect(issues.map(describeIssue)).toEqual([
       "mainboard_power: no matching power connector: 1 x DC-In power connector",
-      "mainboard_fan: number of pins not stated: 1 x system fan header",
       "mainboard_spec.socket: socket not stated: Built in with an Intel® Quad-Core Celeron® J3455 F1 stepping SoC (2.3 GHz)",
       "mainboard_spec.form_factor: no matching form factor: SBC Form Factor; 14.6cm x 10.2cm",
       "external_ports: HDMI version not stated: 1 x HDMI port",
@@ -577,8 +584,11 @@ describe("Gigabyte mainboard slots", () => {
         "(All of the PCI Express slots conform to PCI Express 3.0 standard.)"
       ),
     });
-    expect(part).not.toHaveProperty("mainboard_pcie");
-    expect(issues).toContain("mainboard_pcie: CPU or chipset not stated: 1 x x16 3.0, 2 x x1 3.0");
+    expect(part.mainboard_pcie).toEqual([
+      { controller: "Unknown", version: 3, width: "x16", count: 1 },
+      { controller: "Unknown", version: 3, width: "x1", count: 2 },
+    ]);
+    expect(issues.filter((issue) => /pcie/.test(issue))).toEqual([]);
   });
 });
 

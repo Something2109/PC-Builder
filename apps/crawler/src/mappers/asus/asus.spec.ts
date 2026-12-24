@@ -6,6 +6,7 @@ import { cardPorts, cardSize, clocks, codeName } from "./graphic-card";
 import Mapper from "./index";
 import { internalHeaders } from "./mainboard-headers";
 import { rearPorts } from "./mainboard-ports";
+import { shuffledSlots } from "./mainboard-slots";
 import { psuConnectors } from "./psu";
 import { splitItems } from "./split";
 
@@ -471,6 +472,10 @@ describe("ASUS records", () => {
           { generation: "3.0", connector: "Type-A", count: 1 },
           { generation: "2.0", connector: "Type-A", count: 1 },
         ],
+        mainboard_fan: [
+          { type: "CPU", connector: "Unknown", count: 1 },
+          { type: "Chassis", connector: "Unknown", count: 1 },
+        ],
         external_ports: [
           { type: "Peripheral", name: "Keyboard PS/2", count: 1 },
           { type: "Peripheral", name: "Mouse PS/2", count: 1 },
@@ -483,8 +488,6 @@ describe("ASUS records", () => {
       },
     ]);
     expect(issues.map(({ field, reason }) => [field, reason])).toEqual([
-      ["mainboard_fan", "pins of the fan header not told"],
-      ["mainboard_fan", "pins of the fan header not told"],
       ["external_ports", "functions of the jacks not told"],
     ]);
   });
@@ -540,6 +543,11 @@ describe("ASUS records", () => {
           { generation: "3.0", connector: "Type-A", count: 1 },
           { generation: "2.0", connector: "Type-A", count: 1 },
         ],
+        mainboard_fan: [
+          { type: "CPU", connector: "Unknown", count: 1 },
+          { type: "Chassis", connector: "Unknown", count: 1 },
+          { type: "AIO Pump", connector: "Unknown", count: 1 },
+        ],
         external_ports: [
           { type: "Peripheral", name: "USB 3.1 Type-A", count: 1 },
           { type: "Peripheral", name: "USB 3.1 Type-C", count: 1 },
@@ -551,9 +559,6 @@ describe("ASUS records", () => {
       },
     ]);
     expect(issues.map(({ field, reason }) => [field, reason])).toEqual([
-      ["mainboard_fan", "pins of the fan header not told"],
-      ["mainboard_fan", "pins of the fan header not told"],
-      ["mainboard_fan", "pins of the fan header not told"],
       ["external_ports", "no final name"],
       ["external_ports", "functions of the jacks not told"],
     ]);
@@ -972,5 +977,35 @@ describe("ASUS records", () => {
       },
     ]);
     expect(issues.map(({ field, reason }) => [field, reason])).toEqual([]);
+  });
+});
+
+describe("ASUS shuffled slots", () => {
+  const read = (text: string) => {
+    const issue = jest.fn();
+    return { rows: shuffledSlots(splitItems(text), { issue }), issues: issue.mock.calls.length };
+  };
+
+  it("saves the slots without their controller", () => {
+    expect(
+      read(
+        "1 x PCIe 3.0/2.0 x16 (max at x4 mode) 2 x PCIe 3.0/2.0 x16 (x16 or dual x8) 1 x PCIe 3.0/2.0 x1"
+      )
+    ).toEqual({
+      rows: [
+        { controller: "Unknown", version: 3, width: "x16", count: 1 },
+        { controller: "Unknown", version: 3, width: "x16", count: 2 },
+        { controller: "Unknown", version: 3, width: "x1", count: 1 },
+      ],
+      issues: 0,
+    });
+  });
+
+  it("does not count the slots that are repeated for each processor", () => {
+    expect(
+      read(
+        "3 x PCIe 3.0 x16 (x16, x16/x16, x16/x16/x4) 3 x PCIe 3.0 x16 (x16, x16/x16, x16/x16/x8) 1 x PCIe 3.0 x4"
+      )
+    ).toEqual({ rows: [], issues: 1 });
   });
 });

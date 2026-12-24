@@ -151,7 +151,13 @@ function parseArrayValue(
 function inferMemoryType(val: string): string | undefined {
   const s = val.toLowerCase();
 
-  if (s.includes("lpddr5") || s.includes("ddr5")) return "DDR5";
+  // The graphics memories have names of their own
+  if (s.includes("gddr") || s.includes("hbm")) return undefined;
+
+  if (s.includes("lpddr5x")) return "LPDDR5X";
+  if (s.includes("lpddr5")) return "LPDDR5";
+  if (s.includes("ddr5")) return "DDR5";
+  if (s.includes("lpddr4x")) return "LPDDR4X";
   if (s.includes("lpddr4")) return "LPDDR4";
   if (s.includes("ddr4")) return "DDR4";
   if (s.includes("lpddr3")) return "LPDDR3";
@@ -189,9 +195,10 @@ function parseEnumValue(val: any, unwrapped: z.ZodEnum<any>): string | undefined
 
     const matched = options.find((opt: string) => opt.toLowerCase() === cleaned.toLowerCase());
     if (matched) return matched;
-    const partialMatched = options.find((opt: string) =>
-      cleaned.toLowerCase().includes(opt.toLowerCase())
-    );
+    // The longest name: `GDDR5X 256-bit` also contains `GDDR5`
+    const partialMatched = options
+      .filter((opt: string) => cleaned.toLowerCase().includes(opt.toLowerCase()))
+      .sort((a: string, b: string) => b.length - a.length)[0];
     if (partialMatched) return partialMatched;
   }
   return undefined;

@@ -213,8 +213,7 @@ function mapMemory(record: RecordReader, context: MapContext) {
   const isPaired = items.length > 1 && speeds.length === items.length;
 
   return items.flatMap((item, index) => {
-    // The mobile LPDDR4X, LPDDR5 and LPDDR5X are not the types of the database
-    const type = item.name?.endsWith("X") ? undefined : memoryType(item.name);
+    const type = memoryType(item.name);
     const speed = item.rate ?? (isPaired ? speeds[index] : highest(speeds.join(" ")));
     if (!type) {
       const value = speed && !item.rate ? `${item.text} ${speed} MT/s` : item.text;

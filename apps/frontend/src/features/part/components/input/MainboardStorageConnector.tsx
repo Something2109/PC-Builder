@@ -27,8 +27,7 @@ function Component({
 
         const add = () => {
           const form_factor = ConnectorInput.current?.value as
-            | InternalConnectors.Storage
-            | undefined;
+            InternalConnectors.Storage | undefined;
           if (!form_factor) return;
 
           field.pushValue({ form_factor, count: 0 });

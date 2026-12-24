@@ -87,13 +87,19 @@ function mapPerformance(record: RecordReader) {
   };
 }
 
-/** Every memory type of the cell must be saved or reported, but a card has a single one. */
+/**
+ * Every memory type of the cell must be saved or reported, but a card has a single one: of
+ * `DDR3 / GDDR5` the faster, as the bandwidth of the page is the one of that version.
+ */
 function mapMemoryType(text: string | undefined, context: MapContext) {
   const types = (text?.split(" / ") ?? []).map((name) => ({ name, type: graphicMemoryType(name) }));
-  for (const { name } of types.filter(({ type }) => !type)) {
-    context.issue("gpu_memory.type", "memory type without a value in the schema", name);
+  const known = types.filter(({ type }) => type);
+  const saved = known.find(({ type }) => type !== "DDR3") ?? known[0];
+  for (const item of types.filter((item) => item !== saved)) {
+    const reason = item.type ? "another version" : "memory type without a value in the schema";
+    context.issue("gpu_memory.type", reason, item.name);
   }
-  return types.find(({ type }) => type)?.type;
+  return saved?.type;
 }
 
 const near = (value: number, target: number) => Math.abs(value - target) / target <= 0.05;

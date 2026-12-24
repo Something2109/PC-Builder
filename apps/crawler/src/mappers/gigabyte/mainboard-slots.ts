@@ -193,14 +193,10 @@ export function pcieSlots(lines: string[], context: MapContext): SlotRow[] {
   };
 
   report(
-    "CPU or chipset not stated",
-    slots.filter((slot) => !slot.controller)
-  );
-  report(
     "version not stated",
-    slots.filter((slot) => slot.controller && !slot.version)
+    slots.filter((slot) => !slot.version)
   );
-  return slots.flatMap(({ controller, version, width, count }) =>
-    controller && version ? [{ controller, version, width, count }] : []
+  return slots.flatMap(({ controller = "Unknown", version, width, count }) =>
+    version ? [{ controller, version, width, count }] : []
   );
 }

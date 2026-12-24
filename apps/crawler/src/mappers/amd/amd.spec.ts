@@ -164,14 +164,17 @@ describe("AMD processors", () => {
       ).toEqual({ rows, issues: [] });
     });
 
-    it("reports the types without a value in the schema", () => {
+    it("saves each type of the cell as a row", () => {
       expect(memory({ "System Memory Type": "DDR5 (FP7r2) , LPDDR5X (FP7-FP8)" })).toEqual({
-        rows: [{ type: "DDR5" }],
-        issues: ["LPDDR5X (FP7-FP8)"],
+        rows: [{ type: "DDR5" }, { type: "LPDDR5X" }],
+        issues: [],
       });
       expect(memory({ "System Memory Type": "DDR4 , LPDDR4X", "Memory Channels": 2 })).toEqual({
-        rows: [{ type: "DDR4", channel_count: 2 }],
-        issues: ["LPDDR4X"],
+        rows: [
+          { type: "DDR4", channel_count: 2 },
+          { type: "LPDDR4X", channel_count: 2 },
+        ],
+        issues: [],
       });
     });
 
@@ -417,7 +420,7 @@ describe("AMD graphics", () => {
         launch_date: new Date("2020-01-10"),
         gpu_spec: { family: "Radeon PRO", core_count: 2304, execution_unit: 36 },
         gpu_performance: { boost_frequency: 1.6, tdp: 225 },
-        gpu_memory: { speed: 2000, capacity: 8, bandwidth: 512, bus_width: 2048 },
+        gpu_memory: { type: "HBM2", speed: 2000, capacity: 8, bandwidth: 512, bus_width: 2048 },
         gpu_feature: {
           DirectX: "12",
           OpenGL: "4.6",
@@ -426,7 +429,7 @@ describe("AMD graphics", () => {
         },
       },
     ]);
-    expect(issues.map(({ field, value }) => [field, value])).toEqual([["gpu_memory.type", "HBM2"]]);
+    expect(issues).toEqual([]);
     expect(unread).toEqual([]);
   });
 
@@ -517,9 +520,9 @@ describe("AMD graphics", () => {
     expect(parts[0]).toMatchObject({
       gpu_spec: { core_count: 19456, execution_unit: 304, tensor: 1216 },
       gpu_performance: { boost_frequency: 2.1, tdp: 750 },
-      gpu_memory: { speed: 5200, capacity: 192, bandwidth: 5300, bus_width: 8192 },
+      gpu_memory: { type: "HBM3", speed: 5200, capacity: 192, bandwidth: 5300, bus_width: 8192 },
       processor_cache: { L3_cache: 256 },
     });
-    expect(issues.map(({ value }) => value)).toEqual(["HBM3"]);
+    expect(issues).toEqual([]);
   });
 });

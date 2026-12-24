@@ -1,6 +1,7 @@
 import { z } from "zod";
 
-export const Controller = z.enum(["CPU", "Chipset"]);
+/** What the slot is wired to; `Unknown` when the manufacturer does not tell. */
+export const Controller = z.enum(["CPU", "Chipset", "Unknown"]);
 
 export type Controller = z.infer<typeof Controller>;
 

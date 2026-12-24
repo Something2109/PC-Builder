@@ -1,15 +1,19 @@
 import { ExternalPorts, InternalConnectors } from "@pc-builder/shared/interface";
 
+import { fanHeader, fanPins } from "../core/names";
 import { MapContext } from "../core/types";
 import { isFootnote, Item, joinLines, splitItems, tidy, toItem } from "./mainboard-items";
 import { usbItem } from "./mainboard-usb";
 
 type Power = InternalConnectors.Power.Mainboard;
 type Storage = InternalConnectors.Storage;
+type Fan = InternalConnectors.Fan.Type;
+type Pins = InternalConnectors.Fan.Header;
 type StorageTotals = { [name in Storage]?: number };
 
 export type InternalRows = {
   power: { type: Power; count: number }[];
+  fan: { type: Fan; connector: Pins; count: number }[];
   storage: { form_factor: Storage; count: number }[];
   usb: {
     generation: ExternalPorts.Peripheral.USB.Generation;
@@ -22,7 +26,6 @@ export type InternalRows = {
 type Outcome =
   | ({ kind: "rows" } & Partial<InternalRows>)
   | { kind: "issue"; field: string; reason: string }
-  | { kind: "fan" }
   | { kind: "ignored" };
 
 const IGNORED: Outcome = { kind: "ignored" };
@@ -109,13 +112,18 @@ function classify(item: Item, usbCell: string): Outcome {
 
   if (/extension cable header/i.test(text)) {
     if (/USB/i.test(text)) return issue("mainboard_usb", "header of an extension cable");
-    return /fan/i.test(text) ? { kind: "fan" } : IGNORED;
+    return /fan/i.test(text) ? issue("mainboard_fan", "header of an extension cable") : IGNORED;
   }
   const power = POWER.find(([pattern]) => pattern.test(text))?.[1];
   if (power) return { kind: "rows", power: [{ type: power, count }] };
   if (OTHER_POWER.test(text)) return issue("mainboard_power", "no matching power connector");
 
-  if (/\bfans?\b/i.test(text)) return { kind: "fan" };
+  if (/\bfans?\b/i.test(text)) {
+    const type = fanHeader(text);
+    const connector = fanPins(text);
+    if (!type || !connector) return issue("mainboard_fan", "no matching fan type");
+    return { kind: "rows", fan: [{ type, connector, count }] };
+  }
   if (/jumpers? for/i.test(text)) return IGNORED;
   if (/^(?:\d ?ports |onboard )?USB/i.test(text)) {
     return usbHeader(
@@ -184,22 +192,18 @@ export type InternalCells = {
  * SATA drives alone, and completes the first cell, which leaves out the M.2 slots on some pages.
  */
 export function internalConnectors(cells: InternalCells, context: MapContext): InternalRows {
-  const result: InternalRows = { power: [], storage: [], usb: [] };
+  const result: InternalRows = { power: [], fan: [], storage: [], usb: [] };
   const usbCell = cells.usb.map(tidy).join("\n");
-  const fans: string[] = [];
 
   for (const item of splitItems(cells.internal)) {
     const outcome = classify(item, usbCell);
     const label = `${item.count === undefined ? "" : `${item.count} x `}${item.text}`;
     if (outcome.kind === "issue") context.issue(outcome.field, outcome.reason, label);
-    if (outcome.kind === "fan") fans.push(label);
     if (outcome.kind !== "rows") continue;
     result.power.push(...(outcome.power ?? []));
+    result.fan.push(...(outcome.fan ?? []));
     result.storage.push(...(outcome.storage ?? []));
     result.usb.push(...(outcome.usb ?? []));
-  }
-  if (fans.length > 0) {
-    context.issue("mainboard_fan", "number of pins not stated", fans.join(", "));
   }
   if (result.power.length === 0) result.power = oldPower(cells.power, context);
 

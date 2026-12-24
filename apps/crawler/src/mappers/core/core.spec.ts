@@ -146,7 +146,13 @@ describe("values", () => {
     expect(Values.efficiency("80Plus")).toBe("80 Plus");
     expect(Values.graphicMemoryType("16GB GDDR6X")).toBe("GDDR6X");
     expect(Values.memoryType("DDR5 UDIMM")).toBe("DDR5");
-    expect(Values.memoryType("LPDDR5")).toBeUndefined();
+    expect(Values.memoryType("LPDDR5")).toBe("LPDDR5");
+    expect(Values.memoryType("LPDDR4x-4267")).toBe("LPDDR4X");
+    expect(Values.memoryType("4x DDR4 x16")).toBe("DDR4");
+    expect(Values.graphicMemoryType("2GB DDR3")).toBe("DDR3");
+    expect(Values.graphicMemoryType("High Bandwidth Memory (HBM)")).toBe("HBM");
+    expect(Values.graphicMemoryType("HBM2e")).toBe("HBM2E");
+    expect(Values.graphicMemoryType("LPDDR3")).toBeUndefined();
     expect(Values.hdmi("2.1b")).toBe("HDMI 2.1b Type A, Standard");
     expect(Values.displayPort("1.4a")).toBe("DisplayPort 1.4a");
   });

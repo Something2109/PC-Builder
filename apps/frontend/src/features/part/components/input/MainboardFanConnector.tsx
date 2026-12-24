@@ -24,7 +24,7 @@ function Component({
         };
 
         const add = (
-          connector: InternalConnectors.Fan.Connector,
+          connector: InternalConnectors.Fan.Header,
           type: InternalConnectors.Fan.Type
         ) => {
           field.pushValue({ connector, type, count: 0 });
@@ -83,13 +83,13 @@ function Component({
 function AddRow({
   add,
 }: Readonly<{
-  add: (connector: InternalConnectors.Fan.Connector, type: InternalConnectors.Fan.Type) => void;
+  add: (connector: InternalConnectors.Fan.Header, type: InternalConnectors.Fan.Type) => void;
 }>) {
   const ConnectorInput = useRef<HTMLSelectElement>(null);
   const TypeInput = useRef<HTMLSelectElement>(null);
 
   const onAdd = () => {
-    const connector = ConnectorInput.current!.value as InternalConnectors.Fan.Connector;
+    const connector = ConnectorInput.current!.value as InternalConnectors.Fan.Header;
     const type = TypeInput.current!.value as InternalConnectors.Fan.Type;
 
     add(connector, type);
@@ -103,7 +103,7 @@ function AddRow({
       <Table.Cell>
         <OptionSelect
           ref={ConnectorInput}
-          options={InternalConnectors.Fan.Connector.options}
+          options={InternalConnectors.Fan.Header.options}
           required
         />
       </Table.Cell>

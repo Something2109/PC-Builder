@@ -5,7 +5,7 @@ import { createDTO, createModel } from "../../utils";
 
 const Info = z.object({
   type: InternalConnectors.Fan.Type,
-  connector: InternalConnectors.Fan.Connector,
+  connector: InternalConnectors.Fan.Header,
   count: Primitive.Number,
 });
 

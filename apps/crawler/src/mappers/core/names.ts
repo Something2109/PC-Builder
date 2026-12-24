@@ -129,13 +129,21 @@ export function powerConnector(text: string, use?: "cpu" | "pcie"): PowerConnect
   return !pins && /SATA/i.test(text) ? "SATA" : undefined;
 }
 
+/** The pins of a fan header, `Unknown` when the text has none; other counts have no value. */
+export function fanPins(text: string): InternalConnectors.Fan.Header | undefined {
+  const pins = text.match(/\b(\d)\s*-?\s*pin/i)?.[1];
+  return pins
+    ? InternalConnectors.Fan.Connector.options.find((option) => option === `${pins} pin`)
+    : "Unknown";
+}
+
 /** The type of a fan header. A header the source gives to a pump is `AIO Pump`, shared or not. */
 export function fanHeader(text: string): InternalConnectors.Fan.Type | undefined {
   if (/pump|water|\bAIO\b/i.test(text)) return "AIO Pump";
   if (/CPU[\s_-]*OPT/i.test(text)) return "CPU OPT";
   if (/H[\s_-]*AMP|high[\s-]*amp/i.test(text)) return "H AMP";
   if (/radiator|\bRAD\b/i.test(text)) return "Radiator";
-  if (/CPU/i.test(text)) return "CPU";
+  if (/[AC]PU/i.test(text)) return "CPU";
   return /chassis|cha[\s_-]*fan|system|\bSYS|case/i.test(text) ? "Chassis" : undefined;
 }
 

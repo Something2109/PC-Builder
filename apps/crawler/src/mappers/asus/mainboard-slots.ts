@@ -60,7 +60,14 @@ export function expansionSlots({ lead, items }: Split, context: MapContext): Slo
     (text) => title(text) === "Chipset"
   );
   let controller = title(lead);
-  if (controller) groups.push({ controller, slots: [] });
+  // The slots under this title that may belong to either controller
+  let unknown: Slot[] = [];
+  const start = (next?: Controller) => {
+    unknown = [];
+    groups.push({ controller: "Unknown", slots: unknown });
+    if (next) groups.push({ controller: next, slots: [] });
+  };
+  start(controller);
 
   // A few pages start with a summary of the slots, before the first title
   const summary = controller ? 0 : items.findIndex(({ text }) => title(text)) + 1;
@@ -75,22 +82,40 @@ export function expansionSlots({ lead, items }: Split, context: MapContext): Slo
     if (untitled && index < summary) {
       // Listed again below
     } else if (!found) context.issue(FIELD, "no matching slot or version", value);
-    else if (!controller || doubtful) context.issue(FIELD, "controller not told", value);
-    else groups[groups.length - 1].slots.push(...Array.from({ length: count }, () => found));
+    else {
+      const slots = !controller || doubtful ? unknown : groups[groups.length - 1].slots;
+      slots.push(...Array.from({ length: count }, () => found));
+    }
 
     const next = title(text);
     if (next) {
       controller = next;
-      groups.push({ controller, slots: [] });
+      start(controller);
     }
   });
-  return [...merge(groups, "CPU"), ...merge(groups, "Chipset")];
+  return InternalConnectors.PCIe.Controller.options.flatMap((name) => merge(groups, name));
 }
 
-/** The old ROG pages shuffle the titles and the slots: only a lone slot can be trusted. */
+/** `x16 (x16 or dual x8)` and `x16`, but not `x16 (x4 mode)`: one line of them for each family. */
+const FULL_SLOT = /^PCI\S+ \S+ ?x16(?! ?\((?:max at )?x[124] ?mode)/i;
+
+/**
+ * The old ROG pages shuffle the titles and the slots: only a lone slot has a known controller. The
+ * others are still the slots of the board, unless they are repeated for each processor family.
+ */
 export function shuffledSlots(split: Split, context: MapContext): SlotRow[] {
   if (split.items.length <= 1) return expansionSlots(split, context);
   const value = split.items.map(({ count, text }) => `${count} x ${text}`).join(" | ");
-  context.issue(FIELD, "controller not told: the titles of the list are shuffled", value);
-  return [];
+  const isRepeated =
+    split.items.filter(({ text }) => FULL_SLOT.test(text)).length > 1 ||
+    /x8 mode|x1 \(x16/i.test(value);
+  const slots = split.items.flatMap(({ count, text }) => {
+    const found = slot(text);
+    return found ? [{ ...found, controller: "Unknown" as const, count }] : [];
+  });
+  if (isRepeated || slots.length < split.items.length) {
+    context.issue(FIELD, "the slots of the shuffled list may be repeated", value);
+    return [];
+  }
+  return slots;
 }

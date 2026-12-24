@@ -8,6 +8,11 @@ export const Connector = z.enum(["3 pin", "4 pin"]);
 
 export type Connector = z.infer<typeof Connector>;
 
+/** The header on the mainboard; `Unknown` when the manufacturer does not tell its pins. */
+export const Header = z.enum([...Connector.options, "Unknown"]);
+
+export type Header = z.infer<typeof Header>;
+
 export const Regex = new RegExp(
   `(${Connector.options.join("|")}) (${Type.options.join("|")}) Fan Connector`
 );
