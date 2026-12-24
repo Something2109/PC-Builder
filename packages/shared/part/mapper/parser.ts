@@ -162,7 +162,9 @@ function inferMemoryType(val: string): string | undefined {
   if (s.includes("ddr4")) return "DDR4";
   if (s.includes("lpddr3")) return "LPDDR3";
   if (s.includes("ddr3")) return "DDR3";
+  if (s.includes("lpddr2")) return "LPDDR2";
   if (s.includes("ddr2")) return "DDR2";
+  if (s.includes("lpddr1")) return "LPDDR1";
   if (s.includes("ddr1") || s.includes("ddr")) {
     if (s.includes("1333") || s.includes("1600")) return "DDR3";
     if (s.includes("800") || s.includes("667")) return "DDR2";

@@ -1,5 +1,6 @@
 import { InternalConnectors } from "@pc-builder/shared/interface";
 
+import { chipsetPcieVersion, FROM_CHIPSET } from "../core/pcie";
 import { MapContext } from "../core/types";
 import { isFootnote, joinLines, toItem } from "./mainboard-items";
 
@@ -11,6 +12,8 @@ type Slot = {
   /** `PCIEX8_1` is `8_1`. */
   ids: string[];
   width: Width;
+  /** The lanes in use: `x16 slot, running at x4` has 4. */
+  lanes: number;
   controller?: Controller;
   version?: number;
   /** The slot or its version refers to a footnote. */
@@ -70,10 +73,12 @@ function subjects(text: string, slots: Slot[]): Slot[] {
   const widths = [...subject.matchAll(lanes)].map(([, width]) => `x${width}`);
   if (ids.length === 0 && widths.length === 0) return slots;
 
+  // `The PCI Express x4 slot` is the x16 slot running at x4 when there is no shorter one
+  const byLanes = !slots.some((slot) => widths.includes(slot.width));
   return slots.filter((slot) => {
-    if (widths.includes(slot.width)) return true;
+    if (widths.includes(byLanes ? `x${slot.lanes}` : slot.width)) return true;
     // `PCIEX1` also stands for PCIEX1_1, and a slot without a name goes by its width
-    const names = slot.ids.length > 0 ? slot.ids : [slot.width.slice(1)];
+    const names = slot.ids.length > 0 ? slot.ids : [slot.width.slice(1), `${slot.lanes}`];
     return names.some((name) => ids.some((id) => name === id || name.startsWith(`${id}_`)));
   });
 }
@@ -134,6 +139,7 @@ function parseSlots(lines: string[], context: MapContext): Slot[] {
           count,
           ids,
           width: `x${width}` as Width,
+          lanes: Number(text.match(/running at x\s?(\d+)/i)?.[1] ?? width),
           controller: controllerOf(text) ?? section,
           marked: MARK.test(text),
         };
@@ -182,7 +188,11 @@ function parseSlots(lines: string[], context: MapContext): Slot[] {
 }
 
 /** The physical slots, once each, whatever the processors make of them. */
-export function pcieSlots(lines: string[], context: MapContext): SlotRow[] {
+export function pcieSlots(
+  lines: string[],
+  board: { chipset?: string; processor?: string },
+  context: MapContext
+): SlotRow[] {
   const slots = parseSlots(lines, context);
   const report = (reason: string, list: Slot[]) => {
     if (list.length === 0) return;
@@ -192,11 +202,20 @@ export function pcieSlots(lines: string[], context: MapContext): SlotRow[] {
     context.issue("mainboard_pcie", reason, names.join(", "));
   };
 
+  const unstated = slots.filter((slot) => !slot.version);
+  for (const slot of unstated) {
+    slot.version = chipsetPcieVersion(board.chipset, slot.lanes, board.processor);
+  }
+  report(
+    FROM_CHIPSET,
+    unstated.filter((slot) => slot.version)
+  );
   report(
     "version not stated",
-    slots.filter((slot) => !slot.version)
+    unstated.filter((slot) => !slot.version)
   );
   return slots.flatMap(({ controller = "Unknown", version, width, count }) =>
-    version ? [{ controller, version, width, count }] : []
+    // The column is an integer: 1.0 and 1.1 are the same
+    version ? [{ controller, version: Math.floor(version), width, count }] : []
   );
 }

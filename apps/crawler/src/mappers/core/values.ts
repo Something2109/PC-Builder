@@ -162,6 +162,8 @@ export function efficiency(text?: string): Efficiency | undefined {
 /** `GDDR6X` in `16GB GDDR6X`. */
 export function graphicMemoryType(text?: string): InternalConnectors.SGRAM | undefined {
   const name = text?.match(/HBM(?:\dE?)?|(?<!LP)G?DDR\d[XW]?/i)?.[0].toUpperCase();
+  // `DDR 16Mx16`, the first generation
+  if (!name && /\bDDR(?![\w-])/i.test(text ?? "")) return "DDR SGRAM";
   return InternalConnectors.SGRAM.options.find((option) => option === name);
 }
 

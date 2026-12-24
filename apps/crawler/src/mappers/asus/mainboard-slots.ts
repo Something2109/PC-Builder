@@ -1,5 +1,6 @@
 import { InternalConnectors } from "@pc-builder/shared/interface";
 
+import { chipsetPcieVersion, FROM_CHIPSET } from "../core/pcie";
 import { MapContext } from "../core/types";
 import { Split } from "./split";
 
@@ -54,7 +55,11 @@ function merge(groups: Group[], controller: Controller): SlotRow[] {
 }
 
 /** The slots of the pages that keep the titles of the list in order. */
-export function expansionSlots({ lead, items }: Split, context: MapContext): SlotRow[] {
+export function expansionSlots(
+  { lead, items }: Split,
+  context: MapContext,
+  chipset?: string
+): SlotRow[] {
   const groups: Group[] = [];
   const hasChipset = [lead, ...items.map(({ text }) => text)].some(
     (text) => title(text) === "Chipset"
@@ -74,8 +79,15 @@ export function expansionSlots({ lead, items }: Split, context: MapContext): Slo
   const untitled = summary > 0 && summary < items.length;
 
   items.forEach(({ count, text }, index) => {
-    const found = slot(text);
     const value = `${count} x ${text.slice(0, 60)}`;
+    let found = slot(text);
+    // `3 x PCIe x1`
+    const width = found ? undefined : text.match(/^PCIe x(16|4|1)(?!\d)/i)?.[1];
+    const version = width && chipsetPcieVersion(chipset, Number(width));
+    if (version) {
+      found = { version, width: InternalConnectors.PCIe.Width.parse(`x${width}`) };
+      context.issue(FIELD, FROM_CHIPSET, value);
+    }
     // Without a chipset title, the slots with a single lane are listed with those of the processor
     const doubtful = !hasChipset && /^\S+ \S+ x1\b|x1 mode/i.test(text);
 
@@ -84,7 +96,8 @@ export function expansionSlots({ lead, items }: Split, context: MapContext): Slo
     } else if (!found) context.issue(FIELD, "no matching slot or version", value);
     else {
       const slots = !controller || doubtful ? unknown : groups[groups.length - 1].slots;
-      slots.push(...Array.from({ length: count }, () => found));
+      const each = found;
+      slots.push(...Array.from({ length: count }, () => each));
     }
 
     const next = title(text);
@@ -103,8 +116,8 @@ const FULL_SLOT = /^PCI\S+ \S+ ?x16(?! ?\((?:max at )?x[124] ?mode)/i;
  * The old ROG pages shuffle the titles and the slots: only a lone slot has a known controller. The
  * others are still the slots of the board, unless they are repeated for each processor family.
  */
-export function shuffledSlots(split: Split, context: MapContext): SlotRow[] {
-  if (split.items.length <= 1) return expansionSlots(split, context);
+export function shuffledSlots(split: Split, context: MapContext, chipset?: string): SlotRow[] {
+  if (split.items.length <= 1) return expansionSlots(split, context, chipset);
   const value = split.items.map(({ count, text }) => `${count} x ${text}`).join(" | ");
   const isRepeated =
     split.items.filter(({ text }) => FULL_SLOT.test(text)).length > 1 ||

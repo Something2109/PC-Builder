@@ -153,6 +153,8 @@ describe("values", () => {
     expect(Values.graphicMemoryType("High Bandwidth Memory (HBM)")).toBe("HBM");
     expect(Values.graphicMemoryType("HBM2e")).toBe("HBM2E");
     expect(Values.graphicMemoryType("LPDDR3")).toBeUndefined();
+    expect(Values.graphicMemoryType("DDR 16Mx16")).toBe("DDR SGRAM");
+    expect(Values.graphicMemoryType("4GB DDR4")).toBe("DDR4");
     expect(Values.hdmi("2.1b")).toBe("HDMI 2.1b Type A, Standard");
     expect(Values.displayPort("1.4a")).toBe("DisplayPort 1.4a");
   });

@@ -319,6 +319,10 @@ describe("Gigabyte mainboard layouts", () => {
           ram_interface: "DDR2",
           ram_slot: 4,
         },
+        mainboard_pcie: [
+          { controller: "Unknown", version: 1, width: "x16", count: 1 },
+          { controller: "Unknown", version: 1, width: "x1", count: 2 },
+        ],
         mainboard_storage: [
           { form_factor: "SATA", count: 4 },
           { form_factor: "PATA", count: 3 },
@@ -340,7 +344,7 @@ describe("Gigabyte mainboard layouts", () => {
     expect(issues.map(describeIssue)).toEqual([
       "mainboard_storage: no matching drive connector: 1 x FDD connector",
       "mainboard_fan: no matching fan type: 3 x Cooling fan pin headers",
-      "mainboard_pcie: version not stated: 1 x x16, 2 x x1",
+      "mainboard_pcie: version not stated: the one of the chipset: 1 x x16 1.0, 2 x x1 1.0",
       "external_ports: no matching port type: 1 x COM port connector",
       "external_ports: no matching port type: 1 x LPT port",
     ]);
@@ -589,6 +593,42 @@ describe("Gigabyte mainboard slots", () => {
       { controller: "Unknown", version: 3, width: "x1", count: 2 },
     ]);
     expect(issues.filter((issue) => /pcie/.test(issue))).toEqual([]);
+  });
+});
+
+describe("Gigabyte slots without version", () => {
+  const slots = (chipset: string, ...text: string[]) =>
+    mapCells({
+      Chipset: lines(chipset),
+      "Expansion Slots": lines(...text),
+    }).part.mainboard_pcie?.map(({ width, version, count }) => `${count} ${width} ${version}`);
+
+  it("takes the first version for the chipsets of the first generation", () => {
+    expect(
+      slots("Intel P35 Express Chipset", "1 x PCI Express x16 slot", "3 x PCI Express x1 slots")
+    ).toEqual(["1 x16 1", "3 x1 1"]);
+  });
+
+  it("keeps the first version for the short slots of a second generation chipset", () => {
+    expect(
+      slots(
+        "Intel P45 Express Chipset",
+        "1 x PCI Express x16 slot (The PCI Express x16 slot conforms to PCI Express 2.0 standard.)",
+        "3 x PCI Express x1 slots"
+      )
+    ).toEqual(["1 x16 2", "3 x1 1"]);
+  });
+
+  it("finds the x16 slot that the page calls x4 by its lanes", () => {
+    expect(
+      slots(
+        "Intel H310 Express Chipset",
+        "1 x PCI Express x16 slot, running at x16 (PCIEX16)",
+        "(The PCI Express x16 slots conform to PCI Express 3.0 standard.)",
+        "1 x PCI Express x16 slot, running at x4 (PCIEX4)",
+        "(The PCI Express x4 slot conforms to PCI Express 2.0 standard.)"
+      )
+    ).toEqual(["1 x16 3", "1 x16 2"]);
   });
 });
 

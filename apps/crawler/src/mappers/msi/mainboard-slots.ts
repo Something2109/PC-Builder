@@ -1,7 +1,9 @@
 import { InternalConnectors } from "@pc-builder/shared/interface";
 
+import { chipsetPcieVersion, FROM_CHIPSET } from "../core/pcie";
 import { RecordReader } from "../core/reader";
 import { MapContext } from "../core/types";
+import { chipset } from "../core/values";
 
 type Controller = InternalConnectors.PCIe.Controller;
 type Width = InternalConnectors.PCIe.Width;
@@ -118,7 +120,7 @@ function slotGroups(lines: string[]) {
   return groups;
 }
 
-function oldSlots(lines: string[], context: MapContext) {
+function oldSlots(lines: string[], board: string | undefined, context: MapContext) {
   return slotGroups(lines).flatMap((group) => {
     if (group.slots.length > group.count) {
       context.issue("mainboard_pcie", "more slots are named than counted", group.text);
@@ -133,7 +135,10 @@ function oldSlots(lines: string[], context: MapContext) {
         width: group.width,
         count: 1,
       };
-      return row.version ? [row] : [];
+      if (row.version) return [row];
+      const version = chipsetPcieVersion(board, Number(group.width.slice(1)));
+      if (version) context.issue("mainboard_pcie", FROM_CHIPSET, group.text);
+      return version ? [{ ...row, version }] : [];
     });
     if (rows.length < slots.length)
       context.issue("mainboard_pcie", "the version of a slot is not stated", group.text);
@@ -201,7 +206,9 @@ export function pcieSlots(record: RecordReader, context: MapContext) {
   const lines = record.lines("Expansion Slot", "Expansion Slots", "Slots");
   const legacy = (listed ?? lines.join("\n")).match(/\d\s*x PCI slot/i);
   if (legacy) context.issue("mainboard_pcie", "a PCI slot has no PCIe version", legacy[0]);
-  return listed ? newSlots(listed, context) : oldSlots(lines, context);
+  return listed
+    ? newSlots(listed, context)
+    : oldSlots(lines, chipset(record.text("Chipset")), context);
 }
 
 const sum = (matches: RegExpMatchArray[]) =>

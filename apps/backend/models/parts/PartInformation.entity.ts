@@ -1,5 +1,5 @@
-import Part, { Products, Infos, generateSlug } from "@pc-builder/shared/part";
-import { Includeable } from "sequelize";
+import Part, { Products, Infos, generateUniqueSlug } from "@pc-builder/shared/part";
+import { Includeable, Op, SaveOptions } from "sequelize";
 import {
   AllowNull,
   Column,
@@ -16,6 +16,7 @@ import {
   ForeignKey,
   BelongsTo,
   BeforeSave,
+  BeforeValidate,
 } from "sequelize-typescript";
 
 import { ModelScopes, Tables, defaultFilter } from "@/models/interface";
@@ -215,11 +216,25 @@ export default class PartInformation extends Model implements Part.Model {
     }
   }
 
-  @BeforeSave
-  static generateSlugHook(instance: PartInformation) {
-    if (instance.name) {
-      instance.slug = generateSlug(instance.name, instance.part);
-    }
+  // Before the validation, which refuses a part without a slug
+  @BeforeValidate
+  static async generateSlugHook(instance: PartInformation, options?: SaveOptions) {
+    // The slug is the address of the part: it only changes with the name
+    const isKept =
+      !instance.isNewRecord &&
+      instance.slug &&
+      !instance.changed("name") &&
+      !instance.changed("slug");
+    if (!instance.name || isKept) return;
+
+    instance.slug = await generateUniqueSlug(instance, async (slug) => {
+      const other = await PartInformation.unscoped().findOne({
+        attributes: ["id"],
+        where: { slug, id: { [Op.ne]: instance.id } },
+        transaction: options?.transaction,
+      });
+      return other !== null;
+    });
   }
 
   @Column(DataType.DATE)

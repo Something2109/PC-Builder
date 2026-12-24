@@ -15,7 +15,9 @@ export type PCIe = z.infer<typeof PCIeSchema>;
 
 export const RAM = z.enum([
   "DDR1",
+  "LPDDR1",
   "DDR2",
+  "LPDDR2",
   "DDR3",
   "LPDDR3",
   "DDR4",
@@ -39,7 +41,9 @@ export const SGRAM = z.enum([
   "GDDR6X",
   "GDDR6W",
   "GDDR7",
+  "DDR2",
   "DDR3",
+  "DDR4",
   "HBM",
   "HBM2",
   "HBM2E",

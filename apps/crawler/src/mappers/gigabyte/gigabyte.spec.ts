@@ -275,12 +275,11 @@ describe("Gigabyte graphic cards", () => {
         code_name: "GV-NX62TC256D8",
         brand: "Gigabyte",
         url: "https://www.gigabyte.com/Graphics-Card/GV-NX62TC256D8",
-        gpu_memory: { capacity: 0.125 },
+        gpu_memory: { type: "DDR SGRAM", capacity: 0.125 },
       },
     ]);
     expect(issues).toEqual([
       { field: "graphic_card_spec.pcie", reason: "no PCIe version", value: "PCI-E" },
-      { field: "gpu_memory.type", reason: "no matching memory type", value: "DDR 16Mx16" },
     ]);
     expect(unread).toEqual([]);
   });

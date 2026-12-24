@@ -88,9 +88,10 @@ function memory(
 ): PartDraft[Infos.GPU_MEMORY] {
   const typeText = read(record, "Memory Type");
   const sizeText = read(record, "Memory Size");
-  // Only the graphics chips are 32 bits wide: `DDR3 8Mx32` is GDDR3, as some of the pages tell
-  const isGraphics = /^DDR3 \d+Mx32$/i.test(typeText ?? "");
-  const type = isGraphics ? "GDDR3" : graphicMemoryType(typeText ?? sizeText);
+  // Only the graphics chips are 32 bits wide: `DDR3 8Mx32` is GDDR3, as some of the pages tell.
+  // No graphics card has DDR5: it is the GDDR5 of the `D5` versions
+  const isGraphics = /^DDR(?:[23] \d+Mx32|5)$/i.test(typeText ?? "");
+  const type = graphicMemoryType(isGraphics ? `G${typeText}` : (typeText ?? sizeText));
   if (typeText && !type) context.issue("gpu_memory.type", "no matching memory type", typeText);
 
   const bandwidth = read(record, "Memory Bandwidth (GB/sec)")?.match(/([\d.]+)\s*(TB|GB)\/s/i);

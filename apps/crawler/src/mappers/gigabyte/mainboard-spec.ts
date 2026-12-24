@@ -75,7 +75,13 @@ function nvidiaChipset(text: string): string | undefined {
 
 /** `P45` out of `North Bridge: Intel® P45 Express Chipset`; the south bridge is left out. */
 export function boardChipset(lines: string[]): string | undefined {
-  const joined = joinLines(lines);
+  // `North Bridge: Intel`, `® P45 Express Chipset`: the mark starts a line on some pages
+  const joined = joinLines(
+    lines
+      .join("\n")
+      .replace(/\n+\s*(?=®)/g, " ")
+      .split("\n")
+  );
   const north =
     joined.find((line) => /^(?:nor(?:th|ht)[\s-]*bridge|NB)\b/i.test(line)) ??
     joined.find((line) => !/^(?:[*(]|south[\s-]*bridge|super|VIA V-Link)/i.test(line));

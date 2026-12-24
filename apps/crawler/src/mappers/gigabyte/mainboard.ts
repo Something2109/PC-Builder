@@ -95,7 +95,11 @@ const Mainboard: MapperSource = {
       },
       [Infos.MAIN_POWER]: internal.power,
       [Infos.MAIN_FAN]: internal.fan,
-      [Infos.MAIN_PCIE]: pcieSlots(record.lines("Expansion Slots"), context),
+      [Infos.MAIN_PCIE]: pcieSlots(
+        record.lines("Expansion Slots"),
+        { chipset: chipsetName, processor: cpu },
+        context
+      ),
       [Infos.MAIN_STORAGE]: internal.storage,
       [Infos.MAIN_USB]: internal.usb,
       [Infos.EXTERNAL_PORTS]: backPanel(

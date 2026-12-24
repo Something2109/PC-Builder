@@ -111,14 +111,19 @@ const map: RecordMapper = (record, context) => {
   );
   const slots = readItems(record, record.text("Expansion Slots"), "mainboard_pcie", context);
   const part = basics(record);
+  const main = spec(record, context);
   const shuffled =
     /rog\.asus\.com/.test(part.url ?? "") && record.text("Back I/O Ports") !== undefined;
 
   return {
     ...part,
-    [Infos.MAIN_SPEC]: spec(record, context),
+    [Infos.MAIN_SPEC]: main,
     [Infos.MAIN_POWER]: headers.power,
-    [Infos.MAIN_PCIE]: (shuffled ? shuffledSlots : expansionSlots)(slots, context),
+    [Infos.MAIN_PCIE]: (shuffled ? shuffledSlots : expansionSlots)(
+      slots,
+      context,
+      main?.chipset ?? undefined
+    ),
     [Infos.MAIN_STORAGE]: storage(headers, tidy(record.text("Storage")), context),
     [Infos.MAIN_USB]: headers.usb,
     [Infos.MAIN_FAN]: headers.fans,
