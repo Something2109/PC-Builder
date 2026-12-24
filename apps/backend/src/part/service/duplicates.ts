@@ -50,12 +50,14 @@ export class DuplicateFinder<T extends Identity> {
   private readonly names = new Map<string, T[]>();
   private readonly urls = new Map<string, T>();
   private readonly imported = new Map<string, Identity[]>();
+  private readonly importedNames = new Set<string>();
   private readonly sharedUrls = new Set<string>();
 
   constructor(imports: Identity[]) {
     const seen = new Set<string>();
     for (const part of imports) {
       add(this.imported, compact(part.code_name), part);
+      this.importedNames.add(`${part.part}|${compact(part.brand)}|${nameKey(part)}`);
       const key = keyOfUrl(part.url);
       if (seen.has(key)) this.sharedUrls.add(key);
       seen.add(key);
@@ -66,7 +68,16 @@ export class DuplicateFinder<T extends Identity> {
   add(stored: T) {
     const code = compact(stored.code_name);
     if (code) add(this.codes, code, stored);
-    if (code && this.imported.get(code)?.some((part) => sameBrand(part, stored))) return;
+    const own = code && this.imported.get(code)?.find((part) => sameBrand(part, stored));
+    if (own) {
+      // With the code name of one part of the import and the name of another, it can be either
+      const name = nameKey(stored);
+      const isOther =
+        name !== nameKey(own) &&
+        this.importedNames.has(`${stored.part}|${compact(own.brand)}|${name}`);
+      if (isOther) add(this.names, `${stored.part}|${name}`, stored);
+      return;
+    }
 
     for (const key of new Set([nameKey(stored), code])) {
       if (!key) continue;

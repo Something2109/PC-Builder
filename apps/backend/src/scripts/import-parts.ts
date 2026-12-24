@@ -2,9 +2,12 @@
  * Save the parts mapped by `map-data --out <dir>` of the crawler in the database.
  * The parts the database already has are never changed nor added again.
  *
- * Usage: import-parts --dir <dir> [--apply] [--brand name] [--product name] [--report file]
+ * With --fill, they only get the information they miss.
+ *
+ * Usage: import-parts --dir <dir> [--apply] [--fill] [--brand name] [--product name] [--report file]
  *   --dir      The folder with <brand>/<product>.json.
  *   --apply    Save the parts. Without it, only tell what would happen.
+ *   --fill     Add the empty information of the parts the database already has.
  *   --brand    Only this folder, e.g. msi.
  *   --product  Only this product, e.g. mainboard.
  *   --report   Write the skipped and the failed parts to this JSON file.
@@ -19,6 +22,7 @@ import { Connection } from "@/models/Connection";
 
 import { CdnService } from "../cdn/cdn.service";
 import { DuplicateFinder, Identity } from "../part/service/duplicates";
+import { fillPart } from "../part/service/fill";
 import { SequelizeCRUDService } from "../part/service/SequelizeCRUD.service";
 
 import "reflect-metadata";
@@ -53,6 +57,7 @@ async function main() {
     options: {
       dir: { type: "string" },
       apply: { type: "boolean", default: false },
+      fill: { type: "boolean", default: false },
       brand: { type: "string" },
       product: { type: "string" },
       report: { type: "string" },
@@ -78,12 +83,22 @@ async function main() {
   const cdn = { downloadAndOptimize: async () => null } as unknown as CdnService;
   const service = new SequelizeCRUDService(Connection, cdn);
 
-  const counts: Record<string, { added: number; skipped: number; failed: number }> = {};
+  const counts: Record<string, { added: number; skipped: number; filled: number; failed: number }> =
+    {};
   const skipped: object[] = [];
+  const filled: object[] = [];
+  const notFilled: object[] = [];
+
+  // A stored part found for two new ones, as two sockets of a processor, fits neither for sure
+  const matches = new Map<string, number>();
+  for (const { part } of values.fill ? all : []) {
+    const id = finder.find(part)?.of.id;
+    if (id) matches.set(id, (matches.get(id) ?? 0) + 1);
+  }
   const failed: object[] = [];
 
   for (const [index, { folder, part }] of chosen.entries()) {
-    const count = (counts[folder] ??= { added: 0, skipped: 0, failed: 0 });
+    const count = (counts[folder] ??= { added: 0, skipped: 0, filled: 0, failed: 0 });
     const { name, code_name, brand, url } = part;
 
     const duplicate = finder.find(part);
@@ -91,8 +106,40 @@ async function main() {
       count.skipped++;
       const { of, reason } = duplicate;
       skipped.push({ name, code_name, reason, stored: of });
-      if (reason !== "code name") {
+      if (!values.fill && reason !== "code name") {
         console.info(`Skipped by its ${reason}: ${name} [${code_name}] is ${of.name} (${of.id})`);
+      }
+      if (!values.fill) continue;
+
+      const problem =
+        of.part !== part.part
+          ? "other product"
+          : (matches.get(of.id) ?? 0) > 1
+            ? "stored part of several"
+            : undefined;
+      if (problem) {
+        notFilled.push({ name, code_name, product: part.part, problem, stored: of });
+        continue;
+      }
+
+      try {
+        const result = await Connection.transaction((transaction) =>
+          fillPart(
+            of.id,
+            part,
+            Mapping.Info[part.part as Products],
+            Boolean(values.apply),
+            transaction
+          )
+        );
+        if (result.filled.length > 0) count.filled++;
+        if (result.filled.length + result.kept.length > 0) {
+          filled.push({ id: of.id, name: of.name, code_name, ...result });
+        }
+      } catch (error) {
+        count.failed++;
+        failed.push({ name, code_name, error: String(error) });
+        console.error(`Not filled: ${name} [${code_name}]: ${error}`);
       }
       continue;
     }
@@ -112,7 +159,11 @@ async function main() {
   }
 
   console.table(counts);
-  if (values.report) await writeFile(values.report, JSON.stringify({ skipped, failed }, null, 2));
+  for (const item of notFilled) console.info("Not filled:", JSON.stringify(item));
+  if (values.report) {
+    const report = { skipped, filled, notFilled, failed };
+    await writeFile(values.report, JSON.stringify(report, null, 2));
+  }
   if (!values.apply) console.info("Nothing was saved. Use --apply to save the parts.");
   if (failed.length > 0) process.exitCode = 1;
 }

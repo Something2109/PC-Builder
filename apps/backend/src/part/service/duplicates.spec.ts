@@ -43,6 +43,15 @@ describe("DuplicateFinder", () => {
     expect(find([board("Gigabyte", "B760M-GAMING")], msi, [gigabyte])).toBeUndefined();
   });
 
+  it("finds a stored part that has the code name of one part and the name of another", () => {
+    const psu = (name: string, code: string) => cpu(name, code, { brand: "ASUS" });
+    const plain = psu("ROG STRIX 1000G", "ROG-STRIX-1000G");
+    const cable = psu("ROG STRIX 1000W (16-pin)", "ROG STRIX 1000W (16-pin)");
+    const stored = psu("Asus ROG STRIX 1000W (16-pin)", "ROG-STRIX-1000G");
+    expect(find([stored], plain, [cable])).toBe("code name");
+    expect(find([stored], cable, [plain])).toBe("name");
+  });
+
   it("finds the same page", () => {
     const url = "https://www.intel.com/i5-12400f";
     const stored = cpu("Alder Lake 6 cores", "x", { url: "http://intel.com/i5-12400F/" });
