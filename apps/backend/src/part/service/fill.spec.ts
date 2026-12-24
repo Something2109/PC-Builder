@@ -73,6 +73,20 @@ describe("fillPart", () => {
     expect(writes).toEqual([]);
   });
 
+  it("replaces the values of the chosen column only", async () => {
+    stored = { [Infos.MAIN_SPEC]: [{ socket: "LGA1200", chipset: "H610" }] };
+    const fields = ["mainboard_spec.socket"];
+    const result = await fillPart(ID, part, [Infos.MAIN_SPEC], true, undefined, fields);
+
+    expect(result.replaced).toEqual([
+      { field: "mainboard_spec.socket", stored: "LGA1200", given: "LGA1700" },
+    ]);
+    expect(result.kept.map(({ field }) => field)).toEqual(["url", "mainboard_spec.chipset"]);
+    const update = writes.find((sql) => sql.startsWith("UPDATE `mainboard_spec`"));
+    expect(update).toContain("`socket`");
+    expect(update).not.toContain("`chipset`");
+  });
+
   it("does not add rows to a table that has some", async () => {
     stored = { [Infos.MAIN_POWER]: [{ type: "ATX 12V 8 pin", count: 2 }] };
     expect((await fillPart(ID, part, [Infos.MAIN_POWER], false)).filled).toEqual(["image_url"]);

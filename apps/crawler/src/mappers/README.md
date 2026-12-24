@@ -19,7 +19,7 @@ npm run import-parts --workspace=apps/backend -- --dir <mapped folder> --apply
 The parts already in the database are left as they are: they are found by code name, by name within
 the same brand and product, or by page (`apps/backend/src/part/service/duplicates.ts`). Add `--fill`
 to give them the information they miss; a value they already have is never changed, and the ones that
-differ are listed in the `--report` file.
+differ are listed in the `--report` file. `--overwrite cpu_spec.socket` replaces them in that column.
 
 - `core/`: record reader, shared parsers (`values.ts`), final names of connectors and ports (`names.ts`), validation and merging (`finalize.ts`), runner.
 - `<brand>/index.ts`: lists the files of the brand; `<brand>/<product>.ts` maps one product;
