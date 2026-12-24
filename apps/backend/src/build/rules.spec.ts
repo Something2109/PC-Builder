@@ -38,6 +38,22 @@ describe("Build rules", () => {
       });
     });
 
+    it("accepts a CPU with several sockets on a mainboard with any of them", () => {
+      const validate = (mainboard_socket: string) =>
+        codes(
+          CPUMainboardSocketRule.validate(asAny({ cpu_socket: "LGA775, PGA478", mainboard_socket }))
+        );
+      expect(validate("LGA775")).toEqual([]);
+      expect(validate("PGA478")).toEqual([]);
+      expect(validate("PGA47")).toEqual(["CPU_SOCKET_MISMATCH"]);
+    });
+
+    it("filters the mainboards by every socket of the CPU", () => {
+      expect(CPUMainboardSocketRule.filter(asAny({ cpu_socket: "LGA775, PGA478" }))).toEqual({
+        mainboard_socket: ["LGA775", "PGA478"],
+      });
+    });
+
     it("reports the missing socket as SPEC_MISSING", () => {
       const issues = CPUMainboardSocketRule.validate(asAny({ cpu_socket: "AM5" }));
       expect(issues).toEqual([

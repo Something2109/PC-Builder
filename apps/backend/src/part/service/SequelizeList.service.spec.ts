@@ -49,6 +49,17 @@ describe("SequelizeListService queries", () => {
         !sql.includes("count(")
     )!;
 
+  it("finds the processors with several sockets by each of them", async () => {
+    await list(Products.CPU, { [Infos.CPU_SPEC]: { socket: ["LGA775"], family: ["Core 2"] } });
+
+    const sql = queries.join("\n");
+    expect(sql).toContain("IN ('LGA775')");
+    for (const pattern of ["LGA775, %", "%, LGA775", "%, LGA775, %"]) {
+      expect(sql).toContain(`LIKE '${pattern}'`);
+    }
+    expect(sql).toContain("IN ('Core 2')");
+  });
+
   it("keeps the part query flat when the summary has one-to-many information", async () => {
     await list(Products.CASE, { q: "nzxt", sort_key: "brand", sort_order: "desc" });
 

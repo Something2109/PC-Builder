@@ -1,5 +1,10 @@
 import { z } from "zod";
 
+/**
+ * One value for each speed, as the USB 3 names were changed twice:
+ * `3.0` is 5 Gbps (also named 3.1 Gen 1, 3.2 Gen 1), `3.1` is 10 Gbps (3.1 Gen 2, 3.2 Gen 2)
+ * and `3.2` is 20 Gbps (3.2 Gen 2x2).
+ */
 export const Generation = z.enum(["1.0", "2.0", "3.0", "3.1", "3.2", "4"]);
 
 export type Generation = z.infer<typeof Generation>;

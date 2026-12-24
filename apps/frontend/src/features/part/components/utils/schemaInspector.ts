@@ -57,8 +57,7 @@ export function inspectFieldSchema(schema: z.ZodTypeAny): SchemaFieldConfig {
   );
 
   const meta = (typeof unwrapped.meta === "function" ? unwrapped.meta() : undefined) as
-    | ZodMetadata
-    | undefined;
+    ZodMetadata | undefined;
 
   // 1. Check for Unit metadata
   if (meta && meta.unit && meta.target) {
