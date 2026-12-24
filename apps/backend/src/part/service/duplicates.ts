@@ -24,13 +24,19 @@ const keyOfUrl = (url?: string | null) =>
     .replace(/^https?:\/\/(?:www\.)?/, "")
     .replace(/\/+$/, "");
 
-/** The name without its brand, which only some sources write. */
+/** The name without its brand, which the sources write at the start, in the middle or not at all. */
 const nameKey = ({ name, brand }: Identity) => {
-  const words = name.replace(/\bprocessor\b/gi, " ");
-  const key = compact(words);
-  const prefix = compact(brand);
-  return prefix && key.startsWith(prefix) && key !== prefix ? key.slice(prefix.length) : key;
+  const own = compact(brand);
+  const words = name.split(/[\s®™]+/).filter((word) => !/^processor$/i.test(word));
+  const rest = words.filter((word) => !own || compact(word) !== own);
+  return compact((rest.length > 0 ? rest : words).join(" "));
 };
+
+const sameBrand = (a: Identity, b: Identity) =>
+  !a.brand || !b.brand || compact(a.brand) === compact(b.brand);
+
+const add = <V>(map: Map<string, V[]>, key: string, value: V) =>
+  map.set(key, [...(map.get(key) ?? []), value]);
 
 export type Duplicate<T> = { of: T; reason: "code name" | "name" | "url" };
 
@@ -40,17 +46,17 @@ export type Duplicate<T> = { of: T; reason: "code name" | "name" | "url" };
  * capacities of a drive), so these only count against the parts that the import does not hold.
  */
 export class DuplicateFinder<T extends Identity> {
-  private readonly codes = new Map<string, T>();
+  private readonly codes = new Map<string, T[]>();
   private readonly names = new Map<string, T[]>();
   private readonly urls = new Map<string, T>();
-  private readonly imported: Set<string>;
+  private readonly imported = new Map<string, Identity[]>();
   private readonly sharedUrls = new Set<string>();
 
   constructor(imports: Identity[]) {
-    this.imported = new Set(imports.map(({ code_name }) => compact(code_name)));
     const seen = new Set<string>();
-    for (const { url } of imports) {
-      const key = keyOfUrl(url);
+    for (const part of imports) {
+      add(this.imported, compact(part.code_name), part);
+      const key = keyOfUrl(part.url);
       if (seen.has(key)) this.sharedUrls.add(key);
       seen.add(key);
     }
@@ -59,13 +65,12 @@ export class DuplicateFinder<T extends Identity> {
   /** Add a stored part. */
   add(stored: T) {
     const code = compact(stored.code_name);
-    if (code) this.codes.set(code, stored);
-    if (code && this.imported.has(code)) return;
+    if (code) add(this.codes, code, stored);
+    if (code && this.imported.get(code)?.some((part) => sameBrand(part, stored))) return;
 
     for (const key of new Set([nameKey(stored), code])) {
       if (!key) continue;
-      const id = `${stored.part}|${key}`;
-      this.names.set(id, [...(this.names.get(id) ?? []), stored]);
+      add(this.names, `${stored.part}|${key}`, stored);
     }
     const url = keyOfUrl(stored.url);
     if (url) this.urls.set(url, stored);
@@ -73,15 +78,18 @@ export class DuplicateFinder<T extends Identity> {
 
   find(part: Identity): Duplicate<T> | undefined {
     const code = compact(part.code_name);
-    const sameCode = this.codes.get(code);
+    // The database refuses the very same code name, whatever the brand
+    const exact = part.code_name?.toLowerCase();
+    const sameCode = this.codes
+      .get(code)
+      ?.find((stored) => sameBrand(stored, part) || stored.code_name?.toLowerCase() === exact);
     if (code && sameCode) return { of: sameCode, reason: "code name" };
 
-    const brand = compact(part.brand);
     for (const key of [nameKey(part), code]) {
       // Different brands do use the same name
       const sameName = this.names
         .get(`${part.part}|${key}`)
-        ?.find((stored) => !stored.brand || !brand || compact(stored.brand) === brand);
+        ?.find((stored) => sameBrand(stored, part));
       if (key && sameName) return { of: sameName, reason: "name" };
     }
 

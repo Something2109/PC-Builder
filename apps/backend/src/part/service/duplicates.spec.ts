@@ -28,6 +28,21 @@ describe("DuplicateFinder", () => {
     expect(find([cpu("i5-12400F", "BX8071512400F")], part)).toBe("name");
   });
 
+  it("finds a name with the brand in another place", () => {
+    const stored = cpu("AMD 6th Gen PRO A12 8800B APU", "x", { brand: "AMD" });
+    const amd = cpu("6th Gen AMD PRO A12-8800B APU", "PRO A12-8800B", { brand: "AMD" });
+    expect(find([stored], amd)).toBe("name");
+  });
+
+  it("does not mix up two brands with the same code name", () => {
+    const board = (brand: string, code: string) =>
+      cpu("B760M GAMING", code, { brand, part: Products.MAIN });
+    const msi = board("MSI", "B760M GAMING");
+    const gigabyte = board("Gigabyte", "GIGABYTE B760M GAMING");
+    expect(find([board("Gigabyte", "B760M-GAMING")], gigabyte, [msi])).toBe("name");
+    expect(find([board("Gigabyte", "B760M-GAMING")], msi, [gigabyte])).toBeUndefined();
+  });
+
   it("finds the same page", () => {
     const url = "https://www.intel.com/i5-12400f";
     const stored = cpu("Alder Lake 6 cores", "x", { url: "http://intel.com/i5-12400F/" });
