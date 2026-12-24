@@ -98,6 +98,12 @@ describe("slug of a saved part", () => {
     expect(part.slug).toBe("b760m-gaming-plus-wifi-ddr4-gigabyte");
   });
 
+  it("keeps the brand and the series given to a new part", () => {
+    const part = PartInformation.build({ name: "New", brand: "MSI", series: "MAG" });
+    expect([part.brand, part.series]).toEqual(["MSI", "MAG"]);
+    expect(PartInformation.build({ name: "New" }).brand).toBeNull();
+  });
+
   it("is not taken from the input", async () => {
     const part = PartInformation.build({
       part: Products.CPU,

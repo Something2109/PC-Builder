@@ -170,12 +170,13 @@ export default class PartInformation extends Model implements Part.Model {
   @BelongsTo(() => SeriesModel, "seriesId")
   declare seriesRelation: SeriesModel | null;
 
-  private _tempBrand: string | null = null;
-  private _tempSeries: string | null = null;
+  // Without an initial value: it would be set after the constructor and erase the given one
+  declare private _tempBrand?: string | null;
+  declare private _tempSeries?: string | null;
 
   @Column(DataType.VIRTUAL)
   get brand(): string | null {
-    return this.brandRelation ? this.brandRelation.name : this._tempBrand;
+    return this.brandRelation ? this.brandRelation.name : (this._tempBrand ?? null);
   }
   set brand(val: string | null) {
     this._tempBrand = val;
@@ -183,7 +184,7 @@ export default class PartInformation extends Model implements Part.Model {
 
   @Column(DataType.VIRTUAL)
   get series(): string | null {
-    return this.seriesRelation ? this.seriesRelation.name : this._tempSeries;
+    return this.seriesRelation ? this.seriesRelation.name : (this._tempSeries ?? null);
   }
   set series(val: string | null) {
     this._tempSeries = val;

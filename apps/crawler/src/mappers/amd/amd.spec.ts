@@ -254,6 +254,16 @@ describe("AMD processors", () => {
     expect(socket("FM1 uPGA")).toBe("FM1");
   });
 
+  it("skips the retail processors that are listed again for their extended availability", () => {
+    const { parts, unread } = cpu({
+      Name: "AMD Ryzen 5 2400G with Radeon RX Vega 11",
+      Series: "Ryzen Processors with extended availability",
+      OPN: "YD2400C5M4MFBS",
+    });
+    expect(parts).toEqual([]);
+    expect(unread).toEqual([]);
+  });
+
   it("gives one name to what the pages call differently", () => {
     const read = (raw: Record<string, unknown>) => cpu({ Name: "AMD CPU", ...raw }).parts[0];
     const series = (text: string) => read({ Series: text }).series;
@@ -269,7 +279,6 @@ describe("AMD processors", () => {
     expect(series("Ryzen Threadripper PRO 7000 WX-Series")).toBe(
       "Ryzen Threadripper PRO 7000 WX-Series"
     );
-    expect(series("Ryzen Processors with extended availability")).toBeUndefined();
 
     expect(["R7", "Radeon R7 Series", "AMD Radeon R7 Graphics"].map(graphics)).toEqual(
       Array(3).fill("Radeon R7")

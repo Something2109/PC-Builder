@@ -110,7 +110,7 @@ function lithography(text?: string) {
  */
 function seriesName(text?: string) {
   // A list of older processors of several lines
-  if (!text || /extended availability/.test(text)) return undefined;
+  if (!text) return undefined;
   return text
     .replace(/^Business Class - (?:AMD )?/, "")
     .replace(/^PRO A-Series (A\d+)/, "PRO $1-Series")
@@ -264,6 +264,11 @@ const CPU: MapperSource = {
   map(record, context) {
     const name = record.text("Name");
     if (!name) return null;
+    // Listed again, with fewer details, under the product ID of the retail processor and an `S`
+    if (/extended availability/i.test(record.text("Series") ?? "")) {
+      record.ignore(/./);
+      return null;
+    }
 
     record.ignore(
       "Processor Type",

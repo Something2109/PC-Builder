@@ -43,6 +43,9 @@ const PORT_TABLES = {
   [Infos.GRAPHIC_CARD_PORT]: "graphic_card_port",
 } as const;
 
+/** With a real host: `https:/png/300` is an address for the URL parser. */
+const ADDRESS = /^https?:\/\/[^/\s]+\.[^/\s]+\/\S*$/i;
+
 const MAX_STRING = 255;
 /** `count` columns are TINYINT. */
 const MAX_COUNT = 127;
@@ -116,6 +119,10 @@ export function finalize(draft: PartDraft): { part: Part.DTO | null; issues: Map
 
   for (const [key, value] of Object.entries(draft)) {
     if (isEmpty(value)) continue;
+    if ((key === "url" || key === "image_url") && !ADDRESS.test(String(value))) {
+      issues.push({ field: `part.${key}`, reason: "invalid address", value: String(value) });
+      continue;
+    }
     if (!infos.has(key)) {
       if (typeof value !== "string") basic[key] = value;
       else basic[key] = TEXT_COLUMNS.has(key) ? plainText(value) : value.trim();

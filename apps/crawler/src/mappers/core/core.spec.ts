@@ -253,3 +253,20 @@ describe("names of the parts", () => {
     });
   });
 });
+
+describe("addresses", () => {
+  it("drops an address without a host", () => {
+    const { part, issues } = finalize({
+      part: Products.MAIN,
+      name: "Board",
+      code_name: "Board",
+      url: "https://www.gigabyte.com/Motherboard/Board",
+      image_url: "https:/png/300",
+    });
+    expect(part?.url).toBe("https://www.gigabyte.com/Motherboard/Board");
+    expect(part?.image_url).toBeUndefined();
+    expect(issues).toEqual([
+      { field: "part.image_url", reason: "invalid address", value: "https:/png/300" },
+    ]);
+  });
+});
