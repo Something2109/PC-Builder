@@ -21,7 +21,7 @@ export function Toggler({
       <button
         type="button"
         onClick={() => setToggle(true)}
-        className="text-xs px-2.5 py-1.5 border border-border/85 hover:border-accent-indigo hover:text-accent-indigo hover:bg-accent-indigo/5 rounded-lg bg-card/30 transition-all shrink-0 whitespace-nowrap"
+        className="text-xs px-2.5 py-1.5 border border-border/85 hover:border-accent-indigo hover:text-accent-link hover:bg-accent-indigo/5 rounded-lg bg-card/30 transition-all shrink-0 whitespace-nowrap"
       >
         {label ?? "Add"}
       </button>

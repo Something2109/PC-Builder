@@ -18,6 +18,27 @@ const ArrayProducts = new Set<Products>([
   Products.FAN,
 ]);
 
+/** Whether a build can hold several parts of the product. */
+const isMultiple = (product: Products) => ArrayProducts.has(product);
+
+/** The products of a build, in the order they are chosen. */
+const BuildProducts = [
+  Products.CPU,
+  Products.GRAPHIC_CARD,
+  Products.MAIN,
+  Products.RAM,
+  Products.SSD,
+  Products.HDD,
+  Products.PSU,
+  Products.CASE,
+  Products.FAN,
+  Products.COOLER,
+  Products.AIO,
+  Products.CPU_BLOCK,
+  Products.RADIATOR,
+  Products.PUMP,
+];
+
 class BuildDetailBuilder {
   private details: DetailMapping<Part.Summary> = {};
 
@@ -164,4 +185,4 @@ function useBuildContext() {
   return useContext(BuildPartContext);
 }
 
-export { BuildProvider, useBuildContext };
+export { BuildProducts, BuildProvider, isMultiple, useBuildContext };

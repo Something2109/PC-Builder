@@ -13,7 +13,7 @@ export function SuffixDisplay({
   suffix: string;
   children?: string | number | null;
 }) {
-  return children && `${children} ${suffix}`;
+  return children && `${children}\u00a0${suffix}`;
 }
 
 export function UnitDisplay<T extends string>({

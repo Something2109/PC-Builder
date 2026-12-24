@@ -19,10 +19,10 @@ export default function PartPanel({ item }: { item: Part.Summary }) {
 
       <div className="flex flex-col grow justify-between text-left">
         <div>
-          <span className="inline-block text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-md bg-accent-indigo/10 text-accent-indigo">
+          <span className="inline-block text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-md bg-accent-indigo/10 text-accent-link">
             {Product.Label[item.part as Product.Name]}
           </span>
-          <h3 className="mt-2 text-sm font-bold text-text leading-snug line-clamp-2 group-hover:text-accent-indigo transition-colors duration-200">
+          <h3 className="mt-2 text-sm font-bold text-text leading-snug line-clamp-2 group-hover:text-accent-link transition-colors duration-200">
             {item.name}
           </h3>
         </div>

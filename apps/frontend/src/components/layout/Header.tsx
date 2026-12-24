@@ -5,12 +5,16 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 
-import { UserPanel, Guard } from "@/features/auth";
+import { UserPanel, Guard, useAuth } from "@/features/auth";
 import { RowWrapper } from "@/ui/Layout/FlexWrapper";
 
 import { DarkModeButton } from "./Body";
 
-export default function Header() {
+const Topics = ["/introduction", "/guide"];
+
+/** @param topics The topics with articles. The others only show to signed in users, who can write one. */
+export default function Header({ topics }: Readonly<{ topics: string[] }>) {
+  const user = useAuth();
   const [navbar, setNavbar] = useState(false);
   const pathname = usePathname();
 
@@ -19,7 +23,7 @@ export default function Header() {
     { title: "Guide", link: "/guide" },
     { title: "Parts", link: "/part" },
     { title: "Build PC", link: "/build" },
-  ];
+  ].filter(({ link }) => !Topics.includes(link) || user || topics.includes(link.slice(1)));
 
   return (
     <>
@@ -132,7 +136,7 @@ function NavigationButton({
       href={link}
       className={`px-4 py-2 rounded-xl text-sm font-semibold transition-all duration-200 hover:text-accent-cyan ${
         active
-          ? "bg-accent-indigo/10 text-accent-indigo border border-accent-indigo/20"
+          ? "bg-accent-indigo/10 text-accent-link border border-accent-indigo/20"
           : "text-text/80 hover:bg-line/20"
       }`}
     >
@@ -157,7 +161,7 @@ function MobileNavigationButton({
       href={link}
       onClick={onClick}
       className={`px-4 py-3 rounded-xl text-base font-semibold transition-all duration-200 block ${
-        active ? "bg-accent-indigo/10 text-accent-indigo" : "text-text/80 hover:bg-line/20"
+        active ? "bg-accent-indigo/10 text-accent-link" : "text-text/80 hover:bg-line/20"
       }`}
     >
       {title}

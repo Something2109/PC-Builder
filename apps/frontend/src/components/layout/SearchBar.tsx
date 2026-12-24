@@ -23,7 +23,7 @@ export function SearchBar({ q, part }: { q?: string; part?: Products }) {
           <path
             strokeLinecap="round"
             strokeLinejoin="round"
-            d="m21-21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"
+            d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"
           />
         </svg>
 
@@ -82,7 +82,7 @@ export function SearchBar({ q, part }: { q?: string; part?: Products }) {
             <Link
               href={`/part/${value.part}/${value.slug}`}
               key={`search-${value.id}`}
-              className="px-4 py-2.5 rounded-xl text-sm text-text/80 hover:bg-accent-indigo/10 hover:text-accent-indigo hover:translate-x-1 transition-all duration-200"
+              className="px-4 py-2.5 rounded-xl text-sm text-text/80 hover:bg-accent-indigo/10 hover:text-accent-link hover:translate-x-1 transition-all duration-200"
             >
               {value.name}
             </Link>

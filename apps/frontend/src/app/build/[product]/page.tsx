@@ -71,7 +71,7 @@ export default function BuildProductSummary({
             );
           },
           meta: {
-            className: "p-3 text-right",
+            className: "col-span-2 lg:w-px lg:whitespace-nowrap",
           },
         },
         ...cols,
@@ -98,7 +98,7 @@ export default function BuildProductSummary({
       <div className="border-b border-border pb-5">
         <Link
           href="/build"
-          className="text-xs font-bold text-accent-indigo hover:text-accent-indigo/80 flex items-center gap-1 mb-2 transition-colors uppercase tracking-wider"
+          className="text-xs font-bold text-accent-link hover:text-accent-link/80 flex items-center gap-1 mb-2 transition-colors uppercase tracking-wider"
         >
           &larr; Back to Build Planner
         </Link>
@@ -166,16 +166,16 @@ export default function BuildProductSummary({
                   <div className="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer dark:bg-slate-800 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-slate-600 peer-checked:bg-mint" />
                 </div>
                 <div className="flex flex-col">
-                  <span className="text-sm font-bold text-text group-hover:text-accent-indigo transition-colors">
+                  <span className="text-sm font-bold text-text group-hover:text-accent-link transition-colors">
                     Compatible Parts Only
                   </span>
-                  <span className="text-[10px] text-text/50">
+                  <span className="text-xs text-text/60">
                     Hide components that violate compatibility rules
                   </span>
                 </div>
               </label>
             </div>
-            <SortSelect params={params} onChange={setParams} />
+            <SortSelect part={product} params={params} onChange={setParams} />
           </div>
 
           {/* Product Table */}

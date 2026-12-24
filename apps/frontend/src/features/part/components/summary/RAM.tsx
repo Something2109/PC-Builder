@@ -12,10 +12,10 @@ const Components: InfoSummaryMapping<RAM.Summary> = {
 };
 
 const Classes: Partial<Record<keyof RAM.Summary, string>> = {
-  speed: "text-right font-mono tabular-nums lg:w-36 lg:min-w-32",
-  capacity: "text-right font-mono tabular-nums lg:w-32 lg:min-w-28",
-  form_factor: "lg:w-36 lg:min-w-32",
-  interface: "lg:w-36 lg:min-w-32",
+  speed: "text-right tabular-nums",
+  capacity: "text-right tabular-nums",
+  form_factor: "",
+  interface: "",
 };
 
 export default GenericSummaryCells(

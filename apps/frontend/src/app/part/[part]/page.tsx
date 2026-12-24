@@ -1,8 +1,10 @@
 import { Product } from "@pc-builder/shared/part";
+import { Roles } from "@pc-builder/shared/user";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { ServerTablePagination } from "@/components/ui/Table";
+import { Guard } from "@/features/auth";
 import { FilterBar } from "@/features/part/components/filter/FilterBar";
 import { LinkSortSelect } from "@/features/part/components/filter/SortSelect";
 import SummaryTable from "@/features/part/components/summary/SummaryTable";
@@ -46,7 +48,7 @@ export default async function PartListPage({
       <div className="border-b border-border pb-5">
         <Link
           href="/part"
-          className="text-xs font-bold text-accent-indigo hover:text-accent-indigo/80 flex items-center gap-1 mb-2 transition-colors uppercase tracking-wider"
+          className="text-xs font-bold text-accent-link hover:text-accent-link/80 flex items-center gap-1 mb-2 transition-colors uppercase tracking-wider"
         >
           &larr; Back to Hardware Directory
         </Link>
@@ -60,12 +62,14 @@ export default async function PartListPage({
               {Product.Label[part].toLowerCase()} models.
             </p>
           </div>
-          <Link
-            href={`/part/${part}/new`}
-            className="px-4 py-2.5 text-xs font-bold text-white bg-accent-indigo hover:bg-accent-indigo/90 rounded-xl transition-all duration-200 cursor-pointer shadow-sm hover:shadow-md hover:-translate-y-0.5"
-          >
-            + Add New {Product.Label[part]}
-          </Link>
+          <Guard roles={Roles.ADMIN}>
+            <Link
+              href={`/part/${part}/new`}
+              className="px-4 py-2.5 text-xs font-bold text-white bg-accent-indigo hover:bg-accent-indigo/90 rounded-xl transition-all duration-200 cursor-pointer shadow-sm hover:shadow-md hover:-translate-y-0.5"
+            >
+              + Add New {Product.Label[part]}
+            </Link>
+          </Guard>
         </div>
       </div>
 
@@ -100,7 +104,7 @@ export default async function PartListPage({
             <span className="text-sm font-semibold text-text/50">
               Showing {data.total} item{data.total !== 1 ? "s" : ""}
             </span>
-            <LinkSortSelect path={`/part/${part}`} query={sortQuery} />
+            <LinkSortSelect part={part} query={sortQuery} />
           </div>
 
           {/* Part List Table */}

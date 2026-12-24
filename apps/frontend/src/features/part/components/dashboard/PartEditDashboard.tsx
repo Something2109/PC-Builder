@@ -108,7 +108,7 @@ export default function PartEditDashboard({
                 onClick={() => setActiveTab("general")}
                 className={`flex items-center justify-between px-4 py-3 text-sm font-semibold rounded-xl transition-all duration-200 ${
                   activeTab === "general"
-                    ? "bg-accent-indigo/10 text-accent-indigo dark:bg-accent-indigo/25 border-l-4 border-accent-indigo"
+                    ? "bg-accent-indigo/10 text-accent-link dark:bg-accent-indigo/25 border-l-4 border-accent-indigo"
                     : "text-text/70 hover:bg-slate-500/5 hover:text-text"
                 }`}
               >
@@ -142,7 +142,7 @@ export default function PartEditDashboard({
                 onClick={() => setActiveTab("specs")}
                 className={`flex items-center justify-between px-4 py-3 text-sm font-semibold rounded-xl transition-all duration-200 ${
                   activeTab === "specs"
-                    ? "bg-accent-indigo/10 text-accent-indigo dark:bg-accent-indigo/25 border-l-4 border-accent-indigo"
+                    ? "bg-accent-indigo/10 text-accent-link dark:bg-accent-indigo/25 border-l-4 border-accent-indigo"
                     : "text-text/70 hover:bg-slate-500/5 hover:text-text"
                 }`}
               >
@@ -186,7 +186,7 @@ export default function PartEditDashboard({
             <div className="bg-card/60 dark:bg-card/30 backdrop-blur-xl border border-border/50 rounded-2xl shadow-xl p-6 md:p-8 transition-all duration-300">
               <h3 className="text-2xl font-bold mb-6 pb-2 border-b border-border/40 text-text/90 flex items-center gap-2">
                 <svg
-                  className="w-6 h-6 text-accent-indigo"
+                  className="w-6 h-6 text-accent-link"
                   fill="none"
                   viewBox="0 0 24 24"
                   stroke="currentColor"
@@ -207,7 +207,7 @@ export default function PartEditDashboard({
               <div className="bg-card/60 dark:bg-card/30 backdrop-blur-xl border border-border/50 rounded-2xl shadow-xl p-6 md:p-8">
                 <h3 className="text-2xl font-bold mb-2 text-text/90 flex items-center gap-2">
                   <svg
-                    className="w-6 h-6 text-accent-indigo"
+                    className="w-6 h-6 text-accent-link"
                     fill="none"
                     viewBox="0 0 24 24"
                     stroke="currentColor"

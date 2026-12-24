@@ -26,8 +26,8 @@ export function ChoiceInput({
         value={value}
         className={
           type === "checkbox"
-            ? "rounded border-border/80 dark:border-border bg-transparent text-accent-indigo focus:ring-accent-indigo focus:ring-offset-background w-4 h-4 cursor-pointer"
-            : "rounded-full border-border/80 dark:border-border bg-transparent text-accent-indigo focus:ring-accent-indigo focus:ring-offset-background w-4 h-4 cursor-pointer"
+            ? "rounded border-border/80 dark:border-border bg-transparent text-accent-link focus:ring-accent-indigo focus:ring-offset-background w-4 h-4 cursor-pointer"
+            : "rounded-full border-border/80 dark:border-border bg-transparent text-accent-link focus:ring-accent-indigo focus:ring-offset-background w-4 h-4 cursor-pointer"
         }
         {...rest}
       />

@@ -158,7 +158,7 @@ export default function SearchSelect({
         <button
           type="button"
           onClick={() => commit(value)}
-          className="w-full px-3 py-2 rounded-lg text-left text-sm text-accent-indigo font-semibold hover:bg-white/5 transition"
+          className="w-full px-3 py-2 rounded-lg text-left text-sm text-accent-link font-semibold hover:bg-white/5 transition"
         >
           + Add: &quot;{value}&quot;
         </button>

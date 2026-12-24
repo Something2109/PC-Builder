@@ -121,7 +121,7 @@ export function InfoForm<Info extends Information.Name>({
       ) : (
         <button
           type="button"
-          className="w-full py-3.5 px-4 rounded-xl border border-dashed border-border/80 hover:border-accent-indigo text-text/60 hover:text-accent-indigo hover:bg-accent-indigo/5 font-semibold text-sm transition-all duration-200 cursor-pointer flex items-center justify-center gap-2"
+          className="w-full py-3.5 px-4 rounded-xl border border-dashed border-border/80 hover:border-accent-indigo text-text/60 hover:text-accent-link hover:bg-accent-indigo/5 font-semibold text-sm transition-all duration-200 cursor-pointer flex items-center justify-center gap-2"
           onClick={() => startTransition(() => save({}))}
           disabled={pending}
         >

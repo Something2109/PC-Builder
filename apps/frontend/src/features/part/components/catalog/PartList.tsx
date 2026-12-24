@@ -2,6 +2,7 @@ import { Products } from "@pc-builder/shared/part";
 import Image, { StaticImageData } from "next/image";
 
 import { RedirectButton } from "@/ui/Button";
+import { getAvailableProducts } from "@/utils/catalog";
 
 const title: { [key in Products]: string } = {
   [Products.CPU]: "CPU",
@@ -21,10 +22,12 @@ const title: { [key in Products]: string } = {
   [Products.RADIATOR]: "Radiator",
 };
 
-export default function PartList({ path }: { path: string }) {
+export default async function PartList({ path }: { path: string }) {
+  const products = await getAvailableProducts();
+
   return (
-    <nav className="flex flex-row gap-2 overflow-x-auto pb-2 md:flex-wrap md:justify-between md:overflow-visible md:pb-0">
-      {Object.values(Products).map((part) => (
+    <nav className="flex flex-row gap-2 overflow-x-auto pb-2 md:flex-wrap md:overflow-visible md:pb-0">
+      {products.map((part) => (
         <LinkButton
           image={`/images/icons/${part}.png`}
           title={title[part]}

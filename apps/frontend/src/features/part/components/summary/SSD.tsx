@@ -13,11 +13,11 @@ const Components: InfoSummaryMapping<SSD.Summary> = {
 };
 
 const Classes: Partial<Record<keyof SSD.Summary, string>> = {
-  capacity: "text-right font-mono tabular-nums lg:w-32 lg:min-w-28",
-  read_speed: "text-right font-mono tabular-nums lg:w-36 lg:min-w-32",
-  write_speed: "text-right font-mono tabular-nums lg:w-36 lg:min-w-32",
-  form_factor: "lg:w-36 lg:min-w-32",
-  interface: "lg:w-36 lg:min-w-32",
+  capacity: "text-right tabular-nums",
+  read_speed: "text-right tabular-nums",
+  write_speed: "text-right tabular-nums",
+  form_factor: "",
+  interface: "",
 };
 
 export default GenericSummaryCells(

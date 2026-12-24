@@ -55,10 +55,11 @@ export function GenericSummaryCells<T extends Record<string, unknown>>(
       header: () => label,
       cell: ({ row }) => {
         const val = row.original[attr];
-        if (!Component || val === undefined || val === null) return null;
+        const empty = val === undefined || val === null || (Array.isArray(val) && val.length === 0);
+        if (!Component || empty) return null;
         return (
-          <RowWrapper>
-            <p className="lg:hidden">{label}:</p>
+          <RowWrapper className="flex-wrap">
+            <p className="lg:hidden text-text/60">{label}:</p>
             <Component value={val as T[string]} />
           </RowWrapper>
         );

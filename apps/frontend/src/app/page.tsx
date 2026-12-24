@@ -4,6 +4,7 @@ import Link from "next/link";
 import React from "react";
 
 import { SearchBar } from "@/layout/SearchBar";
+import { getAvailableProducts, getTopicsWithArticles } from "@/utils/catalog";
 
 const categories = [
   {
@@ -56,7 +57,10 @@ const categories = [
   },
 ];
 
-export default function Page() {
+export default async function Page() {
+  const [products, topics] = await Promise.all([getAvailableProducts(), getTopicsWithArticles()]);
+  const hasGuides = topics.includes("guide");
+
   return (
     <div className="w-full space-y-16 py-8">
       {/* Hero Section */}
@@ -88,13 +92,13 @@ export default function Page() {
       </section>
 
       {/* Main Call to Actions */}
-      <section className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-5xl mx-auto px-4">
+      <section className="grid grid-cols-1 md:grid-flow-col md:auto-cols-fr gap-6 max-w-5xl mx-auto px-4">
         <Link
           href="/build"
           className="group relative rounded-2xl border border-border bg-card p-8 transition-all duration-300 hover:border-accent-indigo hover:shadow-xl hover:shadow-accent-indigo/5 overflow-hidden"
         >
           <div className="absolute top-0 right-0 w-32 h-32 bg-accent-indigo/5 rounded-bl-full transition-all duration-300 group-hover:scale-110" />
-          <h3 className="text-xl font-bold mb-2 group-hover:text-accent-indigo transition-colors">
+          <h3 className="text-xl font-bold mb-2 group-hover:text-accent-link transition-colors">
             Start A New Build &rarr;
           </h3>
           <p className="text-sm text-text/60 leading-relaxed">
@@ -112,24 +116,25 @@ export default function Page() {
             Explore Hardware Directory &rarr;
           </h3>
           <p className="text-sm text-text/60 leading-relaxed">
-            Browse through hundreds of individual parts with deep spec listings, price analysis, and
-            details.
+            Browse through thousands of individual parts with detailed specifications.
           </p>
         </Link>
 
-        <Link
-          href="/guide"
-          className="group relative rounded-2xl border border-border bg-card p-8 transition-all duration-300 hover:border-purple-500 hover:shadow-xl hover:shadow-purple-550/5 overflow-hidden"
-        >
-          <div className="absolute top-0 right-0 w-32 h-32 bg-purple-500/5 rounded-bl-full transition-all duration-300 group-hover:scale-110" />
-          <h3 className="text-xl font-bold mb-2 group-hover:text-purple-500 transition-colors">
-            Builder Guides &rarr;
-          </h3>
-          <p className="text-sm text-text/60 leading-relaxed">
-            New to PC building? Read expert guides, curated configuration recommendations, and
-            building tutorials.
-          </p>
-        </Link>
+        {hasGuides && (
+          <Link
+            href="/guide"
+            className="group relative rounded-2xl border border-border bg-card p-8 transition-all duration-300 hover:border-purple-500 hover:shadow-xl hover:shadow-purple-550/5 overflow-hidden"
+          >
+            <div className="absolute top-0 right-0 w-32 h-32 bg-purple-500/5 rounded-bl-full transition-all duration-300 group-hover:scale-110" />
+            <h3 className="text-xl font-bold mb-2 group-hover:text-purple-500 transition-colors">
+              Builder Guides &rarr;
+            </h3>
+            <p className="text-sm text-text/60 leading-relaxed">
+              New to PC building? Read expert guides, curated configuration recommendations, and
+              building tutorials.
+            </p>
+          </Link>
+        )}
       </section>
 
       {/* Hardware Categories Grid */}
@@ -143,36 +148,38 @@ export default function Page() {
           </div>
           <Link
             href="/part"
-            className="text-sm text-accent-indigo hover:text-accent-cyan font-semibold transition-colors"
+            className="text-sm text-accent-link hover:text-accent-cyan font-semibold transition-colors"
           >
             All Parts &rarr;
           </Link>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {categories.map((cat) => (
-            <Link
-              key={cat.part}
-              href={`/part/${cat.part}`}
-              className="group flex flex-col p-5 rounded-2xl border border-border bg-card hover:border-accent-cyan transition-all duration-300 hover:shadow-lg hover:scale-[1.01]"
-            >
-              <div className="flex items-center gap-3 mb-3">
-                <div className="size-10 rounded-xl bg-accent-indigo/10 flex items-center justify-center group-hover:bg-accent-cyan/10 transition-colors">
-                  <Image
-                    src={`/images/icons/${cat.icon}.png`}
-                    alt={cat.name}
-                    width={24}
-                    height={24}
-                    className="dark:invert group-hover:scale-110 transition-transform duration-300"
-                  />
+          {categories
+            .filter((cat) => products.includes(cat.part))
+            .map((cat) => (
+              <Link
+                key={cat.part}
+                href={`/part/${cat.part}`}
+                className="group flex flex-col p-5 rounded-2xl border border-border bg-card hover:border-accent-cyan transition-all duration-300 hover:shadow-lg hover:scale-[1.01]"
+              >
+                <div className="flex items-center gap-3 mb-3">
+                  <div className="size-10 rounded-xl bg-accent-indigo/10 flex items-center justify-center group-hover:bg-accent-cyan/10 transition-colors">
+                    <Image
+                      src={`/images/icons/${cat.icon}.png`}
+                      alt={cat.name}
+                      width={24}
+                      height={24}
+                      className="dark:invert group-hover:scale-110 transition-transform duration-300"
+                    />
+                  </div>
+                  <h4 className="font-bold text-text group-hover:text-accent-cyan transition-colors">
+                    {cat.name}
+                  </h4>
                 </div>
-                <h4 className="font-bold text-text group-hover:text-accent-cyan transition-colors">
-                  {cat.name}
-                </h4>
-              </div>
-              <p className="text-xs text-text/50 leading-normal mt-auto">{cat.desc}</p>
-            </Link>
-          ))}
+                <p className="text-xs text-text/50 leading-normal mt-auto">{cat.desc}</p>
+              </Link>
+            ))}
         </div>
       </section>
     </div>

@@ -8,8 +8,8 @@ const Components: InfoSummaryMapping<CPUBlock.Summary> = {
 };
 
 const Classes: Partial<Record<keyof CPUBlock.Summary, string>> = {
-  socket: "lg:w-56 lg:min-w-48",
-  plate: "lg:w-36 lg:min-w-32",
+  socket: "",
+  plate: "",
 };
 
 export default GenericSummaryCells(

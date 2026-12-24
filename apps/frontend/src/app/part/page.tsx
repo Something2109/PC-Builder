@@ -1,81 +1,69 @@
 import * as API from "@pc-builder/shared/API";
-import Part from "@pc-builder/shared/part";
-import { notFound } from "next/navigation";
+import Part, { Product, Products } from "@pc-builder/shared/part";
+import Link from "next/link";
 
-import { ServerTablePagination } from "@/components/ui/Table";
 import PartPanel from "@/features/part/components/catalog/PartPanel";
+import { DatedProducts } from "@/features/part/components/utils/dated";
 import { SearchBar } from "@/layout/SearchBar";
 import { getBackendUrl } from "@/utils/api";
+import { getAvailableProducts } from "@/utils/catalog";
 
-export default async function ListPage({
-  searchParams,
-}: Readonly<{
-  searchParams: Promise<{ [key: string]: string }>;
-}>) {
-  const query = await searchParams;
+const PREVIEW_COUNT = 5;
 
-  const queryEntries = Object.entries(query).reduce((acc, [key, value]) => {
-    if (Array.isArray(value)) {
-      value.forEach((v) => acc.push([key, v]));
-      return acc;
-    }
+/** The first parts of a product, the newest ones when the launch dates are known. */
+async function getPreview(product: Products) {
+  const query = new URLSearchParams({ limit: String(PREVIEW_COUNT) });
+  if (DatedProducts.has(product)) {
+    query.set("sort_key", "launch_date");
+    query.set("sort_order", "desc");
+  }
 
-    acc.push([key, value]);
-    return acc;
-  }, [] as string[][]);
-  const options = new URLSearchParams(queryEntries);
+  const response = await fetch(getBackendUrl(`/api/part/${product}?${query}`));
+  if (!response.ok) return { product, total: 0, list: [] };
 
-  const response = await fetch(getBackendUrl(`/api/part?${options}`));
+  return { product, ...((await response.json()) as API.Payload<Part.Summary>) };
+}
 
-  if (!response) return notFound();
-
-  const data = (await response.json()) as API.Payload<Part.Summary>;
-
-  const page = options.get("page") ?? "1";
-  const limit = options.get("limit") ?? process.env.PageSize ?? "10";
-  options.delete("page");
-  options.delete("limit");
+export default async function DirectoryPage() {
+  const products = await getAvailableProducts();
+  const previews = (await Promise.all(products.map(getPreview))).filter(({ total }) => total > 0);
+  const total = previews.reduce((sum, preview) => sum + preview.total, 0);
 
   return (
-    <div className="w-full space-y-6">
+    <div className="w-full space-y-8">
       {/* Header */}
       <div className="border-b border-border pb-5">
         <h1 className="text-3xl font-extrabold tracking-tight text-text">Hardware Directory</h1>
         <p className="text-sm text-text/60 mt-1">
-          Browse through our comprehensive directory of PC components, specs, and details.
+          {total.toLocaleString("en")} components in {previews.length} categories.
         </p>
       </div>
 
-      {/* Floating Search Bar */}
       <div className="max-w-2xl">
         <SearchBar />
       </div>
 
-      <hr className="border-border/60" />
-
-      {/* Search Result Count */}
-      <div className="flex items-center justify-between">
-        <h2 className="text-lg font-bold text-text">
-          {`${data.total.toLocaleString()} Component${data.total !== 1 ? "s" : ""} Available`}
-        </h2>
-      </div>
-
-      {/* Grid List */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-5">
-        {data.list.map((value) => {
-          return <PartPanel item={value} key={value.id} />;
-        })}
-      </div>
-
-      {/* Pagination */}
-      <ServerTablePagination
-        path={`/part?${options.toString()}`}
-        page={Number(page)}
-        pageSize={Number(limit)}
-        total={data.total}
-        totalPages={Math.ceil(data.total / Number(limit))}
-        entryLabel="components"
-      />
+      {previews.map(({ product, total, list }) => (
+        <section key={product} className="space-y-4">
+          <div className="flex items-end justify-between gap-4">
+            <h2 className="text-xl font-bold text-text">
+              {Product.Label[product]}{" "}
+              <span className="text-sm font-normal text-text/60">{total.toLocaleString("en")}</span>
+            </h2>
+            <Link
+              href={`/part/${product}`}
+              className="shrink-0 text-sm font-semibold text-accent-link hover:underline"
+            >
+              See all<span className="sr-only"> {Product.Label[product]}</span> &rarr;
+            </Link>
+          </div>
+          <div className="flex gap-4 overflow-x-auto pt-1 pb-2 *:w-44 *:shrink-0 lg:grid lg:grid-cols-5 lg:overflow-visible lg:*:w-auto">
+            {list.map((part) => (
+              <PartPanel item={part} key={part.id} />
+            ))}
+          </div>
+        </section>
+      ))}
     </div>
   );
 }

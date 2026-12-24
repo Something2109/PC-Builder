@@ -12,7 +12,7 @@ export default function BuildValidateForm() {
     <div aria-live="polite">
       {pending ? (
         <div className="flex items-center gap-2 text-xs text-text/60 font-bold">
-          <svg className="animate-spin h-4 w-4 text-accent-indigo" fill="none" viewBox="0 0 24 24">
+          <svg className="animate-spin h-4 w-4 text-accent-link" fill="none" viewBox="0 0 24 24">
             <circle
               className="opacity-25"
               cx="12"

@@ -14,6 +14,7 @@ function createPayload(formData: FormData | null) {
     const raw = Object.fromEntries(formData.entries()) as Record<string, string | undefined>;
     if (!raw.url) raw.url = undefined;
     if (!raw.image_url) raw.image_url = undefined;
+    if (!raw.launch_date) raw.launch_date = undefined;
 
     const data = Part.DTO.parse(raw);
     RequestPayload.method = "POST";

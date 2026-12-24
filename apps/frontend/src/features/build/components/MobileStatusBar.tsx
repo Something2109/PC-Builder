@@ -38,7 +38,7 @@ export default function MobileStatusBar({ target }: { target: string }) {
           <span className="font-normal text-text/60"> · {missing.length} still to choose</span>
         )}
       </span>
-      <span className="shrink-0 font-semibold text-accent-indigo">Details</span>
+      <span className="shrink-0 font-semibold text-accent-link">Details</span>
     </a>
   );
 }

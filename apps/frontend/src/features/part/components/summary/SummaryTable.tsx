@@ -53,11 +53,12 @@ export default function SummaryTable<Type extends Products, Data = Part.Summary<
   columns?: ColumnDef<Data>[] | ((cols: ColumnDef<Data>[]) => ColumnDef<Data>[]);
 } & TableHTMLAttributes<HTMLTableElement>) {
   const columnList = React.useMemo(() => {
-    if (columns instanceof Function) {
-      return columns(PartColumns as ColumnDef<Data>[]);
-    }
+    const partColumns = [
+      ...PartColumns,
+      ...(SummaryInfoComponent[part] ?? []),
+    ] as ColumnDef<Data>[];
 
-    return [...PartColumns, ...(SummaryInfoComponent[part] ?? []), ...columns] as ColumnDef<Data>[];
+    return columns instanceof Function ? columns(partColumns) : [...partColumns, ...columns];
   }, [part, columns]);
 
   const table = useReactTable({
@@ -71,9 +72,9 @@ export default function SummaryTable<Type extends Products, Data = Part.Summary<
       table={table}
       isLoading={false}
       className={rest.className}
-      tableClassName="w-full border-separate border-spacing-0"
+      tableClassName="w-full text-sm border-separate border-spacing-0 lg:[&_:is(th,td)]:px-2.5"
       theadClassName="hidden lg:table-header-group bg-background/40 border-b border-border text-text/50 font-bold uppercase tracking-wider sticky top-0 z-10"
-      rowClassName="grid grid-cols-2 border-b-2 lg:table-row *:lg:border-b-2 hover:rounded-lg hover:bg-line"
+      rowClassName="grid grid-cols-2 border-b border-border py-2 max-lg:*:py-1 max-lg:*:text-left max-lg:*:empty:hidden lg:table-row *:lg:border-b *:lg:border-border hover:bg-accent-indigo/5"
     />
   );
 }

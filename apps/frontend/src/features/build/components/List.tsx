@@ -10,27 +10,10 @@ import SummaryTable from "@/features/part/components/summary/SummaryTable";
 import Part, { Product, Products } from "@pc-builder/shared/part";
 import { ColumnDef } from "@tanstack/react-table";
 
-const ProductRenderOrder = [
-  Products.CPU,
-  Products.GRAPHIC_CARD,
-  Products.MAIN,
-  Products.RAM,
-  Products.SSD,
-  Products.HDD,
-  Products.PSU,
-  Products.CASE,
-  Products.FAN,
-  Products.COOLER,
-  Products.AIO,
-  Products.CPU_BLOCK,
-  Products.RADIATOR,
-  Products.PUMP,
-];
-
-export default function BuildProductList() {
+export default function BuildProductList({ products }: { products: Products[] }) {
   return (
     <div className="space-y-4">
-      {ProductRenderOrder.map((product) => (
+      {products.map((product) => (
         <ProductTypeComponent key={product} product={product} />
       ))}
     </div>
@@ -106,7 +89,7 @@ function ProductTypeComponent({ product }: { product: Products }) {
         {!details || details.length === 0 ? (
           <Link
             href={`/build/${product}`}
-            className="flex items-center justify-center gap-2 w-full py-6 border border-dashed border-border/80 hover:border-accent-indigo hover:text-accent-indigo rounded-2xl text-text/40 bg-slate-500/2 hover:bg-accent-indigo/5 transition-all duration-250 text-sm font-bold cursor-pointer group"
+            className="flex items-center justify-center gap-2 w-full py-6 border border-dashed border-border/80 hover:border-accent-indigo hover:text-accent-link rounded-2xl text-text/40 bg-slate-500/2 hover:bg-accent-indigo/5 transition-all duration-250 text-sm font-bold cursor-pointer group"
           >
             <span className="text-base group-hover:scale-120 transition-transform duration-250">
               +
@@ -135,7 +118,7 @@ function ProductTypeComponent({ product }: { product: Products }) {
           <div className="mt-3">
             <Link
               href={`/build/${product}`}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-border bg-card hover:bg-accent-indigo/5 hover:text-accent-indigo rounded-lg text-xs font-bold transition-all text-text/70 hover:border-accent-indigo/40 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-border bg-card hover:bg-accent-indigo/5 hover:text-accent-link rounded-lg text-xs font-bold transition-all text-text/70 hover:border-accent-indigo/40 cursor-pointer"
             >
               + Add another {Product.Label[product]}
             </Link>

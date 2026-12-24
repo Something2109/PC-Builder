@@ -5,6 +5,7 @@ import { startTransition, useState } from "react";
 
 import usePartAction from "@/features/part/hooks/PartAction";
 import { NotificationBar } from "@/ui/Feedback/NotificationBar";
+import { formatLaunchDate } from "@/utils/date";
 
 import BrandSelect from "./BrandSelect";
 import SeriesSelect from "./SeriesSelect";
@@ -32,10 +33,8 @@ export default function PartForm({
     setSelectedBrand(brandValue);
   }
 
-  // Form fields formatted beautifully
-  const formattedLaunchDate = launch_date
-    ? new Date(launch_date).toISOString().slice(0, 10)
-    : new Date().toISOString().slice(0, 10);
+  // Left empty when unknown: a default date would be saved as the real one.
+  const formattedLaunchDate = launch_date ? formatLaunchDate(launch_date) : undefined;
 
   return (
     <form action={save} className="space-y-6">

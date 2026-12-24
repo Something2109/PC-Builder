@@ -1,6 +1,6 @@
 "use client";
 
-import { ImgHTMLAttributes } from "react";
+import { ImgHTMLAttributes, useState } from "react";
 
 import { mergeClass } from "@/ui/mergeClass";
 
@@ -14,9 +14,21 @@ export default function PartPicture({
 }: {
   part: string;
 } & ImgHTMLAttributes<HTMLImageElement>) {
-  const defaultUrl = createDefaultUrl(part);
+  // Remembers which source failed, so a new source is tried again.
+  const [failedSrc, setFailedSrc] = useState<typeof src>();
 
-  src = typeof src === "string" && src.length === 0 ? undefined : src;
+  if (!src || src === failedSrc) {
+    return (
+      <picture
+        className={mergeClass(
+          "flex aspect-square items-center justify-center rounded-lg bg-text/5",
+          className
+        )}
+      >
+        <img src={createDefaultUrl(part)} alt="" className="size-1/2 opacity-40 dark:invert" />
+      </picture>
+    );
+  }
 
   return (
     <picture
@@ -26,13 +38,12 @@ export default function PartPicture({
       )}
     >
       <img
-        src={src ?? defaultUrl}
-        alt={`${part}`}
-        className="min-h-full min-w-full object-cover object-center overflow-hidden"
+        src={src}
+        alt={part}
+        className="size-full object-contain"
         onError={(e) => {
-          if (onError) onError(e);
-          e.currentTarget.onerror = null;
-          e.currentTarget.src = defaultUrl;
+          onError?.(e);
+          setFailedSrc(src);
         }}
       />
     </picture>
