@@ -4,6 +4,7 @@ import Link from "next/link";
 
 import PartPanel from "@/features/part/components/catalog/PartPanel";
 import { DatedProducts } from "@/features/part/components/utils/dated";
+import { PageHeader } from "@/layout/Page";
 import { SearchBar } from "@/layout/SearchBar";
 import { getBackendUrl } from "@/utils/api";
 import { getAvailableProducts } from "@/utils/catalog";
@@ -31,13 +32,10 @@ export default async function DirectoryPage() {
 
   return (
     <div className="w-full space-y-8">
-      {/* Header */}
-      <div className="border-b border-border pb-5">
-        <h1 className="text-3xl font-extrabold tracking-tight text-text">Hardware Directory</h1>
-        <p className="text-sm text-text/60 mt-1">
-          {total.toLocaleString("en")} components in {previews.length} categories.
-        </p>
-      </div>
+      <PageHeader
+        title="Hardware Directory"
+        description={`${total.toLocaleString("en")} components in ${previews.length} categories.`}
+      />
 
       <div className="max-w-2xl">
         <SearchBar />
@@ -48,7 +46,7 @@ export default async function DirectoryPage() {
           <div className="flex items-end justify-between gap-4">
             <h2 className="text-xl font-bold text-text">
               {Product.Label[product]}{" "}
-              <span className="text-sm font-normal text-text/60">{total.toLocaleString("en")}</span>
+              <span className="text-sm font-normal text-text/70">{total.toLocaleString("en")}</span>
             </h2>
             <Link
               href={`/part/${product}`}

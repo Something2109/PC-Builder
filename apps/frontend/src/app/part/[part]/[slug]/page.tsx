@@ -1,10 +1,10 @@
 import Part, { Products, Mapping, Product } from "@pc-builder/shared/part";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import React from "react";
 
 import { InfoTable } from "@/features/part/components/detail/InfoTable";
 import { PartTable } from "@/features/part/components/detail/Part";
+import { PageHeader } from "@/layout/Page";
 import { getBackendUrl } from "@/utils/api";
 
 export default async function PartDetailPage({
@@ -22,16 +22,10 @@ export default async function PartDetailPage({
 
   return (
     <div className="w-full space-y-6">
-      {/* Breadcrumbs */}
-      <div className="border-b border-border pb-5">
-        <Link
-          href={`/part/${part}`}
-          className="text-xs font-bold text-accent-link hover:text-accent-link/80 flex items-center gap-1 mb-2 transition-colors uppercase tracking-wider"
-        >
-          &larr; Back to {Product.Label[part]} Directory
-        </Link>
-        <h1 className="text-3xl font-extrabold tracking-tight text-text">{data.name}</h1>
-      </div>
+      <PageHeader
+        back={{ href: `/part/${part}`, label: `Back to ${Product.Label[part]} Directory` }}
+        title={data.name}
+      />
 
       {/* Two-Column Details Layout */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
@@ -42,7 +36,7 @@ export default async function PartDetailPage({
 
         {/* Right Column (Detailed Specs Tables) */}
         <div className="lg:col-span-2 space-y-6">
-          <div className="border-b border-border/60 pb-2 mb-4">
+          <div className="mb-4">
             <h2 className="text-xl font-bold tracking-tight text-text">
               Detailed Technical Specifications
             </h2>

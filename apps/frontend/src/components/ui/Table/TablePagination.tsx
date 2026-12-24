@@ -60,7 +60,7 @@ export function TablePagination({
   const showLimitSelect = pageSize !== undefined && onPageSizeChange !== undefined;
 
   return (
-    <div className="flex flex-col sm:flex-row gap-4 justify-between items-center text-xs text-text/50 mt-4">
+    <div className="flex flex-col sm:flex-row gap-4 justify-between items-center text-sm text-text/65 mt-4">
       <div className="flex flex-col sm:flex-row items-center gap-2 sm:gap-4">
         <div>
           Showing page <span className="text-text font-bold">{page}</span> of{" "}
@@ -75,7 +75,7 @@ export function TablePagination({
               onChange={(e) => {
                 onPageSizeChange(Number(e.target.value));
               }}
-              className="bg-card border border-border rounded px-2.5 py-1 text-xs text-text focus:outline-none focus:border-accent-indigo transition-colors"
+              className="bg-card shadow-soft border border-transparent rounded-xl px-2.5 py-1 text-sm text-text focus:outline-none focus:border-accent transition-colors"
             >
               {[5, 10, 20, 30, 40, 50].map((size) => (
                 <option key={size} value={size}>
@@ -92,7 +92,7 @@ export function TablePagination({
           type="button"
           disabled={page <= 1}
           onClick={() => onPageChange(page - 1)}
-          className="px-3 py-1.5 rounded bg-card border border-border hover:bg-accent-indigo/10 hover:border-accent-indigo/40 hover:text-text disabled:opacity-40 disabled:hover:bg-card disabled:hover:border-border disabled:hover:text-text/40 text-text/70 font-semibold cursor-pointer transition-all"
+          className="px-3 py-1.5 rounded-xl bg-card shadow-soft border border-transparent hover:bg-accent/10 hover:border-accent/40 hover:text-text disabled:opacity-40 disabled:hover:bg-card disabled:hover:border-border disabled:hover:text-muted text-muted font-semibold cursor-pointer transition-all"
         >
           &larr; Prev
         </button>
@@ -110,10 +110,10 @@ export function TablePagination({
               key={`page-${p}`}
               type="button"
               onClick={() => onPageChange(Number(p))}
-              className={`px-3.5 py-1.5 rounded border text-xs font-semibold cursor-pointer transition-all ${
+              className={`px-3.5 py-1.5 rounded-xl border text-sm font-semibold cursor-pointer transition-all ${
                 isCurrent
-                  ? "bg-accent-indigo border-accent-indigo text-white font-bold"
-                  : "bg-card border-border text-text/70 hover:bg-accent-indigo/10 hover:border-accent-indigo/40 hover:text-text"
+                  ? "bg-accent border-accent text-on-accent font-bold"
+                  : "bg-card shadow-soft border-transparent text-muted hover:bg-accent/10 hover:border-accent/40 hover:text-text"
               }`}
             >
               {p}
@@ -124,7 +124,7 @@ export function TablePagination({
           type="button"
           disabled={page >= totalPages}
           onClick={() => onPageChange(page + 1)}
-          className="px-3 py-1.5 rounded bg-card border border-border hover:bg-accent-indigo/10 hover:border-accent-indigo/40 hover:text-text disabled:opacity-40 disabled:hover:bg-card disabled:hover:border-border disabled:hover:text-text/40 text-text/70 font-semibold cursor-pointer transition-all"
+          className="px-3 py-1.5 rounded-xl bg-card shadow-soft border border-transparent hover:bg-accent/10 hover:border-accent/40 hover:text-text disabled:opacity-40 disabled:hover:bg-card disabled:hover:border-border disabled:hover:text-muted text-muted font-semibold cursor-pointer transition-all"
         >
           Next &rarr;
         </button>

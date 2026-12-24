@@ -41,7 +41,7 @@ export function CoverInput({ value, onChange }: CoverInputProps) {
   };
 
   return (
-    <div className="w-full h-full rounded-3xl overflow-hidden bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-800 shadow-inner group relative">
+    <div className="w-full h-full rounded-3xl overflow-hidden bg-well border border-border shadow-inner group relative">
       {value ? (
         value.startsWith("linear-gradient") ? (
           <div className="w-full h-full" style={{ background: value }} />
@@ -49,8 +49,8 @@ export function CoverInput({ value, onChange }: CoverInputProps) {
           <img src={value} alt="Cover" className="w-full h-full object-cover" />
         )
       ) : (
-        <div className="w-full h-full bg-slate-100/50 dark:bg-slate-950/20 flex items-center justify-center border-2 border-dashed border-slate-200 dark:border-slate-800 rounded-3xl">
-          <span className="text-xs text-slate-400">No cover image</span>
+        <div className="w-full h-full bg-well flex items-center justify-center border-2 border-dashed border-border rounded-3xl">
+          <span className="text-sm text-muted">No cover image</span>
         </div>
       )}
 
@@ -58,7 +58,7 @@ export function CoverInput({ value, onChange }: CoverInputProps) {
         <button
           type="button"
           onClick={() => setShowCoverSelector(!showCoverSelector)}
-          className="bg-white/90 dark:bg-slate-900/90 text-slate-800 dark:text-slate-100 hover:bg-white text-xs font-semibold px-4 py-2 rounded-xl shadow-md transition-colors"
+          className="bg-card/90 text-text hover:bg-card text-sm font-semibold px-4 py-2 rounded-xl shadow-md transition-colors"
         >
           Change Cover
         </button>
@@ -66,7 +66,7 @@ export function CoverInput({ value, onChange }: CoverInputProps) {
           <button
             type="button"
             onClick={() => onChange(undefined)}
-            className="bg-red-600/90 text-white hover:bg-red-600 text-xs font-semibold px-4 py-2 rounded-xl shadow-md transition-colors"
+            className="bg-danger-solid text-on-accent hover:bg-danger-solid text-sm font-semibold px-4 py-2 rounded-xl shadow-md transition-colors"
           >
             Remove Cover
           </button>
@@ -74,11 +74,9 @@ export function CoverInput({ value, onChange }: CoverInputProps) {
       </div>
 
       {showCoverSelector && (
-        <div className="absolute inset-0 bg-slate-900/80 backdrop-blur-sm flex items-center justify-center p-4 z-20">
-          <div className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-2xl p-4 max-w-sm w-full space-y-4 shadow-xl">
-            <h4 className="text-sm font-bold text-slate-700 dark:text-slate-300">
-              Choose Cover Layout
-            </h4>
+        <div className="absolute inset-0 bg-card backdrop-blur-sm flex items-center justify-center p-4 z-20">
+          <div className="bg-card border border-border rounded-2xl p-4 max-w-sm w-full space-y-4 shadow-xl">
+            <h4 className="text-sm font-bold text-text">Choose Cover Layout</h4>
 
             <div className="grid grid-cols-5 gap-2">
               {PRESET_COVERS.map((preset, idx) => (
@@ -92,7 +90,7 @@ export function CoverInput({ value, onChange }: CoverInputProps) {
               ))}
             </div>
 
-            <div className="flex flex-col gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+            <div className="flex flex-col gap-2 pt-2 border-t border-border">
               <input
                 type="file"
                 accept="image/*"
@@ -104,14 +102,14 @@ export function CoverInput({ value, onChange }: CoverInputProps) {
                 type="button"
                 disabled={isCoverUploading}
                 onClick={() => coverFileInputRef.current?.click()}
-                className="w-full text-center py-2 bg-blue-50 hover:bg-blue-100 text-blue-600 font-semibold text-xs rounded-xl transition-colors disabled:opacity-50"
+                className="w-full text-center py-2 bg-accent/10 hover:bg-accent/10 text-accent-link font-semibold text-sm rounded-xl transition-colors disabled:opacity-50"
               >
                 {isCoverUploading ? "Uploading cover..." : "Upload custom photo"}
               </button>
               <button
                 type="button"
                 onClick={() => setShowCoverSelector(false)}
-                className="w-full text-center py-2 hover:bg-slate-100 text-slate-500 font-medium text-xs rounded-xl transition-colors"
+                className="w-full text-center py-2 hover:bg-well text-muted font-medium text-sm rounded-xl transition-colors"
               >
                 Cancel
               </button>

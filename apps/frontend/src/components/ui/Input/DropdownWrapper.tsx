@@ -112,7 +112,7 @@ export default function DropdownWrapper({
             ref={panelRef}
             style={panelStyle}
             className={mergeClass(
-              "bg-background/95 backdrop-blur-xl border border-white/10 rounded-2xl shadow-xl animate-in fade-in slide-in-from-top-1 duration-200",
+              "surface animate-in fade-in slide-in-from-top-1 duration-200",
               panelClassName ?? "max-h-60 overflow-y-auto p-2 space-y-1 custom-scrollbar"
             )}
           >

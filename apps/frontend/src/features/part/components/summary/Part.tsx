@@ -30,7 +30,7 @@ export const PartColumns: ColumnDef<Part.BasicInfo>[] = [
     header: () => Part.Label.brand,
     cell: ({ row }) => (
       <RowWrapper className="lg:max-w-full lg:overflow-hidden lg:truncate">
-        <p className="lg:hidden text-text/60">Brand:</p>
+        <p className="lg:hidden text-text/70">Brand:</p>
         {row.original.brand}
       </RowWrapper>
     ),
@@ -44,7 +44,7 @@ export const PartColumns: ColumnDef<Part.BasicInfo>[] = [
     cell: ({ row }) =>
       row.original.series ? (
         <RowWrapper className="lg:max-w-full lg:overflow-hidden lg:truncate">
-          <p className="lg:hidden text-text/60">Series:</p>
+          <p className="lg:hidden text-text/70">Series:</p>
           {row.original.series}
         </RowWrapper>
       ) : null,

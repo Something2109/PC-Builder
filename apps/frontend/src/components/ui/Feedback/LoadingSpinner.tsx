@@ -14,7 +14,7 @@ export function LoadingSpinner({
   return (
     <div
       className={mergeClass(
-        "w-full py-6 flex items-center justify-center gap-3 text-xs font-bold text-accent-link animate-pulse",
+        "w-full py-6 flex items-center justify-center gap-3 text-sm font-bold text-accent-link animate-pulse",
         className
       )}
       {...rest}

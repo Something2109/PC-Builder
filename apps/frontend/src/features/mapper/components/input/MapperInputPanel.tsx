@@ -79,13 +79,13 @@ export default function MapperInputPanel({ onSubmit, loading, error }: MapperInp
       <div className="flex flex-col sm:flex-row gap-4">
         {/* Product Selector */}
         <div className="flex-1 flex flex-col gap-1.5">
-          <label className="text-xs text-slate-400 font-semibold uppercase tracking-wider">
+          <label className="text-xs text-muted font-semibold uppercase tracking-wider">
             Product Type
           </label>
           <select
             value={productType}
             onChange={(e) => handleProductTypeChange(e.target.value as Products)}
-            className="bg-slate-950 border border-slate-700/80 rounded-lg p-2.5 text-xs text-white focus:outline-none focus:border-blue-500"
+            className="bg-background border border-border rounded-lg p-2.5 text-xs text-text focus:outline-none focus:border-accent"
           >
             {Object.values(Products).map((p) => (
               <option key={p} value={p}>
@@ -97,7 +97,7 @@ export default function MapperInputPanel({ onSubmit, loading, error }: MapperInp
 
         {/* Fallback Brand */}
         <div className="flex-1 flex flex-col gap-1.5">
-          <label className="text-xs text-slate-400 font-semibold uppercase tracking-wider">
+          <label className="text-xs text-muted font-semibold uppercase tracking-wider">
             Fallback Brand (Optional)
           </label>
           <input
@@ -105,7 +105,7 @@ export default function MapperInputPanel({ onSubmit, loading, error }: MapperInp
             placeholder="e.g. Gigabyte"
             value={fallbackBrand}
             onChange={(e) => setFallbackBrand(e.target.value)}
-            className="bg-slate-950 border border-slate-700/80 rounded-lg p-2.5 text-xs text-white placeholder-slate-600 focus:outline-none focus:border-blue-500"
+            className="bg-background border border-border rounded-lg p-2.5 text-xs text-text placeholder-muted focus:outline-none focus:border-accent"
           />
         </div>
       </div>
@@ -113,14 +113,14 @@ export default function MapperInputPanel({ onSubmit, loading, error }: MapperInp
       {/* Input Panel Header & Tabs */}
       <div className="flex flex-col gap-2">
         <div className="flex flex-row justify-between items-center">
-          <div className="flex gap-1 border border-slate-800 bg-slate-950/60 p-1 rounded-lg">
+          <div className="flex gap-1 border border-border bg-background p-1 rounded-lg">
             {Object.values(FormInputMode).map((val) => (
               <button
                 type="button"
                 key={`mapper-form-tab-${val}`}
                 onClick={() => handleTabSwitch(val)}
                 className={`px-3 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider transition-all cursor-pointer ${
-                  inputMode === val ? "bg-slate-800 text-white" : "text-slate-400 hover:text-white"
+                  inputMode === val ? "bg-well text-text" : "text-muted hover:text-text"
                 }`}
               >
                 {FormInputLabels[val]}
@@ -130,7 +130,7 @@ export default function MapperInputPanel({ onSubmit, loading, error }: MapperInp
           <button
             type="button"
             onClick={handleResetTemplate}
-            className="text-[10px] text-blue-400 hover:text-blue-300 font-bold hover:underline"
+            className="text-[10px] text-accent-link hover:text-accent-link font-bold hover:underline"
           >
             Reset to Template
           </button>
@@ -145,7 +145,7 @@ export default function MapperInputPanel({ onSubmit, loading, error }: MapperInp
       </div>
 
       {displayError && (
-        <div className="text-rose-400 text-xs bg-rose-950/20 border border-rose-900/50 p-3 rounded-lg leading-relaxed whitespace-pre-wrap">
+        <div className="text-danger text-xs bg-danger/20 border border-danger/50 p-3 rounded-lg leading-relaxed whitespace-pre-wrap">
           <strong>Error:</strong> {displayError}
         </div>
       )}
@@ -153,7 +153,7 @@ export default function MapperInputPanel({ onSubmit, loading, error }: MapperInp
       <button
         type="submit"
         disabled={loading}
-        className="w-full py-2.5 bg-blue-600 hover:bg-blue-500 disabled:bg-slate-800 disabled:text-slate-500 text-white font-bold text-xs rounded-lg transition-colors cursor-pointer shadow-md flex items-center justify-center gap-2"
+        className="w-full py-2.5 bg-accent hover:bg-accent-hover disabled:bg-well disabled:text-muted text-on-accent font-bold text-xs rounded-lg transition-colors cursor-pointer shadow-md flex items-center justify-center gap-2"
       >
         {loading && (
           <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />

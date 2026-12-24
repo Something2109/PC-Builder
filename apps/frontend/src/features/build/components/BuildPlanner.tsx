@@ -5,6 +5,8 @@ import BuildValidateForm from "@/features/build/components/BuildValidateForm";
 import MobileStatusBar from "@/features/build/components/MobileStatusBar";
 import BuildResultList from "@/features/build/components/Result";
 import { BuildProducts, useBuildContext } from "@/features/build/hooks/BuildContext";
+import { PageHeader } from "@/layout/Page";
+import { Surface, Well } from "@/ui/Surface";
 import Part, { Products } from "@pc-builder/shared/part";
 
 /** @param available The products with parts to choose from. */
@@ -50,13 +52,10 @@ export default function BuildPlanner({ available }: { available: Products[] }) {
 
   return (
     <div className="w-full space-y-6 pb-16 lg:pb-0">
-      {/* Header */}
-      <div className="border-b border-border pb-5">
-        <h1 className="text-3xl font-extrabold tracking-tight text-text">PC Build Planner</h1>
-        <p className="text-sm text-text/60 mt-1">
-          Select components, check real-time compatibility rules, and design your dream system.
-        </p>
-      </div>
+      <PageHeader
+        title="PC Build Planner"
+        description="Choose your parts. Their compatibility is checked as you go."
+      />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
         {/* Main Column */}
@@ -67,13 +66,13 @@ export default function BuildPlanner({ available }: { available: Products[] }) {
         {/* Sidebar Column */}
         <div className="lg:col-span-1 lg:sticky lg:top-24 space-y-6">
           {/* Build Overview Card */}
-          <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">
+          <Surface>
             <h2 className="text-xl font-bold tracking-tight mb-4 text-text">Build Summary</h2>
 
             <div className="space-y-4">
               {/* Progress Bar */}
               <div>
-                <div className="flex justify-between text-xs font-semibold text-text/75 mb-1.5">
+                <div className="flex justify-between text-sm font-semibold text-text/75 mb-1.5">
                   <span>Selected Parts</span>
                   <span>
                     {selectedCount} / {totalCategories}
@@ -81,42 +80,40 @@ export default function BuildPlanner({ available }: { available: Products[] }) {
                 </div>
                 <div className="w-full h-2 rounded-full bg-border overflow-hidden">
                   <div
-                    className="h-full bg-accent-indigo transition-all duration-500 rounded-full"
+                    className="h-full bg-accent transition-all duration-500 rounded-full"
                     style={{ width: `${(selectedCount / totalCategories) * 100}%` }}
                   />
                 </div>
               </div>
 
-              <hr className="border-border/60" />
-
               {/* Stats Grid */}
               <div className="grid grid-cols-2 gap-3 text-sm">
-                <div className="p-3 rounded-xl border border-border/40 bg-slate-50/5">
-                  <span className="text-xs text-text/50 block mb-0.5">CPU TDP</span>
+                <Well>
+                  <span className="text-sm text-text/65 block mb-0.5">CPU TDP</span>
                   <span className="font-bold text-text">{cpuTdp > 0 ? `${cpuTdp} W` : "—"}</span>
-                </div>
-                <div className="p-3 rounded-xl border border-border/40 bg-slate-50/5">
-                  <span className="text-xs text-text/50 block mb-0.5">Min. PSU Required</span>
+                </Well>
+                <Well>
+                  <span className="text-sm text-text/65 block mb-0.5">Min. PSU Required</span>
                   <span className="font-bold text-text">
                     {maxMinPsu > 0 ? `${maxMinPsu} W` : "—"}
                   </span>
-                </div>
+                </Well>
               </div>
 
               {/* PSU Sufficiency Check */}
               {selectedPsuWattage > 0 && (
-                <div className="p-3.5 rounded-xl text-xs flex items-center justify-between border border-border/40 bg-slate-50/5 transition-all">
+                <div className="well p-3.5 text-sm flex items-center justify-between">
                   <div>
-                    <span className="text-text/50 block mb-0.5">Selected PSU Capacity</span>
+                    <span className="text-text/65 block mb-0.5">Selected PSU Capacity</span>
                     <span className="font-bold text-sm text-text">{selectedPsuWattage} W</span>
                   </div>
                   {hasPsuWarning && (
-                    <span className="px-2.5 py-1 rounded-full bg-red-500/10 border border-red-500/20 text-red-500 font-bold">
+                    <span className="px-2.5 py-1 rounded-full bg-danger/10 border border-danger/20 text-danger font-bold">
                       Underpowered (Min {maxMinPsu}W)
                     </span>
                   )}
                   {hasPsuSuccess && (
-                    <span className="px-2.5 py-1 rounded-full bg-mint/10 border border-mint/20 text-mint font-bold">
+                    <span className="px-2.5 py-1 rounded-full bg-success/10 border border-success/20 text-success font-bold">
                       Sufficient
                     </span>
                   )}
@@ -134,26 +131,23 @@ export default function BuildPlanner({ available }: { available: Products[] }) {
                   <button
                     type="button"
                     onClick={clear}
-                    className="w-full text-center py-2.5 px-3 border border-red-500/20 hover:border-red-500/40 text-red-500/80 hover:text-red-500 bg-red-500/5 hover:bg-red-500/10 rounded-xl text-xs font-bold transition-all duration-200 cursor-pointer"
+                    className="w-full text-center py-2.5 px-3 border border-danger/20 hover:border-danger/40 text-danger/80 hover:text-danger bg-danger/5 hover:bg-danger/10 rounded-xl text-sm font-bold transition-all duration-200 cursor-pointer"
                   >
                     Reset Builder / Clear Parts
                   </button>
                 </div>
               )}
             </div>
-          </div>
+          </Surface>
 
           {/* Validation Form and Results */}
-          <div
-            id="compatibility"
-            className="scroll-mt-24 rounded-2xl border border-border bg-card p-6 shadow-sm space-y-4"
-          >
+          <Surface id="compatibility" className="scroll-mt-24 space-y-4">
             <div className="flex items-center justify-between">
               <h2 className="text-xl font-bold tracking-tight text-text">Compatibility</h2>
               <BuildValidateForm />
             </div>
             <BuildResultList />
-          </div>
+          </Surface>
         </div>
       </div>
 

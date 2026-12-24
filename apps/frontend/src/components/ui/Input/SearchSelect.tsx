@@ -111,7 +111,7 @@ export default function SearchSelect({
             }}
             onFocus={() => setIsOpen(true)}
             className={mergeClass(
-              "w-full bg-background/40 dark:bg-background/10 border border-border/70 rounded-xl pl-4 pr-10 py-2.5 text-text focus:outline-none focus:border-accent-indigo focus:ring-2 focus:ring-accent-indigo/20 transition-all duration-200",
+              "w-full bg-background/40 border border-border/70 rounded-xl pl-4 pr-10 py-2.5 text-text focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent/20 transition-all duration-200",
               inputClassName
             )}
           />
@@ -121,7 +121,7 @@ export default function SearchSelect({
             <button
               type="button"
               onClick={handleClear}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-text/40 hover:text-text/80 text-lg font-bold"
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-text/65 hover:text-text/80 text-lg font-bold"
               aria-label="Clear selection"
             >
               ×
@@ -146,7 +146,7 @@ export default function SearchSelect({
             key={o.value}
             type="button"
             onClick={() => commit(o.value)}
-            className="w-full px-3 py-2 rounded-lg text-left text-sm text-text/80 hover:bg-white/5 transition"
+            className="w-full px-3 py-2 rounded-lg text-left text-sm text-text hover:bg-card/5 transition"
           >
             {o.label}
           </button>
@@ -158,7 +158,7 @@ export default function SearchSelect({
         <button
           type="button"
           onClick={() => commit(value)}
-          className="w-full px-3 py-2 rounded-lg text-left text-sm text-accent-link font-semibold hover:bg-white/5 transition"
+          className="w-full px-3 py-2 rounded-lg text-left text-sm text-accent-link font-semibold hover:bg-card/5 transition"
         >
           + Add: &quot;{value}&quot;
         </button>
@@ -166,7 +166,7 @@ export default function SearchSelect({
 
       {/* Empty state (always show panel when open so user sees the message) */}
       {filtered.length === 0 && !showCustom && isOpen && (
-        <div className="px-3 py-2 text-sm text-text/40 italic">{emptyMessage}</div>
+        <div className="px-3 py-2 text-sm text-text/65 italic">{emptyMessage}</div>
       )}
     </DropdownWrapper>
   );

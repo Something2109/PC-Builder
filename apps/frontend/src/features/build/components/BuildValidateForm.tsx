@@ -1,5 +1,6 @@
 "use client";
 
+import { PrimaryButton } from "@/ui/Button";
 import { useValidation } from "@/features/build/hooks/Validation";
 
 /** The state of the automatic check, with a button to run it again when it failed. */
@@ -11,7 +12,7 @@ export default function BuildValidateForm() {
   return (
     <div aria-live="polite">
       {pending ? (
-        <div className="flex items-center gap-2 text-xs text-text/60 font-bold">
+        <div className="flex items-center gap-2 text-sm text-text/70 font-bold">
           <svg className="animate-spin h-4 w-4 text-accent-link" fill="none" viewBox="0 0 24 24">
             <circle
               className="opacity-25"
@@ -30,13 +31,7 @@ export default function BuildValidateForm() {
           <span>Checking...</span>
         </div>
       ) : (
-        <button
-          type="button"
-          onClick={revalidate}
-          className="px-3 py-1.5 text-xs font-bold text-white bg-accent-indigo hover:bg-accent-indigo/90 rounded-xl transition-all duration-200 cursor-pointer shadow-sm hover:shadow-md active:scale-95"
-        >
-          Try again
-        </button>
+        <PrimaryButton onClick={revalidate}>Try again</PrimaryButton>
       )}
     </div>
   );

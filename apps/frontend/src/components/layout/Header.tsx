@@ -27,10 +27,10 @@ export default function Header({ topics }: Readonly<{ topics: string[] }>) {
 
   return (
     <>
-      <header className="sticky top-0 z-50 w-full glassmorphism transition-all duration-300">
+      <header className="sticky top-0 z-50 w-full site-header transition-all duration-300">
         <div className="container mx-auto px-6 h-16 md:h-20 flex flex-row items-center justify-between">
           <Link
-            className="font-bold text-xl md:text-2xl tracking-wider bg-linear-to-r from-accent-indigo via-purple-500 to-accent-cyan bg-clip-text text-transparent hover:opacity-85 transition-opacity"
+            className="font-bold text-xl md:text-2xl text-accent-link hover:opacity-85 transition-opacity"
             href={"/"}
           >
             PC BUILDER
@@ -72,7 +72,7 @@ export default function Header({ topics }: Readonly<{ topics: string[] }>) {
             </div>
             <button
               type="button"
-              className="md:hidden px-3 py-1.5 rounded-xl border border-border hover:bg-line transition-props text-sm font-semibold"
+              className="button md:hidden! text-sm"
               onClick={() => setNavbar(!navbar)}
             >
               Menu
@@ -83,7 +83,7 @@ export default function Header({ topics }: Readonly<{ topics: string[] }>) {
 
       {/* Mobile Navigation Dropdown */}
       <div
-        className={`md:hidden fixed top-16 left-0 right-0 z-40 glassmorphism border-b border-border shadow-xl transition-all duration-300 overflow-hidden ${
+        className={`md:hidden fixed top-16 left-0 right-0 z-40 site-header transition-all duration-300 overflow-hidden ${
           navbar ? "max-h-96 opacity-100" : "max-h-0 opacity-0 pointer-events-none"
         }`}
       >
@@ -134,10 +134,8 @@ function NavigationButton({
   return (
     <Link
       href={link}
-      className={`px-4 py-2 rounded-xl text-sm font-semibold transition-all duration-200 hover:text-accent-cyan ${
-        active
-          ? "bg-accent-indigo/10 text-accent-link border border-accent-indigo/20"
-          : "text-text/80 hover:bg-line/20"
+      className={`px-4 py-2 rounded-xl text-sm font-semibold transition-all duration-200 hover:text-accent-link ${
+        active ? "bg-accent/10 text-accent-link" : "text-text hover:bg-well"
       }`}
     >
       {title}
@@ -161,7 +159,7 @@ function MobileNavigationButton({
       href={link}
       onClick={onClick}
       className={`px-4 py-3 rounded-xl text-base font-semibold transition-all duration-200 block ${
-        active ? "bg-accent-indigo/10 text-accent-link" : "text-text/80 hover:bg-line/20"
+        active ? "bg-accent/10 text-accent-link" : "text-text hover:bg-well"
       }`}
     >
       {title}

@@ -28,12 +28,12 @@ export function UserPanel() {
       <ColumnWrapper
         className={`absolute transition-nav h-fit overflow-y-hidden ${
           display ? "max-h-20" : "max-h-0"
-        }  z-5 top-9 w-28 rounded bg-blue-400`}
+        }  z-5 top-9 w-28 rounded bg-accent`}
       >
         <Button
           type="button"
           onClick={logout}
-          className="px-2 py-1 border-0 rounded hover:bg-line dark:hover:text-background"
+          className="px-2 py-1 border-0 rounded hover:bg-well "
           disabled={isLogginOut}
         >
           Log Out

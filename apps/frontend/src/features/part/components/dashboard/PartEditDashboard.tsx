@@ -19,19 +19,19 @@ interface PartEditDashboardProps {
 const getPartBadgeColor = (p: Products) => {
   switch (p) {
     case Products.CPU:
-      return "bg-cyan-500/10 text-cyan-500 border-cyan-500/20";
+      return "bg-accent/10 text-accent-link border-accent/20";
     case Products.GPU:
     case Products.GRAPHIC_CARD:
-      return "bg-indigo-500/10 text-indigo-500 border-indigo-500/20";
+      return "bg-accent/10 text-accent-link border-accent/20";
     case Products.MAIN:
-      return "bg-purple-500/10 text-purple-500 border-purple-500/20";
+      return "bg-accent/10 text-accent-link border-accent/20";
     case Products.RAM:
-      return "bg-amber-500/10 text-amber-500 border-amber-500/20";
+      return "bg-warning/10 text-warning border-warning/20";
     case Products.SSD:
     case Products.HDD:
-      return "bg-emerald-500/10 text-emerald-500 border-emerald-500/20";
+      return "bg-success/10 text-success border-success/20";
     default:
-      return "bg-slate-500/10 text-slate-500 border-slate-500/20";
+      return "bg-well text-muted border-border";
   }
 };
 
@@ -53,19 +53,17 @@ export default function PartEditDashboard({
       {/* Upper Navigation & Title breadcrumbs */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
         <div>
-          <span className="text-xs uppercase tracking-wider text-text/50 font-bold">
-            Admin Console
-          </span>
-          <h1 className="text-4xl font-extrabold tracking-tight bg-linear-to-r from-text via-text/80 to-text/60 bg-clip-text text-transparent">
+          <span className="text-sm text-text/65 font-bold">Admin Console</span>
+          <h1 className="text-4xl font-extrabold tracking-tight bg-wellar-to-r from-text via-text/80 to-text/60 bg-clip-text text-transparent">
             Redesign Part Editor
           </h1>
         </div>
-        <div className="flex items-center gap-2 text-sm text-text/60">
+        <div className="flex items-center gap-2 text-sm text-text/70">
           <span>Parts</span>
           <span>/</span>
           <span className="capitalize">{part.toLowerCase()}</span>
           <span>/</span>
-          <span className="font-semibold text-text/90 truncate max-w-50">{defaultValue.name}</span>
+          <span className="font-semibold text-text truncate max-w-50">{defaultValue.name}</span>
         </div>
       </div>
 
@@ -73,13 +71,9 @@ export default function PartEditDashboard({
         {/* Left Sticky Sidebar - Preview and Navigation */}
         <div className="lg:col-span-4 lg:sticky lg:top-24 space-y-6">
           {/* Preview Card */}
-          <div className="relative overflow-hidden bg-card/60 dark:bg-card/30 backdrop-blur-xl border border-border/50 rounded-2xl shadow-xl p-6 transition-all duration-300 hover:border-accent-indigo/30">
-            {/* Soft decorative glow */}
-            <div className="absolute -top-24 -left-24 w-48 h-48 bg-accent-indigo/10 rounded-full blur-3xl pointer-events-none" />
-            <div className="absolute -bottom-24 -right-24 w-48 h-48 bg-accent-cyan/10 rounded-full blur-3xl pointer-events-none" />
-
+          <div className="surface relative overflow-hidden p-6">
             <div className="flex flex-col items-center text-center space-y-4">
-              <div className="relative p-2 bg-background/50 dark:bg-background/20 rounded-xl border border-border/40 shadow-inner group overflow-hidden">
+              <div className="relative p-2 bg-background/50 rounded-xl border border-border/40 shadow-inner group overflow-hidden">
                 <PartPicture
                   className="w-32 h-32 md:w-40 md:h-40 object-contain rounded-lg transition-transform duration-500 group-hover:scale-105"
                   part={part}
@@ -89,27 +83,27 @@ export default function PartEditDashboard({
 
               <div className="space-y-2 w-full">
                 <span
-                  className={`inline-flex items-center px-3 py-1 text-xs font-semibold rounded-full border ${getPartBadgeColor(part)}`}
+                  className={`inline-flex items-center px-3 py-1 text-sm font-semibold rounded-full border ${getPartBadgeColor(part)}`}
                 >
                   {part}
                 </span>
                 <h2 className="text-xl font-bold text-text line-clamp-2 px-2">
                   {defaultValue.name}
                 </h2>
-                <p className="text-xs text-text/40 font-mono">ID: {id}</p>
+                <p className="text-sm text-text/65 font-mono">ID: {id}</p>
               </div>
             </div>
           </div>
 
           {/* Tab Navigation Menu */}
-          <div className="bg-card/60 dark:bg-card/30 backdrop-blur-xl border border-border/50 rounded-2xl shadow-md p-3">
+          <div className="surface p-3">
             <nav className="flex flex-col space-y-1">
               <button
                 onClick={() => setActiveTab("general")}
                 className={`flex items-center justify-between px-4 py-3 text-sm font-semibold rounded-xl transition-all duration-200 ${
                   activeTab === "general"
-                    ? "bg-accent-indigo/10 text-accent-link dark:bg-accent-indigo/25 border-l-4 border-accent-indigo"
-                    : "text-text/70 hover:bg-slate-500/5 hover:text-text"
+                    ? "bg-accent/10 text-accent-link border-l-4 border-accent"
+                    : "text-muted hover:bg-well hover:text-text"
                 }`}
               >
                 <div className="flex items-center gap-3">
@@ -142,8 +136,8 @@ export default function PartEditDashboard({
                 onClick={() => setActiveTab("specs")}
                 className={`flex items-center justify-between px-4 py-3 text-sm font-semibold rounded-xl transition-all duration-200 ${
                   activeTab === "specs"
-                    ? "bg-accent-indigo/10 text-accent-link dark:bg-accent-indigo/25 border-l-4 border-accent-indigo"
-                    : "text-text/70 hover:bg-slate-500/5 hover:text-text"
+                    ? "bg-accent/10 text-accent-link border-l-4 border-accent"
+                    : "text-muted hover:bg-well hover:text-text"
                 }`}
               >
                 <div className="flex items-center gap-3">
@@ -158,7 +152,7 @@ export default function PartEditDashboard({
                   <span>Technical Specs</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="text-xs bg-slate-500/10 text-text/50 font-bold px-2 py-0.5 rounded-full border border-border/40">
+                  <span className="text-sm bg-well text-muted font-bold px-2 py-0.5 rounded-full border border-border/40">
                     {specsCount}
                   </span>
                   <svg
@@ -183,7 +177,7 @@ export default function PartEditDashboard({
         {/* Right Content Panel */}
         <div className="lg:col-span-8 space-y-6">
           {activeTab === "general" ? (
-            <div className="bg-card/60 dark:bg-card/30 backdrop-blur-xl border border-border/50 rounded-2xl shadow-xl p-6 md:p-8 transition-all duration-300">
+            <div className="surface p-6 md:p-8">
               <h3 className="text-2xl font-bold mb-6 pb-2 border-b border-border/40 text-text/90 flex items-center gap-2">
                 <svg
                   className="w-6 h-6 text-accent-link"
@@ -204,7 +198,7 @@ export default function PartEditDashboard({
             </div>
           ) : (
             <div className="space-y-6">
-              <div className="bg-card/60 dark:bg-card/30 backdrop-blur-xl border border-border/50 rounded-2xl shadow-xl p-6 md:p-8">
+              <div className="surface p-6 md:p-8">
                 <h3 className="text-2xl font-bold mb-2 text-text/90 flex items-center gap-2">
                   <svg
                     className="w-6 h-6 text-accent-link"
@@ -227,14 +221,14 @@ export default function PartEditDashboard({
                   </svg>
                   Technical Specification Modules
                 </h3>
-                <p className="text-sm text-text/60 mb-6 pb-2 border-b border-border/40">
+                <p className="text-sm text-text/70 mb-6 pb-2 border-b border-border/40">
                   Update specific categories of diagnostic or technical specifications. Each card
                   operates independently.
                 </p>
 
                 {specsCount === 0 ? (
                   <div className="text-center py-12 border border-dashed border-border/60 rounded-xl">
-                    <p className="text-text/50">
+                    <p className="text-text/65">
                       No specification modules available for this component.
                     </p>
                   </div>
@@ -243,7 +237,7 @@ export default function PartEditDashboard({
                     {Mapping.Info[part].map((info) => (
                       <div
                         key={info}
-                        className="w-full bg-background/55 dark:bg-slate-900/10 rounded-xl p-4 border border-border/40 hover:border-accent-cyan/30 transition-all duration-300"
+                        className="w-full bg-background/55 rounded-xl p-4 border border-border/40 hover:border-accent/30 transition-all duration-300"
                       >
                         <InfoForm path={saveLink} info={info} defaultValue={defaultValue} />
                       </div>

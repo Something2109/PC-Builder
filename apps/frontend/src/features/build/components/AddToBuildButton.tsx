@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import axiosInstance from "@/lib/axios";
+import { PrimaryButton } from "@/ui/Button";
 
 import { BuildProducts, isMultiple, useBuildContext } from "../hooks/BuildContext";
 
@@ -54,16 +55,11 @@ export default function AddToBuildButton({ part }: { part: Pick<Part.Model, "id"
 
   return (
     <>
-      <button
-        type="button"
-        disabled={pending || added}
-        onClick={handleClick}
-        className="w-full py-2.5 px-4 bg-accent-indigo hover:bg-accent-indigo/90 text-white font-bold text-xs rounded-xl shadow-xs hover:shadow-md transition-all duration-200 cursor-pointer disabled:opacity-60 disabled:cursor-default"
-      >
+      <PrimaryButton disabled={pending || added} onClick={handleClick} className="w-full">
         {pending ? "Adding..." : label}
-      </button>
+      </PrimaryButton>
       {failed && (
-        <p role="alert" className="text-xs text-red-500 text-center">
+        <p role="alert" className="text-sm text-danger text-center">
           Could not add this part. Please try again.
         </p>
       )}

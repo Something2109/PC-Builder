@@ -38,7 +38,7 @@ export function UnitDisplay<T extends string>({
     <RowWrapper className="items-baseline">
       <p>{value}</p>
       <OptionSelect
-        className="disabled:text-line"
+        className="disabled:text-muted"
         title="Unit Change"
         onChange={(e) => setUnit(e.currentTarget.value as T)}
         value={unitName}

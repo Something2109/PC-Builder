@@ -1,6 +1,6 @@
 import React from "react";
 
-import { PartList } from "@/features/part";
+import { CatalogLayout } from "@/features/part/components/catalog/CatalogLayout";
 
 export default async function TopicLayout({
   params,
@@ -11,10 +11,5 @@ export default async function TopicLayout({
 }) {
   const { topic } = await params;
 
-  return (
-    <>
-      <PartList path={topic} />
-      <section className="my-2">{children}</section>
-    </>
-  );
+  return <CatalogLayout path={topic}>{children}</CatalogLayout>;
 }

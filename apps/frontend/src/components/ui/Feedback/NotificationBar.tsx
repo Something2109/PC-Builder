@@ -11,8 +11,8 @@ export function NotificationBar({
 }>) {
   return (
     <RowWrapper
-      className={`rounded-xl p-2 justify-between font-bold text-line ${
-        alert ? "bg-red-700" : "bg-green-700"
+      className={`rounded-xl p-2 justify-between font-bold text-on-accent ${
+        alert ? "bg-danger-solid" : "bg-success-solid"
       }`}
     >
       <p>{message}</p>

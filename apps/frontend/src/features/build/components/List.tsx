@@ -1,5 +1,6 @@
 "use client";
 
+import { Surface } from "@/ui/Surface";
 import Image from "next/image";
 import Link from "next/link";
 import { useBuildContext } from "@/features/build/hooks/BuildContext";
@@ -41,9 +42,7 @@ function ProductTypeComponent({ product }: { product: Products }) {
 
   const hasError = errorMessages.length > 0;
 
-  const cardBorderClass = hasError
-    ? "border-red-500/30 ring-1 ring-red-500/10 bg-red-500/2 shadow-xs shadow-red-500/5"
-    : "border-border hover:border-accent-indigo/40 hover:shadow-md";
+  const errorClass = hasError ? "ring-2 ring-danger/50" : "";
 
   const removeColumn: ColumnDef<Part.Summary> = {
     id: "remove-action",
@@ -55,7 +54,7 @@ function ProductTypeComponent({ product }: { product: Products }) {
         <button
           type="button"
           onClick={() => removeProduct(defaultValue)}
-          className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-red-500/10 text-red-500 hover:bg-red-500 hover:text-white transition-all duration-200 cursor-pointer"
+          className="px-3 py-1.5 rounded-lg text-sm font-semibold bg-danger/10 text-danger hover:bg-danger-solid hover:text-on-accent transition-all duration-200 cursor-pointer"
         >
           Remove
         </button>
@@ -67,12 +66,10 @@ function ProductTypeComponent({ product }: { product: Products }) {
   };
 
   return (
-    <div
-      className={`w-full rounded-2xl border p-5 shadow-xs transition-all duration-300 bg-card ${cardBorderClass}`}
-    >
+    <Surface className={errorClass}>
       {/* Category Header */}
       <div className="flex items-center gap-3 mb-4">
-        <div className="size-9 rounded-xl bg-accent-indigo/10 flex items-center justify-center">
+        <div className="size-9 rounded-xl bg-accent/10 flex items-center justify-center">
           <Image
             src={`/images/icons/${product}.png`}
             alt=""
@@ -89,7 +86,7 @@ function ProductTypeComponent({ product }: { product: Products }) {
         {!details || details.length === 0 ? (
           <Link
             href={`/build/${product}`}
-            className="flex items-center justify-center gap-2 w-full py-6 border border-dashed border-border/80 hover:border-accent-indigo hover:text-accent-link rounded-2xl text-text/40 bg-slate-500/2 hover:bg-accent-indigo/5 transition-all duration-250 text-sm font-bold cursor-pointer group"
+            className="well flex items-center justify-center gap-2 w-full py-6 text-text/70 hover:text-accent-link transition-colors font-bold group"
           >
             <span className="text-base group-hover:scale-120 transition-transform duration-250">
               +
@@ -97,18 +94,22 @@ function ProductTypeComponent({ product }: { product: Products }) {
             Choose {Product.Label[product]}
           </Link>
         ) : (
-          <div className="border border-border/60 rounded-xl overflow-x-auto bg-slate-50/5">
-            <SummaryTable part={product} data={details} columns={[removeColumn]} />
-          </div>
+          <SummaryTable
+            part={product}
+            data={details}
+            columns={[removeColumn]}
+            className=""
+            compact
+          />
         )}
 
         {/* Error Messages */}
         {errorMessages.map((message) => (
           <div
             key={message}
-            className="mt-3 px-3 py-2.5 rounded-xl bg-red-500/10 border border-red-500/20 text-xs text-red-500 font-semibold flex items-center gap-2"
+            className="mt-3 px-3 py-2.5 rounded-xl bg-danger/10 border border-danger/20 text-sm text-danger font-semibold flex items-center gap-2"
           >
-            <span className="size-1.5 rounded-full bg-red-500 animate-pulse" />
+            <span className="size-1.5 rounded-full bg-danger-solid animate-pulse" />
             <span>{message}</span>
           </div>
         ))}
@@ -118,13 +119,13 @@ function ProductTypeComponent({ product }: { product: Products }) {
           <div className="mt-3">
             <Link
               href={`/build/${product}`}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-border bg-card hover:bg-accent-indigo/5 hover:text-accent-link rounded-lg text-xs font-bold transition-all text-text/70 hover:border-accent-indigo/40 cursor-pointer"
+              className="button inline-flex! items-center gap-1.5 text-sm"
             >
               + Add another {Product.Label[product]}
             </Link>
           </div>
         )}
       </div>
-    </div>
+    </Surface>
   );
 }

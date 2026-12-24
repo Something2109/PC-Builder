@@ -14,10 +14,10 @@ export default function ScrapersGrid() {
   const { data: sessions = [] } = useCrawlerSessions(pollingActive);
 
   return (
-    <div className="bg-slate-800/25 border border-slate-800/80 rounded-xl p-5 backdrop-blur-sm">
-      <h2 className="text-xl font-bold text-white mb-4 flex items-center gap-2">
+    <div className="bg-well rounded-2xl p-6">
+      <h2 className="text-xl font-bold text-text mb-4 flex items-center gap-2">
         <svg
-          className="w-5 h-5 text-blue-400"
+          className="w-5 h-5 text-accent-link"
           fill="none"
           viewBox="0 0 24 24"
           stroke="currentColor"
@@ -33,14 +33,12 @@ export default function ScrapersGrid() {
       </h2>
 
       {loadingScrapers ? (
-        <div className="flex flex-col items-center justify-center py-12 gap-3 text-slate-400">
-          <div className="w-8 h-8 border-4 border-blue-500 border-t-transparent rounded-full animate-spin" />
+        <div className="flex flex-col items-center justify-center py-12 gap-3 text-muted">
+          <div className="w-8 h-8 border-4 border-accent border-t-transparent rounded-full animate-spin" />
           <span>Loading scraper configurations...</span>
         </div>
       ) : scrapers.length === 0 ? (
-        <div className="text-center py-12 text-slate-400">
-          No scrapers configured in the registry.
-        </div>
+        <div className="text-center py-12 text-muted">No scrapers configured in the registry.</div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {scrapers.map((scraper) => {

@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 
 import { ServerTablePagination } from "@/components/ui/Table";
 import PartPanel from "@/features/part/components/catalog/PartPanel";
+import { PageHeader } from "@/layout/Page";
 import { SearchBar } from "@/layout/SearchBar";
 import { getBackendUrl } from "@/utils/api";
 
@@ -28,10 +29,15 @@ export default async function Page({
   };
 
   return (
-    <>
-      <SearchBar q={search} />
-      <h1 id="list">{`${data.total} Result${data.total > 1 ? "s" : ""}`}</h1>
-      <div className="grid grid-cols-1 lg:grid-cols-5 xl:grid-flow-col-6 gap-1 xl:gap-3">
+    <div className="w-full space-y-6">
+      <PageHeader
+        title={search ? `Results for “${search}”` : "Search"}
+        description={`${data.total.toLocaleString("en")} result${data.total === 1 ? "" : "s"}`}
+      />
+      <div className="max-w-2xl">
+        <SearchBar q={search} />
+      </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-5">
         {data.list.map((item) => (
           <PartPanel item={item} key={item.id} />
         ))}
@@ -44,6 +50,6 @@ export default async function Page({
         totalPages={Math.ceil(data.total / Number(limit))}
         entryLabel="results"
       />
-    </>
+    </div>
   );
 }

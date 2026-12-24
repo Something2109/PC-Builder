@@ -12,7 +12,7 @@ interface DynamicFieldDisplayProps {
 
 export function DynamicFieldDisplay({ schema, value }: DynamicFieldDisplayProps) {
   if (value === undefined || value === null) {
-    return <span className="text-text/40">-</span>;
+    return <span className="text-text/65">-</span>;
   }
 
   const fieldConfig = inspectFieldSchema(schema);
@@ -40,8 +40,8 @@ export function DynamicFieldDisplay({ schema, value }: DynamicFieldDisplayProps)
     case "boolean":
       return (
         <span
-          className={`inline-flex px-2 py-0.5 text-xs font-bold rounded-md ${
-            value ? "bg-green-500/10 text-green-500" : "bg-red-500/10 text-red-500"
+          className={`inline-flex px-2 py-0.5 text-sm font-bold rounded-md ${
+            value ? "bg-success/10 text-success" : "bg-danger/10 text-danger"
           }`}
         >
           {value ? "Yes" : "No"}

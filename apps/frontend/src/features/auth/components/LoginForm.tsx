@@ -36,10 +36,10 @@ export function LoginForm({ pathname }: Readonly<{ pathname?: string }>) {
 
   return (
     <div className="flex flex-col justify-center items-center py-12 px-4 sm:px-6 lg:px-8">
-      <div className="w-full max-w-md p-8 rounded-2xl border border-border bg-card/65 backdrop-blur-md shadow-xl transition-all duration-300 hover:shadow-2xl hover:shadow-accent-indigo/5">
+      <div className="surface w-full max-w-md p-8">
         <div className="text-center mb-8">
           <h2 className="text-3xl font-bold font-heading tracking-tight text-text">Welcome Back</h2>
-          <p className="text-sm text-text/60 mt-2">
+          <p className="text-sm text-text/70 mt-2">
             Log in to customize your PC builds and view compatibility.
           </p>
         </div>
@@ -103,7 +103,7 @@ export function LoginForm({ pathname }: Readonly<{ pathname?: string }>) {
                     }
                   />
                   {fieldError && (
-                    <p className="text-red-500 dark:text-red-400 text-xs font-medium px-1 mt-1.5 flex items-center">
+                    <p className="text-danger text-sm font-medium px-1 mt-1.5 flex items-center">
                       <svg
                         className="w-3.5 h-3.5 mr-1 flex-shrink-0"
                         fill="currentColor"
@@ -173,7 +173,7 @@ export function LoginForm({ pathname }: Readonly<{ pathname?: string }>) {
                     }
                   />
                   {fieldError && (
-                    <p className="text-red-500 dark:text-red-400 text-xs font-medium px-1 mt-1.5 flex items-center">
+                    <p className="text-danger text-sm font-medium px-1 mt-1.5 flex items-center">
                       <svg
                         className="w-3.5 h-3.5 mr-1 flex-shrink-0"
                         fill="currentColor"
@@ -193,15 +193,11 @@ export function LoginForm({ pathname }: Readonly<{ pathname?: string }>) {
             }}
           </form.Field>
 
-          <Button
-            type="submit"
-            disabled={pending}
-            className="w-full mt-6 py-3 px-4 flex items-center justify-center rounded-xl bg-gradient-to-r from-accent-indigo to-accent-cyan hover:opacity-90 active:scale-[0.98] text-white font-semibold transition-all duration-200 disabled:opacity-50 disabled:pointer-events-none shadow-md shadow-accent-indigo/10 hover:shadow-lg hover:shadow-accent-indigo/20 border-0"
-          >
+          <Button type="submit" disabled={pending} className="btn-primary w-full mt-6">
             {pending ? (
               <>
                 <svg
-                  className="animate-spin -ml-1 mr-3 h-5 w-5 text-white"
+                  className="animate-spin -ml-1 mr-3 h-5 w-5 text-text"
                   fill="none"
                   viewBox="0 0 24 24"
                 >
@@ -257,21 +253,18 @@ function LoginField({
 }: LoginFieldProps) {
   return (
     <div className="flex flex-col gap-1.5 w-full mt-4">
-      <label
-        htmlFor={name}
-        className="text-xs font-semibold uppercase tracking-wider text-text/60 px-0.5"
-      >
+      <label htmlFor={name} className="text-sm font-semibold text-text/70 px-0.5">
         {label}
       </label>
       <div
         className={mergeClass(
-          "relative flex items-center w-full border rounded-xl bg-background/30 backdrop-blur-sm transition-all duration-200 px-3.5 py-2.5",
+          "relative flex items-center w-full border rounded-xl bg-well transition-all duration-200 px-3.5 py-2.5",
           error
-            ? "border-red-500/50 focus-within:border-red-500 focus-within:ring-2 focus-within:ring-red-500/10"
-            : "border-border/80 focus-within:border-accent-indigo focus-within:ring-2 focus-within:ring-accent-indigo/10"
+            ? "border-danger/50 focus-within:border-danger focus-within:ring-2 focus-within:ring-danger/10"
+            : "border-border/80 focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/10"
         )}
       >
-        <div className="absolute left-3.5 text-text/40 flex items-center justify-center pointer-events-none">
+        <div className="absolute left-3.5 text-text/65 flex items-center justify-center pointer-events-none">
           {icon}
         </div>
         <Input
@@ -288,7 +281,7 @@ function LoginField({
           <button
             type="button"
             onClick={onTogglePassword}
-            className="absolute right-3 text-text/40 hover:text-text/70 transition-colors focus:outline-none focus:text-text/80 p-1 rounded-lg cursor-pointer"
+            className="absolute right-3 text-text/65 hover:text-text/70 transition-colors focus:outline-none focus:text-text/80 p-1 rounded-lg cursor-pointer"
             aria-label={showPasswordState ? "Hide password" : "Show password"}
           >
             {showPasswordState ? (

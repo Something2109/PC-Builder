@@ -31,7 +31,7 @@ export function SortSelect({
   const current = `${params.get("sort_key")}:${params.get("sort_order") ?? "asc"}`;
 
   return (
-    <label className="flex items-center gap-2 text-sm text-text/60">
+    <label className="flex items-center gap-2 text-sm text-text/70">
       <span>Sort by</span>
       <select
         value={current in options ? current : DEFAULT_SORT}
@@ -43,7 +43,7 @@ export function SortSelect({
           next.delete("page");
           onChange(next);
         }}
-        className="bg-card border border-border rounded-xl px-3 py-2 text-sm font-semibold text-text focus:outline-none focus:border-accent-indigo transition-colors cursor-pointer"
+        className="bg-well border border-transparent rounded-xl px-3 py-2.5 text-sm font-semibold text-text focus:outline-none focus:border-accent transition-colors cursor-pointer"
       >
         {Object.entries(options).map(([value, label]) => (
           <option key={value} value={value}>

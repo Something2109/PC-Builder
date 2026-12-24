@@ -243,15 +243,15 @@ export function OptionSelect({
             disabled={disabled}
             onClick={() => setIsOpen(!isOpen)}
             className={mergeClass(
-              "w-full text-left bg-background/40 dark:bg-background/10 border border-border/70 rounded-xl pl-4 pr-10 py-2.5 text-sm transition-all duration-200 focus:outline-none focus:border-accent-indigo focus:ring-2 focus:ring-accent-indigo/20 disabled:opacity-50 disabled:cursor-not-allowed",
-              (Array.isArray(value) ? value.length > 0 : value) ? "text-text" : "text-text/40"
+              "w-full text-left bg-background/40 border border-border/70 rounded-xl pl-4 pr-10 py-2.5 text-sm transition-all duration-200 focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent/20 disabled:opacity-50 disabled:cursor-not-allowed",
+              (Array.isArray(value) ? value.length > 0 : value) ? "text-text" : "text-text/65"
             )}
           >
             {displayLabel}
           </button>
 
           {/* Chevron icon */}
-          <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-text/50">
+          <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-text/65">
             <svg
               xmlns="http://www.w3.org/2000/svg"
               viewBox="0 0 20 20"
@@ -280,8 +280,8 @@ export function OptionSelect({
           type="button"
           onClick={() => commit("")}
           className={mergeClass(
-            "w-full px-3 py-2 rounded-lg text-left text-sm text-text/40 hover:bg-white/5 transition",
-            (Array.isArray(value) ? value.length === 0 : value === "") ? "bg-white/5 text-text" : ""
+            "w-full px-3 py-2 rounded-lg text-left text-sm text-muted hover:bg-card/5 transition",
+            (Array.isArray(value) ? value.length === 0 : value === "") ? "bg-card/5 text-text" : ""
           )}
         >
           {multiple ? "Clear All" : "None"}
@@ -296,8 +296,8 @@ export function OptionSelect({
               type="button"
               onClick={() => commit(o.value)}
               className={mergeClass(
-                "w-full px-3 py-2 rounded-lg text-left text-sm text-text/80 hover:bg-white/5 transition",
-                isSelected(o.value) ? "bg-white/5 text-text font-medium" : ""
+                "w-full px-3 py-2 rounded-lg text-left text-sm text-text hover:bg-card/5 transition",
+                isSelected(o.value) ? "bg-card/5 text-text font-medium" : ""
               )}
             >
               {o.label}
@@ -305,17 +305,15 @@ export function OptionSelect({
           ))
         : groups!.map(({ group, items }) => (
             <div key={`${uid}-group-${group}`}>
-              <div className="px-3 pt-2 pb-1 text-xs font-bold text-text/40 uppercase tracking-wider">
-                {group}
-              </div>
+              <div className="px-3 pt-2 pb-1 text-sm font-bold text-text/65">{group}</div>
               {items.map((o) => (
                 <button
                   key={`${uid}-${group}-${o.value}`}
                   type="button"
                   onClick={() => commit(o.value)}
                   className={mergeClass(
-                    "w-full px-3 py-2 rounded-lg text-left text-sm text-text/80 hover:bg-white/5 transition",
-                    isSelected(o.value) ? "bg-white/5 text-text font-medium" : ""
+                    "w-full px-3 py-2 rounded-lg text-left text-sm text-text hover:bg-card/5 transition",
+                    isSelected(o.value) ? "bg-card/5 text-text font-medium" : ""
                   )}
                 >
                   {o.label}
@@ -428,15 +426,15 @@ export function Select({
             disabled={disabled}
             onClick={() => setIsOpen(!isOpen)}
             className={mergeClass(
-              "w-full text-left bg-background/40 dark:bg-background/10 border border-border/70 rounded-xl pl-4 pr-10 py-2.5 text-sm transition-all duration-200 focus:outline-none focus:border-accent-indigo focus:ring-2 focus:ring-accent-indigo/20 disabled:opacity-50 disabled:cursor-not-allowed",
-              (Array.isArray(value) ? value.length > 0 : value) ? "text-text" : "text-text/40"
+              "w-full text-left bg-background/40 border border-border/70 rounded-xl pl-4 pr-10 py-2.5 text-sm transition-all duration-200 focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent/20 disabled:opacity-50 disabled:cursor-not-allowed",
+              (Array.isArray(value) ? value.length > 0 : value) ? "text-text" : "text-text/65"
             )}
           >
             {Array.isArray(value)
               ? value.join(", ") || placeholder || (required ? "Select..." : "None")
               : value || placeholder || (required ? "Select..." : "None")}
           </button>
-          <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-text/50">
+          <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-text/65">
             <svg
               xmlns="http://www.w3.org/2000/svg"
               viewBox="0 0 20 20"

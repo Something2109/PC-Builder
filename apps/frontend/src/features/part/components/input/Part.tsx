@@ -47,7 +47,7 @@ export default function PartForm({
           id="name"
           name="name"
           placeholder="e.g. Intel Core i9-14900K"
-          className="w-full bg-background/40 dark:bg-background/10 border border-border/70 rounded-xl px-4 py-3 text-lg font-bold text-text focus:outline-none focus:border-accent-indigo focus:ring-2 focus:ring-accent-indigo/20 transition-all duration-200 resize-none min-h-15"
+          className="w-full bg-background/40 border border-border/70 rounded-xl px-4 py-3 text-lg font-bold text-text focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent/20 transition-all duration-200 resize-none min-h-15"
           defaultValue={name ?? undefined}
           required
         />
@@ -67,7 +67,7 @@ export default function PartForm({
             id="code_name"
             name="code_name"
             placeholder="e.g. Raptor Lake"
-            className="w-full bg-background/40 dark:bg-background/10 border border-border/70 rounded-xl px-4 py-2.5 text-text focus:outline-none focus:border-accent-indigo focus:ring-2 focus:ring-accent-indigo/20 transition-all duration-200"
+            className="w-full bg-background/40 border border-border/70 rounded-xl px-4 py-2.5 text-text focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent/20 transition-all duration-200"
             defaultValue={code_name ?? undefined}
           />
         </div>
@@ -80,7 +80,7 @@ export default function PartForm({
             type="date"
             id="launch_date"
             name="launch_date"
-            className="w-full bg-background/40 dark:bg-background/10 border border-border/70 rounded-xl px-4 py-2.5 text-text focus:outline-none focus:border-accent-indigo focus:ring-2 focus:ring-accent-indigo/20 transition-all duration-200"
+            className="w-full bg-background/40 border border-border/70 rounded-xl px-4 py-2.5 text-text focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent/20 transition-all duration-200"
             defaultValue={formattedLaunchDate}
           />
         </div>
@@ -97,7 +97,7 @@ export default function PartForm({
             id="url"
             name="url"
             placeholder="https://..."
-            className="w-full bg-background/40 dark:bg-background/10 border border-border/70 rounded-xl px-4 py-2.5 text-text focus:outline-none focus:border-accent-indigo focus:ring-2 focus:ring-accent-indigo/20 transition-all duration-200"
+            className="w-full bg-background/40 border border-border/70 rounded-xl px-4 py-2.5 text-text focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent/20 transition-all duration-200"
             defaultValue={url ?? undefined}
           />
         </div>
@@ -111,7 +111,7 @@ export default function PartForm({
             id="image_url"
             name="image_url"
             placeholder="https://..."
-            className="w-full bg-background/40 dark:bg-background/10 border border-border/70 rounded-xl px-4 py-2.5 text-text focus:outline-none focus:border-accent-indigo focus:ring-2 focus:ring-accent-indigo/20 transition-all duration-200"
+            className="w-full bg-background/40 border border-border/70 rounded-xl px-4 py-2.5 text-text focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent/20 transition-all duration-200"
             defaultValue={defaultValue?.image_url ?? undefined}
             onChange={(e) => setImageUrl?.(e.target.value)}
           />
@@ -129,7 +129,7 @@ export default function PartForm({
                   startTransition(() => save(null));
                 }
               }}
-              className="w-full sm:w-auto px-6 py-2.5 border border-red-500/30 text-red-500 hover:bg-red-500/10 rounded-xl font-semibold transition-all duration-200 shadow-sm"
+              className="w-full sm:w-auto px-6 py-2.5 border border-danger/30 text-danger hover:bg-danger/10 rounded-xl font-semibold transition-all duration-200 shadow-sm"
             >
               Delete Part
             </button>
@@ -142,16 +142,12 @@ export default function PartForm({
               href={defaultValue.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="px-6 py-2.5 border border-border/80 text-text/80 hover:text-text hover:bg-slate-500/5 rounded-xl font-semibold text-center transition-all duration-200"
+              className="px-6 py-2.5 border border-border/80 text-text hover:text-text hover:bg-well rounded-xl font-semibold text-center transition-all duration-200"
             >
               Visit Brand Page
             </a>
           )}
-          <button
-            type="submit"
-            disabled={pending}
-            className="px-8 py-2.5 bg-linear-to-r from-accent-indigo to-accent-indigo/90 hover:from-accent-indigo/90 hover:to-accent-indigo text-white rounded-xl font-bold shadow-lg shadow-accent-indigo/20 hover:shadow-accent-indigo/30 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed transform hover:-translate-y-0.5 active:translate-y-0"
-          >
+          <button type="submit" disabled={pending} className="btn-primary">
             {pending ? "Saving..." : "Save Changes"}
           </button>
         </div>

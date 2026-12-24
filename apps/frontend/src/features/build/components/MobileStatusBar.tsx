@@ -13,29 +13,29 @@ export default function MobileStatusBar({ target }: { target: string }) {
 
   const { missing, errors, warnings } = splitIssues(result.issues);
 
-  let color = "text-mint";
+  let color = "text-success";
   let text = missing.length > 0 || warnings > 0 ? "No conflicts found" : "Fully compatible";
 
   if (error) {
-    color = "text-red-500";
+    color = "text-danger";
     text = "Could not check compatibility";
   } else if (!validated) {
-    color = "text-text/60";
+    color = "text-text/70";
     text = "Checking...";
   } else if (errors > 0) {
-    color = "text-red-500";
+    color = "text-danger";
     text = `${errors} issue${errors > 1 ? "s" : ""} found`;
   }
 
   return (
     <a
       href={`#${target}`}
-      className="lg:hidden fixed inset-x-0 bottom-0 z-30 m-0! flex items-center justify-between gap-3 border-t border-border bg-card px-6 py-3 text-sm shadow-lg"
+      className="lg:hidden fixed inset-x-0 bottom-0 z-30 m-0! flex items-center justify-between gap-3 bg-card px-6 py-4 text-sm shadow-soft"
     >
       <span role="status" className={`font-bold ${color} ${pending ? "opacity-60" : ""}`}>
         {text}
         {validated && !error && missing.length > 0 && (
-          <span className="font-normal text-text/60"> · {missing.length} still to choose</span>
+          <span className="font-normal text-text/70"> · {missing.length} still to choose</span>
         )}
       </span>
       <span className="shrink-0 font-semibold text-accent-link">Details</span>

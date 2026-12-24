@@ -123,14 +123,14 @@ export default function InteractiveTools({ scrapers }: InteractiveToolsProps) {
   return (
     <div className="flex flex-col gap-4 w-full">
       {/* Tab Selectors */}
-      <div className="flex bg-slate-900/60 p-1.5 rounded-lg border border-slate-800">
+      <div className="flex bg-card p-1.5 rounded-lg border border-border">
         <button
           type="button"
           onClick={() => setActiveTab("extract")}
           className={`flex-1 py-1.5 rounded text-xs font-semibold cursor-pointer transition-all ${
             activeTab === "extract"
-              ? "bg-blue-600 text-white shadow-md"
-              : "text-slate-400 hover:text-white"
+              ? "bg-accent text-on-accent shadow-md"
+              : "text-muted hover:text-text"
           }`}
         >
           Manual Extract
@@ -140,8 +140,8 @@ export default function InteractiveTools({ scrapers }: InteractiveToolsProps) {
           onClick={() => setActiveTab("test")}
           className={`flex-1 py-1.5 rounded text-xs font-semibold cursor-pointer transition-all ${
             activeTab === "test"
-              ? "bg-blue-600 text-white shadow-md"
-              : "text-slate-400 hover:text-white"
+              ? "bg-accent text-on-accent shadow-md"
+              : "text-muted hover:text-text"
           }`}
         >
           Scraper Test
@@ -152,7 +152,7 @@ export default function InteractiveTools({ scrapers }: InteractiveToolsProps) {
       {activeTab === "extract" && (
         <form onSubmit={handleExtract} className="flex flex-col gap-4">
           <div className="flex flex-col gap-1.5">
-            <label className="text-xs text-slate-400 font-semibold">Select Scraper</label>
+            <label className="text-xs text-muted font-semibold">Select Scraper</label>
             <select
               required
               value={extractScraper}
@@ -160,7 +160,7 @@ export default function InteractiveTools({ scrapers }: InteractiveToolsProps) {
                 setExtractScraper(e.target.value);
                 setExtractProduct(""); // reset product on scraper change
               }}
-              className="bg-slate-900 border border-slate-700/80 rounded-lg p-2 text-xs text-white focus:outline-none focus:border-blue-500"
+              className="bg-card border border-border rounded-lg p-2 text-xs text-text focus:outline-none focus:border-accent"
             >
               <option value="">-- Choose Scraper --</option>
               {scrapers.map((s) => (
@@ -172,13 +172,13 @@ export default function InteractiveTools({ scrapers }: InteractiveToolsProps) {
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <label className="text-xs text-slate-400 font-semibold">Product Type</label>
+            <label className="text-xs text-muted font-semibold">Product Type</label>
             <select
               required
               value={extractProduct}
               onChange={(e) => setExtractProduct(e.target.value)}
               disabled={!extractScraper}
-              className="bg-slate-900 border border-slate-700/80 rounded-lg p-2 text-xs text-white focus:outline-none focus:border-blue-500 disabled:opacity-50"
+              className="bg-card border border-border rounded-lg p-2 text-xs text-text focus:outline-none focus:border-accent disabled:opacity-50"
             >
               <option value="">-- Choose Product --</option>
               {extractSupportedProducts.map((p) => (
@@ -190,19 +190,19 @@ export default function InteractiveTools({ scrapers }: InteractiveToolsProps) {
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <label className="text-xs text-slate-400 font-semibold">Product Page URL</label>
+            <label className="text-xs text-muted font-semibold">Product Page URL</label>
             <input
               required
               type="url"
               placeholder="https://example.com/product/abc"
               value={extractUrl}
               onChange={(e) => setExtractUrl(e.target.value)}
-              className="bg-slate-900 border border-slate-700/80 rounded-lg p-2 text-xs text-white placeholder-slate-600 focus:outline-none focus:border-blue-500"
+              className="bg-card border border-border rounded-lg p-2 text-xs text-text placeholder-muted focus:outline-none focus:border-accent"
             />
           </div>
 
           {extractError && (
-            <div className="text-rose-400 text-xs bg-rose-950/20 border border-rose-900/50 p-2.5 rounded-lg">
+            <div className="text-danger text-xs bg-danger/20 border border-danger/50 p-2.5 rounded-lg">
               {extractError}
             </div>
           )}
@@ -210,7 +210,7 @@ export default function InteractiveTools({ scrapers }: InteractiveToolsProps) {
           <button
             type="submit"
             disabled={extractLoading || !extractScraper || !extractProduct || !extractUrl}
-            className="w-full py-2 bg-blue-600 hover:bg-blue-500 disabled:bg-slate-800 disabled:text-slate-500 text-white font-semibold text-xs rounded-lg transition-colors cursor-pointer shadow-md inline-flex items-center justify-center gap-1.5"
+            className="w-full py-2 bg-accent hover:bg-accent-hover disabled:bg-well disabled:text-muted text-on-accent font-semibold text-xs rounded-lg transition-colors cursor-pointer shadow-md inline-flex items-center justify-center gap-1.5"
           >
             {extractLoading && (
               <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
@@ -220,28 +220,28 @@ export default function InteractiveTools({ scrapers }: InteractiveToolsProps) {
 
           {/* Extract Result Display */}
           {extractResult && (
-            <div className="bg-slate-950/50 border border-slate-800 rounded-lg p-3 mt-2 flex flex-col gap-2">
-              <span className="text-xs text-emerald-400 font-semibold flex items-center gap-1">
+            <div className="bg-background border border-border rounded-lg p-3 mt-2 flex flex-col gap-2">
+              <span className="text-xs text-success font-semibold flex items-center gap-1">
                 ✓ Extracted Successfully ({extractResult.count} items persisted)
               </span>
               {extractResult.items && extractResult.items.length > 0 && (
-                <div className="flex flex-col gap-1 text-[11px] text-slate-300">
-                  <div className="font-bold text-white border-b border-slate-800 pb-1">
+                <div className="flex flex-col gap-1 text-[11px] text-text">
+                  <div className="font-bold text-text border-b border-border pb-1">
                     {extractResult.items[0].name}
                   </div>
                   <div>
                     Price:{" "}
-                    <span className="text-emerald-400 font-bold">
+                    <span className="text-success font-bold">
                       {extractResult.items[0].price?.toLocaleString()} VND
                     </span>
                   </div>
-                  <div className="truncate text-slate-500">
+                  <div className="truncate text-muted">
                     Link:{" "}
                     <Link
                       href={extractResult.items[0].link}
                       target="_blank"
                       rel="noreferrer"
-                      className="text-blue-500 hover:underline"
+                      className="text-accent-link hover:underline"
                     >
                       {extractResult.items[0].link}
                     </Link>
@@ -257,7 +257,7 @@ export default function InteractiveTools({ scrapers }: InteractiveToolsProps) {
       {activeTab === "test" && (
         <form onSubmit={handleTest} className="flex flex-col gap-4">
           <div className="flex flex-col gap-1.5">
-            <label className="text-xs text-slate-400 font-semibold">Select Scraper</label>
+            <label className="text-xs text-muted font-semibold">Select Scraper</label>
             <select
               required
               value={testScraper}
@@ -265,7 +265,7 @@ export default function InteractiveTools({ scrapers }: InteractiveToolsProps) {
                 setTestScraper(e.target.value);
                 setTestProduct(""); // reset product on scraper change
               }}
-              className="bg-slate-900 border border-slate-700/80 rounded-lg p-2 text-xs text-white focus:outline-none focus:border-blue-500"
+              className="bg-card border border-border rounded-lg p-2 text-xs text-text focus:outline-none focus:border-accent"
             >
               <option value="">-- Choose Scraper --</option>
               {scrapers.map((s) => (
@@ -277,13 +277,13 @@ export default function InteractiveTools({ scrapers }: InteractiveToolsProps) {
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <label className="text-xs text-slate-400 font-semibold">Product Type</label>
+            <label className="text-xs text-muted font-semibold">Product Type</label>
             <select
               required
               value={testProduct}
               onChange={(e) => setTestProduct(e.target.value)}
               disabled={!testScraper}
-              className="bg-slate-900 border border-slate-700/80 rounded-lg p-2 text-xs text-white focus:outline-none focus:border-blue-500 disabled:opacity-50"
+              className="bg-card border border-border rounded-lg p-2 text-xs text-text focus:outline-none focus:border-accent disabled:opacity-50"
             >
               <option value="">-- Choose Product --</option>
               {testSupportedProducts.map((p) => (
@@ -295,7 +295,7 @@ export default function InteractiveTools({ scrapers }: InteractiveToolsProps) {
           </div>
 
           {testError && (
-            <div className="text-rose-400 text-xs bg-rose-950/20 border border-rose-900/50 p-2.5 rounded-lg">
+            <div className="text-danger text-xs bg-danger/20 border border-danger/50 p-2.5 rounded-lg">
               {testError}
             </div>
           )}
@@ -303,7 +303,7 @@ export default function InteractiveTools({ scrapers }: InteractiveToolsProps) {
           <button
             type="submit"
             disabled={testLoading || !testScraper || !testProduct}
-            className="w-full py-2 bg-blue-600 hover:bg-blue-500 disabled:bg-slate-800 disabled:text-slate-500 text-white font-semibold text-xs rounded-lg transition-colors cursor-pointer shadow-md inline-flex items-center justify-center gap-1.5"
+            className="w-full py-2 bg-accent hover:bg-accent-hover disabled:bg-well disabled:text-muted text-on-accent font-semibold text-xs rounded-lg transition-colors cursor-pointer shadow-md inline-flex items-center justify-center gap-1.5"
           >
             {testLoading && (
               <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
@@ -313,30 +313,30 @@ export default function InteractiveTools({ scrapers }: InteractiveToolsProps) {
 
           {/* Test Result Display */}
           {testResult && (
-            <div className="bg-slate-950/50 border border-slate-800 rounded-lg p-3 mt-2 flex flex-col gap-3">
-              <span className="text-xs text-emerald-400 font-semibold">
+            <div className="bg-background border border-border rounded-lg p-3 mt-2 flex flex-col gap-3">
+              <span className="text-xs text-success font-semibold">
                 ✓ Test Completed ({testResult.count} items found)
               </span>
 
               {testResult.items && testResult.items.length > 0 ? (
                 <div className="flex flex-col gap-2 max-h-60 overflow-y-auto">
-                  <span className="text-[10px] text-slate-500 border-b border-slate-800 pb-1 font-bold uppercase tracking-wider">
+                  <span className="text-[10px] text-muted border-b border-border pb-1 font-bold uppercase tracking-wider">
                     First 5 Extracted Items:
                   </span>
                   {testResult.items.slice(0, 5).map((item, i) => (
                     <div
                       key={i}
-                      className="text-[10px] bg-slate-900/80 border border-slate-800/80 p-2 rounded flex flex-col gap-0.5"
+                      className="text-[10px] bg-card border border-border p-2 rounded flex flex-col gap-0.5"
                     >
-                      <div className="font-bold text-slate-200 line-clamp-1">{item.name}</div>
-                      <div className="text-emerald-400 font-semibold">
+                      <div className="font-bold text-text line-clamp-1">{item.name}</div>
+                      <div className="text-success font-semibold">
                         {item.price?.toLocaleString()} VND
                       </div>
                     </div>
                   ))}
                 </div>
               ) : (
-                <span className="text-xs text-slate-500 italic">No products found on page 1.</span>
+                <span className="text-xs text-muted italic">No products found on page 1.</span>
               )}
             </div>
           )}
