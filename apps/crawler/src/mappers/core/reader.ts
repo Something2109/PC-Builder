@@ -37,11 +37,17 @@ export function cleanText(value: unknown): string | undefined {
 
   const text = decodeEntities(
     String(value)
+      .replace(/<(style|script)\b[\s\S]*?<\/\1>/gi, "")
       .replace(/<br\s*\/?>|<\/?(?:li|p|div|ul|ol|tr|h\d)\b[^>]*>/gi, "\n")
       .replace(/<\/?[a-z][^>]*>/gi, "")
   )
     .split(/[\r\n]+/)
-    .map((line) => line.replace(/[\s\u00a0\u200b\ufeff]+/g, " ").trim())
+    .map((line) =>
+      line
+        .replace(/[\u200e\u200f]/g, "")
+        .replace(/[\s\u00a0\u200b\ufeff]+/g, " ")
+        .trim()
+    )
     .filter(Boolean)
     .join("\n");
 

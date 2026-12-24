@@ -2,6 +2,7 @@ import Part from "@pc-builder/shared/part";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 
+import { parseCsv } from "./csv";
 import { finalize } from "./finalize";
 import { RecordReader } from "./reader";
 import { BrandMapper, MapIssue, MapperSource } from "./types";
@@ -66,7 +67,8 @@ export async function mapBrand({ brand, sources }: BrandMapper, dataDir: string)
   const codes = new Set<string>();
 
   for (const source of sources) {
-    const content: unknown = JSON.parse(await readFile(path.join(dataDir, source.file), "utf8"));
+    const text = await readFile(path.join(dataDir, source.file), "utf8");
+    const content: unknown = source.file.endsWith(".csv") ? parseCsv(text) : JSON.parse(text);
     const records = source.records?.(content) ?? (content as Record<string, unknown>[]);
     const report: SourceReport = {
       file: source.file,

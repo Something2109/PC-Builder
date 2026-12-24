@@ -41,7 +41,7 @@ export type RecordMapper = (
 ) => PartDraft | PartDraft[] | null;
 
 export type MapperSource = {
-  /** Path relative to the data folder, e.g. `parts/msi/psu.json`. */
+  /** Path of a JSON or CSV file relative to the data folder, e.g. `parts/msi/psu.json`. */
   file: string;
   product: Products;
   map: RecordMapper;

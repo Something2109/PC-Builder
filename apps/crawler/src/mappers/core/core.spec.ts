@@ -1,5 +1,6 @@
 import { Infos, Products } from "@pc-builder/shared/part";
 
+import { parseCsv } from "./csv";
 import { finalize } from "./finalize";
 import { RecordReader, cleanText } from "./reader";
 import { mapRecord } from "./run";
@@ -112,6 +113,12 @@ describe("values", () => {
   it("writes sockets one way", () => {
     expect(Values.socket("FCLGA1700")).toBe("LGA1700");
     expect(Values.socket("FCLGA2011-3")).toBe("LGA2011-3");
+    expect(Values.socket("LGA 2011-v3")).toBe("LGA2011-3");
+    expect(Values.coolerSockets("Intel 2011, 1700")).toEqual(["LGA2011", "LGA2011-3", "LGA1700"]);
+    expect(Values.usbGeneration("USB 3.0 x2")).toBe("3.0");
+    expect(Values.usbGeneration("USB 2 x 2.0")).toBeUndefined();
+    expect(Values.usbGeneration("USB 3.2 Gen-2 Type-C")).toBe("3.1");
+    expect(Values.socket("PLGA775")).toBe("LGA775");
     expect(Values.socket("AMD Socket AM5")).toBe("AM5");
     expect(Values.socket("AM3+")).toBe("AM3+");
     expect(Values.socket("Socket sTRX4")).toBe("sTRX4");
@@ -140,9 +147,101 @@ describe("values", () => {
     expect(Values.graphicMemoryType("16GB GDDR6X")).toBe("GDDR6X");
     expect(Values.memoryType("DDR5 UDIMM")).toBe("DDR5");
     expect(Values.memoryType("LPDDR5")).toBeUndefined();
-    expect(Values.usbGeneration("USB 3.2 Gen 2x2")).toBe("3.2");
-    expect(Values.usbGeneration("USB4")).toBe("4");
     expect(Values.hdmi("2.1b")).toBe("HDMI 2.1b Type A, Standard");
     expect(Values.displayPort("1.4a")).toBe("DisplayPort 1.4a");
+  });
+
+  it.each([
+    ["1.0", ["USB 1.1", "USB1.0"]],
+    ["2.0", ["USB 2.0/1.1 ports", "USB2.0", "USB 2 Type-A"]],
+    [
+      "3.0",
+      [
+        "USB 3.0",
+        "USB3.0 Gen1",
+        "USB 3.1 Gen 1",
+        "USB 3.2 Gen1 port",
+        "USB 5Gbps",
+        "USB 3.2 Gen 1 (up to 5Gbps)",
+        "USB 3",
+      ],
+    ],
+    [
+      "3.1",
+      [
+        "USB 3.1 Gen 2",
+        "USB 3.2 Gen2",
+        "SuperSpeed USB 10Gbps",
+        "USB 3.2 Gen 1x2",
+        "USB 3.1 (10 Gb/s)",
+      ],
+    ],
+    ["3.2", ["USB 3.2 Gen 2x2", "USB3.2 Gen2x2 20Gbps", "USB 20Gbps Type-C"]],
+    ["4", ["USB4", "USB 4.0", "USB4® (40Gbps)", "USB 40Gbps"]],
+    [undefined, ["USB 3.1", "USB 3.2 Type-C", "USB 3.2 Gen 2 5Gbps", "USB", "no port"]],
+  ])("saves USB %s for its many names", (generation, names) => {
+    expect(names.map(Values.usbGeneration)).toEqual(names.map(() => generation));
+  });
+
+  it("writes the names of the brands one way", () => {
+    expect(
+      ["2.5GbE", "2500 Mbps", "Intel 2.5Gb Ethernet", "10/100/1000/2500"].map(Values.ethernetSpeed)
+    ).toEqual(Array(4).fill("2.5G"));
+    expect(["Gigabit LAN", "10/100/1000 Mbit"].map(Values.ethernetSpeed)).toEqual(["1G", "1G"]);
+    expect(Values.ethernetSpeed("10-Gigabit")).toBe("10G");
+    expect(Values.ethernetSpeed("10/100 Mbit")).toBe("10/100");
+    expect(["Intel® Z790 Express Chipset", "AMD X870E", "B650"].map(Values.chipset)).toEqual([
+      "Z790",
+      "X870E",
+      "B650",
+    ]);
+    expect(["SODIMM", "SO-DIMM", "UDIMM"].map(Values.ramFormFactor)).toEqual([
+      "SO-DIMM",
+      "SO-DIMM",
+      "DIMM",
+    ]);
+    expect(["ATX Mid Tower", "Full-Tower", "Cube"].map(Values.caseFormFactor)).toEqual([
+      "Mid-Tower",
+      "Full-Tower",
+      undefined,
+    ]);
+    expect(["Yes (full modular)", "Semi", "Non Modular", "Yes"].map(Values.modular)).toEqual([
+      "Full-Modular",
+      "Semi-Modular",
+      "Non-Modular",
+      undefined,
+    ]);
+    expect(
+      ["Hydro Dynamic Bearing", "FDB", "Double Ball Bearing", "Hydraulic"].map(Values.bearing)
+    ).toEqual(["Fluid dynamic", "Fluid dynamic", "Ball", undefined]);
+    expect(["Aluminum", "Copper", "Nickel plated copper"].map(Values.metal)).toEqual([
+      "Alluminium",
+      "Copper",
+      "Nickel-Plated Copper",
+    ]);
+  });
+});
+
+describe("parseCsv", () => {
+  it("reads quoted cells", () => {
+    expect(parseCsv('\ufeff"Name","Note"\r\n"MI300X","a, ""b""\nc"\r\n')).toEqual([
+      { Name: "MI300X", Note: 'a, "b"\nc' },
+    ]);
+  });
+});
+
+describe("names of the parts", () => {
+  it("have no trademark marks", () => {
+    const { part } = finalize({
+      part: Products.GRAPHIC_CARD,
+      name: "GeForce RTX™ 4070  SUPER",
+      code_name: "Radeon™ RX",
+      url: "https://example.com/a(TM)",
+    });
+    expect(part).toMatchObject({
+      name: "GeForce RTX 4070 SUPER",
+      code_name: "Radeon RX",
+      url: "https://example.com/a(TM)",
+    });
   });
 });

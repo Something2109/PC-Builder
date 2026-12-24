@@ -8,6 +8,8 @@
  *   --brand    Only this brand, e.g. msi.
  *   --file     Only the files whose path contains this text, e.g. mainboard.
  *   --verbose  Also print the filled fields, the unread keys and the most common issues.
+ *   --values   Print every distinct text of every column over the chosen brands, to find two names
+ *              of the same thing.
  */
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -43,6 +45,25 @@ function print(report: SourceReport, verbose: boolean) {
   console.info(`  issues\n${top(reasons, 60)}`);
 }
 
+type Texts = Record<string, Record<string, { count: number; brands: Set<string> }>>;
+
+/** Count the texts of every column, except those unique to a part. */
+function collectTexts(value: unknown, field: string, brand: string, texts: Texts) {
+  if (Array.isArray(value)) value.forEach((item) => collectTexts(item, field, brand, texts));
+  else if (value && typeof value === "object" && !(value instanceof Date)) {
+    for (const [key, item] of Object.entries(value)) {
+      if (!field && UNIQUE_FIELDS.has(key)) continue;
+      collectTexts(item, field ? `${field}.${key}` : key, brand, texts);
+    }
+  } else if (typeof value === "string") {
+    const entry = ((texts[field] ??= {})[value] ??= { count: 0, brands: new Set() });
+    entry.count++;
+    entry.brands.add(brand);
+  }
+}
+
+const UNIQUE_FIELDS = new Set(["name", "code_name", "url", "image_url"]);
+
 async function main() {
   const { values } = parseArgs({
     options: {
@@ -50,11 +71,14 @@ async function main() {
       out: { type: "string" },
       brand: { type: "string" },
       file: { type: "string" },
+      values: { type: "boolean", default: false },
       verbose: { type: "boolean", default: false },
     },
   });
 
   const names = values.brand ? [values.brand] : Object.keys(BrandMappers);
+  const texts: Texts = {};
+  const codeNames = new Map<string, string>();
   for (const name of names) {
     const mapper = BrandMappers[name];
     if (!mapper)
@@ -64,6 +88,16 @@ async function main() {
     const { parts, reports } = await mapBrand({ ...mapper, sources }, values.data);
     reports.forEach((report) => print(report, values.verbose));
 
+    for (const { code_name } of parts) {
+      const key = String(code_name).toLowerCase();
+      const other = codeNames.get(key);
+      if (other && other !== name) {
+        console.warn(`Code name "${code_name}" of ${name} is already used by ${other}`);
+      }
+      codeNames.set(key, name);
+    }
+    if (values.values) collectTexts(parts, "", name, texts);
+
     if (!values.out) continue;
     const dir = path.join(values.out, name);
     await mkdir(dir, { recursive: true });
@@ -72,6 +106,15 @@ async function main() {
       await writeFile(path.join(dir, `${product}.json`), JSON.stringify(list, null, 2));
     }
     await writeFile(path.join(dir, "report.json"), JSON.stringify(reports, null, 2));
+  }
+
+  for (const [field, entries] of Object.entries(texts).sort(([a], [b]) => a.localeCompare(b))) {
+    console.info(`${field} (${Object.keys(entries).length})`);
+    for (const [text, { count, brands }] of Object.entries(entries).sort(([a], [b]) =>
+      a.localeCompare(b, "en", { numeric: true })
+    )) {
+      console.info(`    ${String(count).padStart(5)}  ${text}  [${[...brands].join(", ")}]`);
+    }
   }
 }
 

@@ -1,9 +1,19 @@
 import Part, { Information, Infos } from "@pc-builder/shared/part";
 import { z } from "zod";
 
+import { isPortName } from "./names";
 import { MapIssue, PartDraft } from "./types";
 
 type Row = Record<string, unknown>;
+
+const TEXT_COLUMNS = new Set(["name", "code_name", "series"]);
+
+/** Names are compared and searched, so the marks some pages add are left out. */
+const plainText = (text: string) =>
+  text
+    .replace(/[®™©]|\((?:R|TM)\)/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
 
 /**
  * The columns that, with the part id, are the primary key of the one-to-many tables
@@ -27,6 +37,11 @@ export const ROW_KEYS: { [key in Infos]?: readonly string[] } = {
   [Infos.CPU_BLOCK_SOCKET]: ["socket"],
   [Infos.EXTERNAL_PORTS]: ["type", "name"],
 };
+
+const PORT_TABLES = {
+  [Infos.EXTERNAL_PORTS]: "external_ports",
+  [Infos.GRAPHIC_CARD_PORT]: "graphic_card_port",
+} as const;
 
 const MAX_STRING = 255;
 /** `count` columns are TINYINT. */
@@ -102,7 +117,8 @@ export function finalize(draft: PartDraft): { part: Part.DTO | null; issues: Map
   for (const [key, value] of Object.entries(draft)) {
     if (isEmpty(value)) continue;
     if (!infos.has(key)) {
-      basic[key] = typeof value === "string" ? value.trim() : value;
+      if (typeof value !== "string") basic[key] = value;
+      else basic[key] = TEXT_COLUMNS.has(key) ? plainText(value) : value.trim();
       continue;
     }
 
@@ -129,7 +145,17 @@ export function finalize(draft: PartDraft): { part: Part.DTO | null; issues: Map
             value: JSON.stringify(row),
           });
         }
-        return missing.length === 0;
+        if (missing.length > 0) return false;
+
+        const isPort = key === Infos.EXTERNAL_PORTS || key === Infos.GRAPHIC_CARD_PORT;
+        if (!isPort || isPortName(PORT_TABLES[key], String(row.type), String(row.name)))
+          return true;
+        issues.push({
+          field: `${key}.name`,
+          reason: `not a final name of ${row.type}`,
+          value: String(row.name),
+        });
+        return false;
       });
     if (rows.length > 0) result[key] = mergeRows(rows, keys);
   }
