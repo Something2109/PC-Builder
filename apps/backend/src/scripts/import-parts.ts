@@ -1,3 +1,14 @@
+/**
+ * Save the parts mapped by `map-data --out <dir>` of the crawler in the database.
+ * The parts the database already has are never changed nor added again.
+ *
+ * Usage: import-parts --dir <dir> [--apply] [--brand name] [--product name] [--report file]
+ *   --dir      The folder with <brand>/<product>.json.
+ *   --apply    Save the parts. Without it, only tell what would happen.
+ *   --brand    Only this folder, e.g. msi.
+ *   --product  Only this product, e.g. mainboard.
+ *   --report   Write the skipped and the failed parts to this JSON file.
+ */
 import Part, { Mapping, Products } from "@pc-builder/shared/part";
 import { readdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -10,19 +21,7 @@ import { CdnService } from "../cdn/cdn.service";
 import { DuplicateFinder, Identity } from "../part/service/duplicates";
 import { SequelizeCRUDService } from "../part/service/SequelizeCRUD.service";
 
-/**
- * Save the parts mapped by `map-data --out <dir>` of the crawler in the database.
- * The parts the database already has are never changed nor added again.
- *
- * Usage: import-parts --dir <dir> [--apply] [--brand name] [--product name] [--report file]
- *   --dir      The folder with <brand>/<product>.json.
- *   --apply    Save the parts. Without it, only tell what would happen.
- *   --brand    Only this folder, e.g. msi.
- *   --product  Only this product, e.g. mainboard.
- *   --report   Write the skipped and the failed parts to this JSON file.
- */
 import "reflect-metadata";
-import "dotenv/config";
 
 type Stored = Identity & { id: string };
 type Imported = Part.DTO & Identity;
