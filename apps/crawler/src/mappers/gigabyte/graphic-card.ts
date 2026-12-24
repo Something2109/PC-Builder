@@ -200,6 +200,23 @@ function ports(text: string | undefined, context: MapContext): Ports {
   });
 }
 
+/**
+ * The chips of the first PCI Express generation, whose pages only tell `PCI-E`: GeForce PCX (also
+ * sold as FX 5300 Ultra), GeForce 6, Radeon X300 to X1950 and Radeon HD 2000.
+ */
+const FIRST_PCIE = /GeForce (?:PCX \d{4}|FX 5300|6\d{3})\b|Radeon (?:X\d{3,4}|HD 2\d{3})\b/i;
+
+function pcieVersion(bus: string | undefined, gpu: string, context: MapContext) {
+  const version = number(bus?.match(/PCI-E\s*\d.*/)?.[0]);
+  if (!bus || version) return version;
+  if (/^PCI-E$/i.test(bus.trim()) && FIRST_PCIE.test(gpu)) {
+    context.issue("graphic_card_spec.pcie", "no PCIe version, taken from the chip", gpu);
+    return 1;
+  }
+  context.issue("graphic_card_spec.pcie", "no PCIe version", bus);
+  return undefined;
+}
+
 const IGNORED = [
   /^(CUDA® Cores|Stream Processors|RTX-OPS|Shader Clock|Process Technology)$/,
   /^(Digital|Analog) max resolution$/,
@@ -221,9 +238,7 @@ const GraphicCard: MapperSource = {
     }
     record.ignore(...IGNORED);
 
-    const bus = read(record, "Card Bus");
-    const pcie = number(bus?.match(/PCI-E\s*\d.*/)?.[0]);
-    if (bus && !pcie) context.issue("graphic_card_spec.pcie", "no PCIe version", bus);
+    const pcie = pcieVersion(read(record, "Card Bus"), gpu, context);
 
     const psu = read(record, "Recommended PSU");
     const power = read(record, "Power Connectors");

@@ -255,7 +255,7 @@ describe("Gigabyte graphic cards", () => {
     expect(unread).toEqual([]);
   });
 
-  it("keeps the memory on board of an old card without PCIe version", () => {
+  it("keeps the memory on board of an old card, with the PCIe version of its chip", () => {
     const { parts, issues, unread } = map(GraphicCard, {
       url: "https://www.gigabyte.com/Graphics-Card/GV-NX62TC256D8",
       Model: "GV-NX62TC256D8",
@@ -275,13 +275,36 @@ describe("Gigabyte graphic cards", () => {
         code_name: "GV-NX62TC256D8",
         brand: "Gigabyte",
         url: "https://www.gigabyte.com/Graphics-Card/GV-NX62TC256D8",
+        graphic_card_spec: { pcie: 1 },
         gpu_memory: { type: "DDR SGRAM", capacity: 0.125 },
       },
     ]);
     expect(issues).toEqual([
-      { field: "graphic_card_spec.pcie", reason: "no PCIe version", value: "PCI-E" },
+      {
+        field: "graphic_card_spec.pcie",
+        reason: "no PCIe version, taken from the chip",
+        value: "GeForce 6200 with TurboCache",
+      },
     ]);
     expect(unread).toEqual([]);
+  });
+
+  it.each([
+    ["AGP", "Radeon X1550"],
+    ["PCI-E", "Radeon HD 3850"],
+    ["PCI-E", "GeForce 8600 GT"],
+  ])("does not guess the version of %s on a %s", (bus, gpu) => {
+    const { parts, issues } = map(GraphicCard, {
+      url: "https://www.gigabyte.com/Graphics-Card/GV-TEST",
+      Model: "GV-TEST",
+      "Graphics Processing": gpu,
+      "Card Bus": bus,
+    });
+
+    expect(parts[0]).not.toHaveProperty("graphic_card_spec");
+    expect(issues).toEqual([
+      { field: "graphic_card_spec.pcie", reason: "no PCIe version", value: bus },
+    ]);
   });
 
   it("reports the clocks swapped by the source", () => {
