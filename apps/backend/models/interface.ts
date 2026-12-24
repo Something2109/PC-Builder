@@ -21,6 +21,19 @@ const PartDefaultScope = {
   },
 };
 
+/**
+ * A processor sold for several sockets has them in one value, as `LGA775, PGA478`,
+ * and is found by each of them.
+ */
+const socketFilter = (sockets: string[]) => ({
+  [Op.or]: [
+    { [Op.in]: sockets },
+    ...sockets
+      .flatMap((socket) => [`${socket}, %`, `%, ${socket}`, `%, ${socket}, %`])
+      .map((pattern) => ({ [Op.like]: pattern })),
+  ],
+});
+
 function defaultFilter<T extends Model<Attributes, any>, Attributes extends {}>(options?: {
   [key in keyof Attributes]?: string[] | number[];
 }) {
@@ -37,6 +50,8 @@ function defaultFilter<T extends Model<Attributes, any>, Attributes extends {}>(
 
     if (typeof data[0] === "number" && targetKey !== "brandId" && targetKey !== "seriesId") {
       acc[targetKey] = { [Op.between]: data };
+    } else if (key === "socket") {
+      acc[targetKey] = socketFilter(data as string[]);
     } else {
       acc[targetKey] = entries;
     }

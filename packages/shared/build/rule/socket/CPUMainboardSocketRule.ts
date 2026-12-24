@@ -9,6 +9,9 @@ const attributes = {
 
 type Key = keyof typeof attributes;
 
+/** A processor sold for several sockets has them in one value: `LGA775, PGA478`. */
+const splitSockets = (sockets: string) => sockets.split(",").map((socket) => socket.trim());
+
 const CPUMainboardSocketRule: AttributeRule<typeof attributes> = {
   name: "CPU Mainboard Socket Compatibility Rule",
 
@@ -22,7 +25,7 @@ const CPUMainboardSocketRule: AttributeRule<typeof attributes> = {
 
     const issues: IssueDraft<Key>[] = [];
 
-    if (cpu_socket !== mainboard_socket) {
+    if (!splitSockets(cpu_socket).includes(mainboard_socket)) {
       issues.push(
         issue(
           "CPU_SOCKET_MISMATCH",
@@ -41,7 +44,7 @@ const CPUMainboardSocketRule: AttributeRule<typeof attributes> = {
     const result: ReturnType<typeof this.filter> = {};
 
     if (cpu_socket) {
-      result.mainboard_socket = [cpu_socket];
+      result.mainboard_socket = splitSockets(cpu_socket);
     }
 
     if (mainboard_socket) {
