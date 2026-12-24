@@ -67,6 +67,13 @@ export function memoryItems(text: string): MemoryItem[] {
   });
 }
 
+/**
+ * `DDR 1333` and `LPDDR 1333/1600` are of the third generation: the second one ends at 1066 MT/s
+ * and the fourth one is faster. The other processors of these families state it.
+ */
+const isThird = ({ type, speeds }: MemoryItem) =>
+  !/\d/.test(type) && speeds.length > 0 && speeds.every((speed) => speed >= 1333 && speed <= 1600);
+
 const generation = (type: string) =>
   Number(type.match(/\d/)?.[0] ?? 0) - (/^LP/.test(type) ? 0.5 : 0);
 
@@ -76,7 +83,11 @@ const generation = (type: string) =>
  * bandwidth to the types it can be computed from.
  */
 export function memoryRows(text: string | undefined, limits: Limits, context: MapContext) {
-  const items = memoryItems(text ?? "");
+  const items = memoryItems(text ?? "").map((item) => {
+    if (!isThird(item)) return item;
+    context.issue("cpu_memory.type", "generation not stated: the one of the speed", text);
+    return { ...item, type: `${item.type}3` };
+  });
   if (items.length === 0) {
     const known = Object.entries(limits).filter(([, value]) => value !== undefined);
     if (text || known.length > 0) {

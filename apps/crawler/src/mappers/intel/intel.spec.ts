@@ -7,6 +7,24 @@ import { apiVersion, familyName, graphicsName, plainName, seriesName } from "./t
 const cpu = (raw: Record<string, unknown>) => mapRecord("Intel", CPU, raw);
 const gpu = (raw: Record<string, unknown>) => mapRecord("Intel", GPU, raw);
 
+describe("Intel memory without generation", () => {
+  const memory = (types: string) =>
+    cpu({
+      Model: "Intel® Core™ i3-5005U Processor",
+      "Processor Number": "i3-5005U",
+      "Memory Types": types,
+    }).parts[0].cpu_memory?.map(({ type, speed }) => `${type} ${speed}`);
+
+  it("takes the third one for the speeds that only it has", () => {
+    expect(memory("DDR 1333")).toEqual(["DDR3 1333"]);
+    expect(memory("DDR3L 1333/1600  LPDDR 1333 /1600")).toEqual(["DDR3 1600", "LPDDR3 1600"]);
+  });
+
+  it("does not guess from another speed", () => {
+    expect(memory("DDR 800") ?? []).toEqual([]);
+  });
+});
+
 describe("Intel processors", () => {
   it("maps a hybrid processor, with a row for each kind of core and of memory", () => {
     const { parts, issues } = cpu({
