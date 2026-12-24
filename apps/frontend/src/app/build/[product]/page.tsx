@@ -3,9 +3,10 @@
 import useProductSummary from "@/features/build/hooks/ProductSummary";
 import { useBuildContext } from "@/features/build/hooks/BuildContext";
 import SummaryTable from "@/features/part/components/summary/SummaryTable";
+import { SortSelect } from "@/features/part/components/filter/SortSelect";
 import { FilterBar } from "@/features/part/components/filter/FilterBar";
 import Part, { Product } from "@pc-builder/shared/part";
-import { use, useCallback } from "react";
+import { use, useCallback, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import LoadingPanel from "@/ui/Feedback/LoadingPanel";
@@ -21,8 +22,24 @@ export default function BuildProductSummary({
   const router = useRouter();
   const { product } = use(productParams);
   const { details, add: addDetails } = useBuildContext();
-  const { loading, data, params, page, includeBuild, setParams, setPage, setIncludeBuild } =
-    useProductSummary(product);
+  const {
+    loading,
+    data,
+    params,
+    page,
+    includeBuild,
+    setParams,
+    setPage,
+    setIncludeBuild,
+    refetch,
+  } = useProductSummary(product);
+
+  // The filter fields keep their own state: a new key empties them on reset.
+  const [filterKey, setFilterKey] = useState(0);
+  const clearFilters = () => {
+    setParams(new FormData());
+    setFilterKey((key) => key + 1);
+  };
 
   const add = useCallback(
     (defaultValue: Part.Summary) => {
@@ -32,21 +49,8 @@ export default function BuildProductSummary({
     [router, addDetails]
   );
 
-  if (loading)
-    return <LoadingPanel className="h-[70vh]" text={`Loading ${Product.Label[product]}s`} />;
-
-  if (!data)
-    return (
-      <ErrorPanel
-        className="h-[70vh]"
-        text={`Cannot find any ${Product.Label[product]} right now...`}
-        reset={() => {}}
-      />
-    );
-
   const addable = !details[product] || Array.isArray(details[product]);
 
-  // eslint-disable-next-line react-hooks/rules-of-hooks
   const selectColumn: (cols: ColumnDef<Part.Summary>[]) => ColumnDef<Part.Summary>[] = useCallback(
     (cols) => {
       return [
@@ -76,6 +80,18 @@ export default function BuildProductSummary({
     [add, addable]
   );
 
+  if (loading)
+    return <LoadingPanel className="h-[70vh]" text={`Loading ${Product.Label[product]}s`} />;
+
+  if (!data)
+    return (
+      <ErrorPanel
+        className="h-[70vh]"
+        text={`Cannot find any ${Product.Label[product]} right now...`}
+        reset={refetch}
+      />
+    );
+
   return (
     <div className="w-full space-y-6">
       {/* Breadcrumbs / Header */}
@@ -90,7 +106,8 @@ export default function BuildProductSummary({
           Select {Product.Label[product]}
         </h1>
         <p className="text-sm text-text/60 mt-1">
-          Showing {data.total} compatible components based on your search and filters.
+          Showing {data.total} {includeBuild ? "compatible " : ""}components based on your search
+          and filters.
         </p>
       </div>
 
@@ -108,6 +125,8 @@ export default function BuildProductSummary({
             </summary>
             <div className="mt-4 pt-4 border-t border-border/60">
               <FilterBar
+                key={filterKey}
+                onClear={clearFilters}
                 action={(formData: FormData) => setParams(formData)}
                 className="w-full"
                 part={product}
@@ -120,6 +139,8 @@ export default function BuildProductSummary({
           <div className="hidden lg:block border border-border rounded-2xl bg-card p-5 shadow-sm space-y-4">
             <h2 className="text-lg font-bold text-text border-b border-border/60 pb-3">Filters</h2>
             <FilterBar
+              key={filterKey}
+              onClear={clearFilters}
               action={(formData: FormData) => setParams(formData)}
               className="w-full"
               part={product}
@@ -154,6 +175,7 @@ export default function BuildProductSummary({
                 </div>
               </label>
             </div>
+            <SortSelect params={params} onChange={setParams} />
           </div>
 
           {/* Product Table */}

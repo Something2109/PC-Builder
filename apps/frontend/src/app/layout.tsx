@@ -6,6 +6,7 @@ import { ThemeBody } from "@/layout/Body";
 import Footer from "@/layout/Footer";
 import Header from "@/layout/Header";
 import QueryProvider from "@/layout/QueryProvider";
+import { themeScript } from "@/layout/theme";
 
 import "../../public/stylesheets/globals.css";
 
@@ -29,7 +30,11 @@ export default async function RootLayout({
   const user = await verifyToken();
 
   return (
-    <html lang="en" className={`${inter.variable} ${outfit.variable}`}>
+    // The theme script adds the class before React hydrates.
+    <html lang="en" className={`${inter.variable} ${outfit.variable}`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+      </head>
       <QueryProvider>
         <AuthWrapper user={user}>
           <ThemeBody>

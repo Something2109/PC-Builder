@@ -11,7 +11,7 @@ const Components: InfoComponentObject<
   brand: ({ defaultValue: value }) => value,
   series: ({ defaultValue: value }) => value,
   launch_date: ({ defaultValue: value }) =>
-    new Date(value ?? new Date()).toISOString().slice(0, 10),
+    value ? new Date(value).toISOString().slice(0, 10) : null,
 };
 
 const PartInfo = InfoComponent(Components, Part.Label);

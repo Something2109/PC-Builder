@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 
 import { ServerTablePagination } from "@/components/ui/Table";
 import { FilterBar } from "@/features/part/components/filter/FilterBar";
+import { LinkSortSelect } from "@/features/part/components/filter/SortSelect";
 import SummaryTable from "@/features/part/components/summary/SummaryTable";
 import { getBackendUrl } from "@/utils/api";
 
@@ -36,6 +37,7 @@ export default async function PartListPage({
   const page = options.get("page") ?? "1";
   const limit = options.get("limit") ?? process.env.PageSize ?? "10";
   options.delete("page");
+  const sortQuery = options.toString();
   options.delete("limit");
 
   return (
@@ -94,10 +96,11 @@ export default async function PartListPage({
         {/* Main Content Column */}
         <div className="lg:col-span-3 space-y-6">
           {/* Results Summary Bar */}
-          <div className="flex justify-between items-center p-4 rounded-2xl border border-border bg-card shadow-sm">
+          <div className="flex flex-wrap justify-between items-center gap-3 p-4 rounded-2xl border border-border bg-card shadow-sm">
             <span className="text-sm font-semibold text-text/50">
               Showing {data.total} item{data.total !== 1 ? "s" : ""}
             </span>
+            <LinkSortSelect path={`/part/${part}`} query={sortQuery} />
           </div>
 
           {/* Part List Table */}

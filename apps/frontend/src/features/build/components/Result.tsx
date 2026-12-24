@@ -6,14 +6,13 @@ import {
   IssueCategory,
   formatIssue,
   groupIssuesByCategory,
-  summarizeIssues,
 } from "@pc-builder/shared/build/issue";
 import { useBuildContext } from "@/features/build/hooks/BuildContext";
 import { useValidation } from "@/features/build/hooks/Validation";
+import { splitIssues } from "@/features/build/utils/status";
 
 /** Display order of the categories, from the most blocking to the least. */
 const CategoryOrder = [
-  IssueCategory.MISSING_PART,
   IssueCategory.CONFLICT,
   IssueCategory.INCOMPATIBLE,
   IssueCategory.SIZE_NOT_FIT,
@@ -64,6 +63,7 @@ export default function BuildResultList() {
   const {
     result: { issues },
     validated,
+    pending,
     error: requestError,
   } = useValidation();
   const { details } = useBuildContext();
@@ -83,8 +83,9 @@ export default function BuildResultList() {
   if (!validated) {
     return (
       <div className="text-xs text-text/50 text-center py-4 bg-slate-50/5 rounded-xl border border-dashed border-border/80">
-        Click <strong className="text-accent-indigo">Check</strong> above to verify component
-        compatibility.
+        {pending
+          ? "Checking your parts..."
+          : "Choose a part and its compatibility is checked automatically."}
       </div>
     );
   }
@@ -95,13 +96,24 @@ export default function BuildResultList() {
       .map((part) => [part.id, part.name] as const)
   );
 
-  const { status, errors } = summarizeIssues(issues);
-  const groups = groupIssuesByCategory(issues);
+  const { missing, others, errors, warnings } = splitIssues(issues);
+  const groups = groupIssuesByCategory(others);
   const categoryGroups = CategoryOrder.filter((category) => groups[category]).map((category) => (
     <CategoryGroup key={category} category={category} issues={groups[category]!} names={names} />
   ));
 
-  if (status !== "incompatible") {
+  const missingParts = missing.length > 0 && (
+    <div className="p-3 rounded-xl border border-border bg-slate-50/5 text-xs space-y-1.5">
+      <span className="font-bold block text-text">Still to choose ({missing.length})</span>
+      {missing.map((issue, index) => (
+        <span key={`${issue.code}-${index}`} className="text-text/60 block leading-normal">
+          {formatIssue(issue.code, issue.params as never)}
+        </span>
+      ))}
+    </div>
+  );
+
+  if (errors === 0) {
     return (
       <div className="space-y-3">
         <div className="rounded-xl border border-mint/20 bg-mint/10 p-4 text-mint flex gap-3 items-start">
@@ -119,15 +131,18 @@ export default function BuildResultList() {
             />
           </svg>
           <div className="space-y-0.5">
-            <h4 className="text-sm font-bold">Fully Compatible!</h4>
+            <h4 className="text-sm font-bold">
+              {missing.length > 0 || warnings > 0 ? "No Conflicts Found" : "Fully Compatible!"}
+            </h4>
             <p className="text-[11px] text-mint/80">
-              {status === "incomplete"
-                ? "No incompatibility found, but some checks lack part information."
+              {warnings > 0
+                ? "Some checks could not run fully because part information is missing."
                 : "All active compatibility checks passed successfully."}
             </p>
           </div>
         </div>
         {categoryGroups}
+        {missingParts}
       </div>
     );
   }
@@ -161,6 +176,7 @@ export default function BuildResultList() {
 
       {/* Scrollable Issue Groups */}
       <div className="space-y-2 max-h-[300px] overflow-y-auto pr-1">{categoryGroups}</div>
+      {missingParts}
     </div>
   );
 }

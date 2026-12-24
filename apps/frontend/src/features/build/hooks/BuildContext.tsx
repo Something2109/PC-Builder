@@ -2,7 +2,9 @@
 
 import Build from "@pc-builder/shared/build";
 import Part, { Products } from "@pc-builder/shared/part";
-import { createContext, useContext, useReducer, useState } from "react";
+import { createContext, useContext, useEffect, useReducer, useState } from "react";
+
+import { loadBuild, saveBuild } from "../utils/storage";
 
 type DetailMapping<T = Part.DTO> = {
   [key in Products]?: T[];
@@ -17,12 +19,16 @@ const ArrayProducts = new Set<Products>([
 ]);
 
 class BuildDetailBuilder {
-  private readonly details: DetailMapping<Part.Summary>;
+  private details: DetailMapping<Part.Summary> = {};
 
   constructor(details: Build.Details<Part.Summary>) {
+    this.replace(details);
+  }
+
+  replace(details: Build.Details<Part.Summary>) {
     this.details = Object.values(Products).reduce((acc, product) => {
       if (Array.isArray(details[product])) {
-        acc[product] = details[product];
+        acc[product] = [...details[product]];
       } else {
         acc[product] = details[product] ? [details[product]] : [];
       }
@@ -82,7 +88,8 @@ class BuildDetailBuilder {
   detail(): Build.Details<Part.Summary> {
     const entries = Object.entries(this.details)
       .map(([key, list]) => {
-        if (ArrayProducts.has(key as Products)) return [key, list];
+        // A new array each time, so the tables showing it notice the change.
+        if (ArrayProducts.has(key as Products)) return [key, [...list]];
 
         return [key, list[0]];
       })
@@ -99,6 +106,19 @@ function useBuildDetails(defaultValue: Build.Details<Part.Summary>) {
     null,
     () => ({ details: builder.detail(), list: builder.list() })
   );
+
+  // The server cannot read the saved build, so it is restored after the first render.
+  const [restored, setRestored] = useState(false);
+
+  useEffect(() => {
+    builder.replace(loadBuild());
+    setDetails();
+    setRestored(true);
+  }, [builder]);
+
+  useEffect(() => {
+    if (restored) saveBuild(details);
+  }, [restored, details]);
 
   const add = (summary: Part.Summary) => {
     const result = builder.add(summary.part, summary);

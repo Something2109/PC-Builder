@@ -2,6 +2,7 @@
 
 import BuildProductList from "@/features/build/components/List";
 import BuildValidateForm from "@/features/build/components/BuildValidateForm";
+import MobileStatusBar from "@/features/build/components/MobileStatusBar";
 import BuildResultList from "@/features/build/components/Result";
 import { useBuildContext } from "@/features/build/hooks/BuildContext";
 import Part, { Products } from "@pc-builder/shared/part";
@@ -44,7 +45,7 @@ export default function BuildPage() {
   const hasPsuSuccess = selectedPsuWattage > 0 && maxMinPsu > 0 && selectedPsuWattage >= maxMinPsu;
 
   return (
-    <div className="w-full space-y-6">
+    <div className="w-full space-y-6 pb-16 lg:pb-0">
       {/* Header */}
       <div className="border-b border-border pb-5">
         <h1 className="text-3xl font-extrabold tracking-tight text-text">PC Build Planner</h1>
@@ -139,7 +140,10 @@ export default function BuildPage() {
           </div>
 
           {/* Validation Form and Results */}
-          <div className="rounded-2xl border border-border bg-card p-6 shadow-sm space-y-4">
+          <div
+            id="compatibility"
+            className="scroll-mt-24 rounded-2xl border border-border bg-card p-6 shadow-sm space-y-4"
+          >
             <div className="flex items-center justify-between">
               <h2 className="text-xl font-bold tracking-tight text-text">Compatibility</h2>
               <BuildValidateForm />
@@ -148,6 +152,8 @@ export default function BuildPage() {
           </div>
         </div>
       </div>
+
+      <MobileStatusBar target="compatibility" />
     </div>
   );
 }

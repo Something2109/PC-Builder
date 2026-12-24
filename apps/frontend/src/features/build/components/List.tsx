@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useBuildContext } from "@/features/build/hooks/BuildContext";
+import { splitIssues } from "@/features/build/utils/status";
 import { IssueSeverity, filterIssues, formatIssue } from "@pc-builder/shared/build/issue";
 import { useValidation } from "@/features/build/hooks/Validation";
 import SummaryTable from "@/features/part/components/summary/SummaryTable";
@@ -46,11 +47,11 @@ function ProductTypeComponent({ product }: { product: Products }) {
   if (!Array.isArray(details) && details) details = [details];
 
   const addable = !context[product] || Array.isArray(context[product]);
-  // Every error about this product (missing part, incompatibility, size...).
+  // Every conflict about this product. The parts still to choose are listed with the result.
   const errorMessages = [
     ...new Set(
-      filterIssues(issues, { product, severity: IssueSeverity.ERROR }).map((issue) =>
-        formatIssue(issue.code, issue.params as never)
+      filterIssues(splitIssues(issues).others, { product, severity: IssueSeverity.ERROR }).map(
+        (issue) => formatIssue(issue.code, issue.params as never)
       )
     ),
   ];

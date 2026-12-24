@@ -1,15 +1,15 @@
 "use client";
 
-import { startTransition } from "react";
-import { useBuildContext } from "@/features/build/hooks/BuildContext";
 import { useValidation } from "@/features/build/hooks/Validation";
 
+/** The state of the automatic check, with a button to run it again when it failed. */
 export default function BuildValidateForm() {
-  const { list } = useBuildContext();
-  const { validate, pending } = useValidation();
+  const { revalidate, pending, error } = useValidation();
+
+  if (!pending && !error) return null;
 
   return (
-    <form action={() => startTransition(() => validate(list))}>
+    <div aria-live="polite">
       {pending ? (
         <div className="flex items-center gap-2 text-xs text-text/60 font-bold">
           <svg className="animate-spin h-4 w-4 text-accent-indigo" fill="none" viewBox="0 0 24 24">
@@ -31,12 +31,13 @@ export default function BuildValidateForm() {
         </div>
       ) : (
         <button
-          type="submit"
+          type="button"
+          onClick={revalidate}
           className="px-3 py-1.5 text-xs font-bold text-white bg-accent-indigo hover:bg-accent-indigo/90 rounded-xl transition-all duration-200 cursor-pointer shadow-sm hover:shadow-md active:scale-95"
         >
-          Check
+          Try again
         </button>
       )}
-    </form>
+    </div>
   );
 }

@@ -12,7 +12,8 @@ type ProductLoad = {
   params: URLSearchParams;
   page: number;
   includeBuild: boolean;
-  setParams: (params: FormData) => void;
+  setParams: (params: FormData | URLSearchParams) => void;
+  refetch: () => void;
   setPage: (num: number) => void;
   setIncludeBuild: (val: boolean) => void;
 };
@@ -23,9 +24,14 @@ function useProductSummary(product: Products): ProductLoad {
   const [includeBuild, setIncludeBuild] = useState(true);
   const [params, setParamsState] = useState(() => new URLSearchParams());
 
-  const setParams = (formData: FormData) => {
+  const setParams = (values: FormData | URLSearchParams) => {
+    const next = new URLSearchParams();
+    values.forEach((value, key) => {
+      if (typeof value === "string" && value.trim() !== "") next.append(key, value);
+    });
+
     setPage(1);
-    setParamsState(new URLSearchParams(formData.entries().toArray() as string[][]));
+    setParamsState(next);
   };
 
   const [prevProduct, setPrevProduct] = useState(product);
@@ -36,7 +42,11 @@ function useProductSummary(product: Products): ProductLoad {
     setIncludeBuild(true);
   }
 
-  const { data = null, isLoading: loading } = useQuery<API.Payload<Part.Summary> | null>({
+  const {
+    data = null,
+    isLoading: loading,
+    refetch,
+  } = useQuery<API.Payload<Part.Summary> | null>({
     queryKey: ["productSummary", product, params.toString(), page, includeBuild, list],
     queryFn: async () => {
       try {
@@ -68,6 +78,7 @@ function useProductSummary(product: Products): ProductLoad {
     setParams,
     setPage,
     setIncludeBuild,
+    refetch: () => void refetch(),
   };
 }
 

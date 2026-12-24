@@ -23,7 +23,7 @@ const title: { [key in Products]: string } = {
 
 export default function PartList({ path }: { path: string }) {
   return (
-    <nav className="flex flex-row justify-between flex-wrap gap-2">
+    <nav className="flex flex-row gap-2 overflow-x-auto pb-2 md:flex-wrap md:justify-between md:overflow-visible md:pb-0">
       {Object.values(Products).map((part) => (
         <LinkButton
           image={`/images/icons/${part}.png`}
@@ -45,7 +45,7 @@ type LinkButtonProps = {
 
 function LinkButton({ image, title, link }: LinkButtonProps) {
   return (
-    <RedirectButton className="flex flex-row" href={link}>
+    <RedirectButton className="flex flex-row shrink-0 whitespace-nowrap" href={link}>
       <picture className="size-6 md:size-8">
         <Image
           src={image}
