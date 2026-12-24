@@ -22,7 +22,25 @@ const SHARED_NUMBERS = new Set(
 );
 
 /** Sold as a BGA and as a PGA processor, which the source lists in two records. */
-const NUMBERS_PER_SOCKET = new Set(["i5-3230m", "i7-3632qm", "i5-3210m", "i7-3612qm"]);
+const LISTED_PER_SOCKET = new Set(["i5-3230M", "i7-3632QM", "i5-3210M", "i7-3612QM"]);
+
+/** Join the two records, which only differ in the socket, as the source does for the others. */
+export function joinSockets(records: Record<string, unknown>[]) {
+  const first = new Map<unknown, Record<string, unknown>>();
+  return records.flatMap((record) => {
+    const processorNumber = record["Processor Number"] as string;
+    if (!LISTED_PER_SOCKET.has(processorNumber)) return [record];
+
+    const other = first.get(processorNumber);
+    if (other) {
+      other["Sockets Supported"] += ` | ${record["Sockets Supported"]}`;
+      return [];
+    }
+    const joined = { ...record };
+    first.set(processorNumber, joined);
+    return [joined];
+  });
+}
 
 /** Features, documents and platform details without a column. */
 const IGNORED: (string | RegExp)[] = [
@@ -60,7 +78,7 @@ const frequency = (text?: string) => gigahertz(text)[0];
 const architecture = (text?: string) =>
   text?.replace(/^Products formerly /, "").replace(/^KABY LAKE$/, "Kaby Lake");
 
-function codeName(written: string | undefined, model: string, socketName?: string) {
+function codeName(written: string | undefined, model: string) {
   // `E3-1285V6` and `E3-1230Lv3` are the `E3-1285 v6` and `E3-1230L v3` of the model names
   const processorNumber = written?.replace(/ ?v(\d)$/i, " v$1");
   // Boxes with an Optane drive: `Core i5+8400 Processor (...) includes Optane Memory`
@@ -68,7 +86,6 @@ function codeName(written: string | undefined, model: string, socketName?: strin
   if (bundle) return bundle;
 
   const key = processorNumber?.toLowerCase();
-  if (key && NUMBERS_PER_SOCKET.has(key)) return `${processorNumber} (${socketName})`;
   if (key && !SHARED_NUMBERS.has(key)) return processorNumber;
   return model
     .replace(/\b(?:Intel|Processor|supporting HT Technology)\b/gi, "")
@@ -170,6 +187,7 @@ function graphics(record: RecordReader, context: MapContext): PartDraft {
 const CPU: MapperSource = {
   file: "parts/arkintel/cpu.json",
   product: Products.CPU,
+  records: (content) => joinSockets(content as Record<string, unknown>[]),
 
   map(record, context) {
     const collection = plainName(record.text("Product Collection"));
@@ -200,7 +218,7 @@ const CPU: MapperSource = {
 
     const draft: PartDraft = {
       name: model,
-      code_name: codeName(record.text("Processor Number"), model, socketName),
+      code_name: codeName(record.text("Processor Number"), model),
       series: seriesName(collection),
       launch_date,
       [Infos.CPU_SPEC]: {

@@ -103,10 +103,11 @@ async function main() {
   const filled: object[] = [];
   const notFilled: object[] = [];
 
-  // A stored part found for two new ones, as two sockets of a processor, fits neither for sure
+  // A stored part found for two new ones fits neither for sure
   const matches = new Map<string, number>();
   for (const { part } of values.fill ? all : []) {
-    const id = finder.find(part)?.of.id;
+    const { of, isOther } = finder.find(part) ?? {};
+    const id = isOther ? undefined : of?.id;
     if (id) matches.set(id, (matches.get(id) ?? 0) + 1);
   }
   const failed: object[] = [];
@@ -126,7 +127,7 @@ async function main() {
       if (!values.fill) continue;
 
       const problem =
-        of.part !== part.part
+        duplicate.isOther || of.part !== part.part
           ? "other product"
           : (matches.get(of.id) ?? 0) > 1
             ? "stored part of several"

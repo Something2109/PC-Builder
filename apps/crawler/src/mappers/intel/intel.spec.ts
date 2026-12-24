@@ -1,5 +1,5 @@
 import { mapRecord } from "../core/run";
-import CPU from "./cpu";
+import CPU, { joinSockets } from "./cpu";
 import GPU from "./gpu";
 import { revisedSocket, sockets } from "./socket";
 import { apiVersion, familyName, graphicsName, plainName, seriesName } from "./text";
@@ -397,8 +397,8 @@ describe("Intel processors", () => {
     ]);
   });
 
-  it("tells the BGA and the PGA version of a number apart, and reads DDR3L as DDR3", () => {
-    const { parts, issues } = cpu({
+  it("joins the BGA and the PGA record of a processor, and reads DDR3L as DDR3", () => {
+    const bga = {
       Model: "Intel® Core™ i5-3230M Processor",
       "Product Collection": "Legacy Intel® Core™ Processors",
       "Code Name": "Products formerly Ivy Bridge",
@@ -420,19 +420,23 @@ describe("Intel processors", () => {
       "Graphics Max Dynamic Frequency": "1.10 GHz",
       "Sockets Supported": "FCBGA1023",
       "Intel® Hyper-Threading Technology ‡": "Yes",
-    });
+    };
+    const other = { ...bga, "Processor Number": "i5-3340M" };
+    const joined = joinSockets([bga, other, { ...bga, "Sockets Supported": "PPGA988" }]);
+    expect(joined).toEqual([{ ...bga, "Sockets Supported": "FCBGA1023 | PPGA988" }, other]);
+    const { parts, issues } = cpu(joined[0]);
 
     expect(parts).toEqual([
       {
         part: "cpu",
         name: "Intel Core i5-3230M Processor",
-        code_name: "i5-3230M (BGA1023)",
+        code_name: "i5-3230M",
         brand: "Intel",
         series: "Core",
         launch_date: new Date("2013-01-01"),
         cpu_spec: {
           family: "Core i5",
-          socket: "BGA1023",
+          socket: "BGA1023, PGA988",
           total_cores: 2,
           total_threads: 4,
           lithography: "22 nm",
@@ -463,7 +467,7 @@ describe("Intel processors", () => {
         },
       },
     ]);
-    expect(issues).toEqual([]);
+    expect(issues.map(({ field }) => field)).toEqual(["cpu_spec.socket"]);
   });
 
   it("maps a server processor", () => {

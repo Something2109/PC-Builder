@@ -52,6 +52,22 @@ describe("DuplicateFinder", () => {
     expect(find([stored], cable, [plain])).toBe("name");
   });
 
+  it("tells by the page which part a stored one is", () => {
+    const psu = (name: string, code: string, page: string) =>
+      cpu(name, code, { brand: "ASUS", url: `https://rog.asus.com/${page}/` });
+    const plain = psu("ROG-STRIX-1000G", "ROG-STRIX-1000G", "rog-strix-1000g-model");
+    const cable = psu("ROG STRIX 1000W", "ROG STRIX 1000W", "rog-strix-1000g");
+    const finder = new DuplicateFinder<Identity>([plain, cable]);
+    const stored = psu("Asus ROG STRIX 1000W", "ROG-STRIX-1000G", "rog-strix-1000g");
+    finder.add(stored);
+    expect(finder.find(cable)).toEqual({ of: stored, reason: "name" });
+    expect(finder.find(plain)).toEqual({ of: stored, reason: "code name", isOther: true });
+
+    const free = new DuplicateFinder<Identity>([plain, cable]);
+    free.add({ ...stored, code_name: "ROG_STRIX_1000G" });
+    expect(free.find(plain)).toBeUndefined();
+  });
+
   it("finds the same page", () => {
     const url = "https://www.intel.com/i5-12400f";
     const stored = cpu("Alder Lake 6 cores", "x", { url: "http://intel.com/i5-12400F/" });
