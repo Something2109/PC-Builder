@@ -24,6 +24,8 @@ export enum IssueCategory {
   SIZE_NOT_FIT = "SIZE_NOT_FIT",
   /** There are more parts than the available slots or connectors. */
   CAPACITY_EXCEEDED = "CAPACITY_EXCEEDED",
+  /** The PSU does not give the power the parts need. */
+  INSUFFICIENT_POWER = "INSUFFICIENT_POWER",
   /** A part lacks the information required to check its compatibility. */
   MISSING_SPEC = "MISSING_SPEC",
 }
@@ -37,6 +39,7 @@ export const CategorySeverity: { readonly [key in IssueCategory]: IssueSeverity 
   [IssueCategory.INCOMPATIBLE]: IssueSeverity.ERROR,
   [IssueCategory.SIZE_NOT_FIT]: IssueSeverity.ERROR,
   [IssueCategory.CAPACITY_EXCEEDED]: IssueSeverity.ERROR,
+  [IssueCategory.INSUFFICIENT_POWER]: IssueSeverity.ERROR,
   [IssueCategory.MISSING_SPEC]: IssueSeverity.WARNING,
 };
 
@@ -69,9 +72,15 @@ export type IssueParams = {
   CASE_MAINBOARD_FORM_FACTOR_UNSUPPORTED: { formFactor: string };
   CASE_PSU_FORM_FACTOR_UNSUPPORTED: { formFactor: string };
   PSU_TOO_LONG: { length: number; maxLength: number };
+  CASE_RADIATOR_UNSUPPORTED: { formFactor: string };
 
   // CAPACITY_EXCEEDED
   RAM_SLOT_EXCEEDED: { sticks: number; slots: number };
+  M2_SLOT_EXCEEDED: { drives: number; slots: number };
+
+  // INSUFFICIENT_POWER
+  PSU_WATTAGE_TOO_LOW: { wattage: number; minimum: number };
+  PSU_POWER_EXCEEDED: { wattage: number; power: number };
 
   // MISSING_SPEC
   SPEC_MISSING: { product: Products; info: Infos; attribute?: string };
@@ -100,8 +109,13 @@ export const CodeCategory: { readonly [code in IssueCode]: IssueCategory } = {
   CASE_MAINBOARD_FORM_FACTOR_UNSUPPORTED: IssueCategory.SIZE_NOT_FIT,
   CASE_PSU_FORM_FACTOR_UNSUPPORTED: IssueCategory.SIZE_NOT_FIT,
   PSU_TOO_LONG: IssueCategory.SIZE_NOT_FIT,
+  CASE_RADIATOR_UNSUPPORTED: IssueCategory.SIZE_NOT_FIT,
 
   RAM_SLOT_EXCEEDED: IssueCategory.CAPACITY_EXCEEDED,
+  M2_SLOT_EXCEEDED: IssueCategory.CAPACITY_EXCEEDED,
+
+  PSU_WATTAGE_TOO_LOW: IssueCategory.INSUFFICIENT_POWER,
+  PSU_POWER_EXCEEDED: IssueCategory.INSUFFICIENT_POWER,
 
   SPEC_MISSING: IssueCategory.MISSING_SPEC,
 };
@@ -116,8 +130,7 @@ export const IssueCodes = Object.keys(CodeCategory) as IssueCode[];
  *   Without it, the issue is about every part of the product.
  */
 export type IssueTarget<K extends string = string> =
-  | { attribute: K; index?: number }
-  | { product: Products; index?: number };
+  { attribute: K; index?: number } | { product: Products; index?: number };
 
 /**
  * An issue as produced by a rule, before its targets are resolved to part ids.
