@@ -29,8 +29,8 @@ services:
       mysql-certs:
         condition: service_completed_successfully
     ports:
-      - "${DATABASE_HOST_PORT:-3306}:3306"
-      - "${DATABASE_HOST_PORT_33060:-33060}:33060"
+      - "127.0.0.1:${DATABASE_HOST_PORT:-3306}:3306"
+      - "127.0.0.1:${DATABASE_HOST_PORT_33060:-33060}:33060"
     volumes:
       - Mysql:/var/lib/mysql
       - MysqlTls:/etc/mysql/tls:ro
@@ -52,7 +52,7 @@ services:
       context: ./mongo
       dockerfile: Dockerfile
     ports:
-      - "27017:27017"
+      - "127.0.0.1:27017:27017"
     volumes:
       - Mongo:/data/db
     environment:

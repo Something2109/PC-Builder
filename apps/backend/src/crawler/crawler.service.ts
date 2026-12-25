@@ -17,6 +17,7 @@ import {
 } from "@pc-builder/shared/crawler";
 import { normalizeDomain } from "@pc-builder/shared/part/mapper/utils";
 import { Model } from "mongoose";
+import { CRAWLER_TOKEN_HEADER } from "src/utils/internal/internal.guard";
 
 import RetailProduct from "@/models/sellers/SellerProduct.entity";
 
@@ -88,7 +89,10 @@ export class CrawlerService {
     try {
       const response = await fetch(url, {
         method,
-        headers: body ? { "Content-Type": "application/json" } : undefined,
+        headers: {
+          [CRAWLER_TOKEN_HEADER]: this.configService.get<string>("CRAWLER_INGEST_TOKEN") ?? "",
+          ...(body ? { "Content-Type": "application/json" } : {}),
+        },
         body: body ? JSON.stringify(body) : undefined,
       });
 

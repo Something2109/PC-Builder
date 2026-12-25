@@ -13,7 +13,7 @@ services:
       dockerfile: ./docker/nextjs/Dockerfile
       target: prod
     ports:
-      - 4000:3000
+      - "127.0.0.1:4000:3000"
     depends_on:
       nestjs-prod:
         condition: service_healthy
@@ -42,7 +42,7 @@ services:
       dockerfile: ./docker/nextjs/Dockerfile
       target: dev
     ports:
-      - 4000:3000
+      - "127.0.0.1:4000:3000"
     environment:
       - BACKEND_HOST=http://nestjs-dev:3000
       - JWT_SECRET=${JWT_SECRET:?error}
