@@ -12,6 +12,8 @@ import {
   CrawlIngestSchema,
   CrawlTraceIngestSchema,
   CrawlTraceIngestPayload,
+  CrawlTraceQuerySchema,
+  CrawlTraceQuery,
 } from "@pc-builder/shared/crawler";
 import { Roles } from "@pc-builder/shared/user";
 import { InternalServiceGuard } from "src/utils/internal/internal.guard";
@@ -90,21 +92,7 @@ export class CrawlerController {
   // 9. GET /crawler/traces - Query crawl trace logs (Admin only)
   @Get("traces")
   @Role(Roles.ADMIN)
-  async getTraces(
-    @Query("sessionId") sessionId?: string,
-    @Query("scraperName") scraperName?: string,
-    @Query("product") product?: string,
-    @Query("status") status?: string,
-    @Query("page") page?: number,
-    @Query("limit") limit?: number
-  ) {
-    return this.crawlerService.getCrawlTraces({
-      sessionId,
-      scraperName,
-      product,
-      status,
-      page,
-      limit,
-    });
+  async getTraces(@Query(new ZodValidationPipe(CrawlTraceQuerySchema)) query: CrawlTraceQuery) {
+    return this.crawlerService.getCrawlTraces(query);
   }
 }

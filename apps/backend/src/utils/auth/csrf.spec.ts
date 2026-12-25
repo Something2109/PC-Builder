@@ -16,10 +16,16 @@ describe("skipCsrfProtection", () => {
     expect(skips("/crawler/ingest")).toBe(false);
   });
 
-  it("keeps the existing exemptions", () => {
+  it("skips the auth routes only", () => {
     expect(skips("/api/auth/login")).toBe(true);
-    expect(skips("/api/part/mapper/test")).toBe(true);
-    expect(skips("/api/part/bulk")).toBe(true);
+    expect(skips("/api/authors")).toBe(false);
     expect(skips("/api/article")).toBe(false);
+    expect(skips("/api/mapper/map/cpu")).toBe(false);
+    expect(skips("/api/part/cpu/bulk")).toBe(false);
+  });
+
+  it("ignores the query string", () => {
+    expect(skips("/api/part/cpu/some-part?a=/bulk")).toBe(false);
+    expect(skips("/api/article?next=/api/auth/login")).toBe(false);
   });
 });

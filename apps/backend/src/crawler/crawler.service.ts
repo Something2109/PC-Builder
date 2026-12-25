@@ -13,6 +13,7 @@ import {
   CrawlerSession,
   Products,
   CrawlProcessLog,
+  CrawlTraceQuery,
 } from "@pc-builder/shared/crawler";
 import { normalizeDomain } from "@pc-builder/shared/part/mapper/utils";
 import { Model } from "mongoose";
@@ -161,23 +162,9 @@ export class CrawlerService {
     }
   }
 
-  async getCrawlTraces(params: {
-    sessionId?: string;
-    scraperName?: string;
-    product?: string;
-    status?: string;
-    page?: number;
-    limit?: number;
-  }) {
-    const page = params.page ? Number(params.page) : 1;
-    const limit = params.limit ? Number(params.limit) : 50;
+  async getCrawlTraces({ page, limit, ...filters }: CrawlTraceQuery) {
     const skip = (page - 1) * limit;
-
-    const query: Record<string, any> = {};
-    if (params.sessionId) query.sessionId = params.sessionId;
-    if (params.scraperName) query.scraperName = params.scraperName;
-    if (params.product) query.product = params.product;
-    if (params.status) query.status = params.status;
+    const query = Object.fromEntries(Object.entries(filters).filter(([, value]) => value));
 
     try {
       const [list, total] = await Promise.all([

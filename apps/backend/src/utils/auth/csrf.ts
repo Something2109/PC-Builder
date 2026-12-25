@@ -4,15 +4,11 @@ import { Request } from "express";
 const CRAWLER_INTERNAL_PATHS = new Set(["/api/crawler/ingest", "/api/crawler/trace"]);
 
 /**
- * Whether a request is exempt from the CSRF protection: auth, mapper and bulk routes, and
- * the crawler's service-to-service calls, which InternalServiceGuard protects instead.
+ * Whether a request is exempt from the CSRF protection: the auth routes, which give the
+ * token, and the crawler's service-to-service calls, which InternalServiceGuard protects.
+ * Only the path counts: anyone can write anything in the query of a link.
  */
 export function skipCsrfProtection(request: Pick<Request, "originalUrl">): boolean {
-  const url = request.originalUrl;
-  return (
-    url.startsWith("/api/auth") ||
-    url.includes("/mapper/") ||
-    url.includes("/bulk") ||
-    CRAWLER_INTERNAL_PATHS.has(url.split("?")[0])
-  );
+  const path = request.originalUrl.split("?")[0];
+  return path.startsWith("/api/auth/") || CRAWLER_INTERNAL_PATHS.has(path);
 }
