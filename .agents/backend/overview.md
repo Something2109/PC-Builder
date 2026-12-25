@@ -25,8 +25,10 @@
 
 ### Modules
 
-- `apps/backend/src/article/`: CRUD for articles; has `Article.entity.ts`, services for articles and images.
-- `apps/backend/src/auth/`: Login/refresh/guarding; `auth.guard.ts`, `auth.service.ts`.
+- `apps/backend/src/article/`: CRUD for articles; has `Article.entity.ts`, service for articles.
+- `apps/backend/src/auth/`: Login/refresh/guarding; `auth.guard.ts`, `auth.service.ts`. `session.service.ts` keeps one row per signed in device (`user_session`).
+- `apps/backend/src/alias/`: Aliases of the crawled keys. `alias.service.ts` changes them, `DbAliasRegistry` holds them in memory for the mapper.
+- `apps/backend/src/cdn/`: The only upload route (`POST /api/media/upload`); pictures are encoded again as WebP.
 - `apps/backend/src/build/`: Build workflows and validations, exposes endpoints to compute/validate builds. Validation issue codes: [build_issues.md](./build_issues.md).
 - `apps/backend/src/part/`: Parts listing/filtering/detail; includes interfaces and Sequelize services.
 - `apps/backend/src/user/`: User management, guards, pipes, and service.
@@ -43,6 +45,10 @@
 ### Security & Middleware
 
 - JWT-based auth (global availability) with cookie-based session extraction.
+- Refresh tokens change on every refresh. The replaced one is accepted for 30 seconds, for the requests sent together; used later, it closes the session. Store only their SHA-256: bcrypt reads 72 bytes, the same in every token of a user.
+- CSRF: every write needs the token, except `/api/auth/*` and the crawler's two ingest routes (`utils/auth/csrf.ts`).
+- Validate a body with `@Body(new ZodValidationPipe(...))`. `@UsePipes` also validates the `@Param` and `@Query` arguments.
+- JSON bodies are limited to 100 KB, except the batch routes listed in `main.ts` (10 MB).
 - `AuthGuard` as a global guard for role-based access.
 - `SessionExtractionMiddleware` attaches session/user context from cookies/headers.
 

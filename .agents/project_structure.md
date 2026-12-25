@@ -89,7 +89,7 @@ A NestJS (v11+) application providing a RESTful JSON API.
 
 A TypeScript script designed to scrape and update parts catalog information.
 
-- **[crawler.ts](./apps/crawler/crawler.ts)**: Fetches computer components and saves them into the database using shared schemas.
+- **[src/server.ts](./apps/crawler/src/server.ts)**: Internal API the backend starts and watches the crawls with (needs `CRAWLER_INGEST_TOKEN`).
 - **[package.json](./apps/crawler/package.json)**: Scripts and CLI tool packages (uses `ts-node`).
 
 ---
