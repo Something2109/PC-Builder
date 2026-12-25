@@ -8,19 +8,19 @@
   color-scheme: light;
 
   /* Page, raised cards, and the quiet areas inside a card */
-  --background: #f3f4f6;
+  --background: #f3f8fe;
   --card: #ffffff;
-  --well: #f3f5f8;
-  --border: #e1e5ea;
+  --well: #eef4fc;
+  --border: #d9e5f3;
 
-  --text: #20262e;
-  --muted: #5b6572;
+  --text: #14233a;
+  --muted: #4f6079;
 
   /* The single accent: fill, its hover, the text on it, and the accent as text */
-  --accent: #3d6fa8;
-  --accent-hover: #325c8c;
+  --accent: #2b6cc4;
+  --accent-hover: #2459a6;
   --on-accent: #ffffff;
-  --accent-link: #2f5f96;
+  --accent-link: #235ba8;
 
   /* States: as text or tint, and as a fill under --on-accent */
   --success: #2a7350;
@@ -30,24 +30,24 @@
   --danger: #b23b3b;
   --danger-solid: #b94242;
 
-  --soft-shadow: 0 2px 4px rgb(32 38 46 / 0.05), 0 12px 28px rgb(32 38 46 / 0.09);
-  --soft-shadow-hover: 0 4px 8px rgb(32 38 46 / 0.06), 0 20px 40px rgb(32 38 46 / 0.15);
+  --soft-shadow: 0 2px 4px rgb(28 62 110 / 0.05), 0 12px 28px rgb(28 62 110 / 0.1);
+  --soft-shadow-hover: 0 4px 8px rgb(28 62 110 / 0.06), 0 20px 40px rgb(28 62 110 / 0.17);
 }
 
 .dark {
   color-scheme: dark;
 
-  --background: #15181d;
-  --card: #20252c;
-  --well: #191d23;
-  --border: #323943;
+  --background: #0d1627;
+  --card: #17243b;
+  --well: #101b2e;
+  --border: #2a3b58;
 
-  --text: #eceff3;
-  --muted: #a4adb9;
+  --text: #eaf1fb;
+  --muted: #a5b6ce;
 
-  --accent: #4275b0;
-  --accent-hover: #38659a;
-  --accent-link: #93bbe6;
+  --accent: #3670c2;
+  --accent-hover: #2e61aa;
+  --accent-link: #8fbdf5;
 
   --success: #7fc8a2;
   --warning: #e0b36a;
