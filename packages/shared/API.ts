@@ -89,6 +89,15 @@ export type Payload<T> = {
   list: T[];
 };
 
+/** One page of a table of the dashboards, with its position. */
+export type TablePage<T> = {
+  data: T[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+};
+
 /**
  * The default type that are guaranteed to not have any inner path.
  * Contains the primitive type and some atomic object.

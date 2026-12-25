@@ -13,6 +13,11 @@ import AliasEntry from "@/models/alias/AliasEntry.entity";
 
 import { AliasSeedService } from "./alias-seed.service";
 
+/** The product of the aliases shared by every part (name, brand...). */
+export const BASIC_PRODUCT = "basic";
+
+type AliasKey = Pick<AliasEntry, "product" | "info" | "attribute" | "alias">;
+
 @Injectable()
 export class DbAliasRegistry implements IAliasRegistry, OnApplicationBootstrap {
   // In-memory cache
@@ -116,6 +121,23 @@ export class DbAliasRegistry implements IAliasRegistry, OnApplicationBootstrap {
     });
 
     // 2. Update in-memory cache
+    this.remember({ product, info, attribute, alias: normAlias });
+  }
+
+  /** Add an alias, already in the database, to the memory. */
+  public remember({ product, info, attribute, alias }: AliasKey): void {
+    const normAlias = normalizeKey(alias);
+    if (!normAlias) return;
+
+    if (product === BASIC_PRODUCT) {
+      if (!this.basicForward[attribute]) this.basicForward[attribute] = [];
+      if (!this.basicForward[attribute].includes(normAlias)) {
+        this.basicForward[attribute].push(normAlias);
+      }
+      this.basicReverse.set(normAlias, attribute);
+      return;
+    }
+
     if (!this.productForward[product]) this.productForward[product] = {};
     if (!this.productForward[product][info]) this.productForward[product][info] = {};
     if (!this.productForward[product][info][attribute])
@@ -139,7 +161,7 @@ export class DbAliasRegistry implements IAliasRegistry, OnApplicationBootstrap {
 
     // 1. Persist to DB using upsert
     await this.aliasModel.upsert({
-      product: "basic",
+      product: BASIC_PRODUCT,
       info: "",
       attribute,
       alias: normAlias,
@@ -149,12 +171,13 @@ export class DbAliasRegistry implements IAliasRegistry, OnApplicationBootstrap {
     });
 
     // 2. Update in-memory cache
-    if (!this.basicForward[attribute]) this.basicForward[attribute] = [];
-    if (!this.basicForward[attribute].includes(normAlias)) {
-      this.basicForward[attribute].push(normAlias);
-    }
+    this.remember({ product: BASIC_PRODUCT, info: "", attribute, alias: normAlias });
+  }
 
-    this.basicReverse.set(normAlias, attribute);
+  /** Remove an alias, no longer in the database, from the memory. */
+  public async forget({ product, info, attribute, alias }: AliasKey): Promise<void> {
+    if (product === BASIC_PRODUCT) await this.removeBasicAlias(attribute, alias);
+    else await this.removeAlias(product, info, attribute, alias);
   }
 
   public async removeAlias(
@@ -238,7 +261,7 @@ export class DbAliasRegistry implements IAliasRegistry, OnApplicationBootstrap {
       const normAlias = normalizeKey(alias);
       if (!normAlias) continue;
 
-      if (product === "basic") {
+      if (product === BASIC_PRODUCT) {
         if (!this.basicForward[attribute]) {
           this.basicForward[attribute] = [];
         }
