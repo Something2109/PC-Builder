@@ -26,9 +26,7 @@ export function ArticleContextMenu({
 }: BlockContextMenuProps) {
   return (
     <>
-      <div className="px-3 py-1 text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider select-none">
-        Add Part Below
-      </div>
+      <div className="px-3 py-1 text-xs font-bold text-muted select-none">Add Part Below</div>
       <ContextMenuItem
         onClick={() => {
           onInsertBelow(ContentName.Paragraph);
@@ -62,9 +60,7 @@ export function ArticleContextMenu({
         <span>🖼️</span> Image Block
       </ContextMenuItem>
       <ContextMenuSeparator />
-      <div className="px-3 py-1 text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider select-none">
-        Block Actions
-      </div>
+      <div className="px-3 py-1 text-xs font-bold text-muted select-none">Block Actions</div>
       <ContextMenuItem
         disabled={index === 0}
         onClick={() => {
@@ -89,7 +85,7 @@ export function ArticleContextMenu({
           onDelete();
           onClose();
         }}
-        className="text-red-600 hover:bg-red-50 dark:hover:bg-red-950/20 font-semibold"
+        className="text-danger hover:bg-danger/10 font-semibold"
       >
         <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path

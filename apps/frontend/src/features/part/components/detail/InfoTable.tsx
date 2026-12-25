@@ -58,7 +58,7 @@ export function InfoTable<Info extends Infos>({
   const isMultiple = Information.DTO[info] instanceof z.ZodArray;
 
   return (
-    <VerticalCollapsible className="gap-4 text-wrap rounded-2xl border border-border bg-card p-4">
+    <VerticalCollapsible className="surface gap-4 text-wrap p-6">
       <h4 className="text-lg font-bold text-text/90 tracking-wide">{Information.Label[info]}</h4>
       <div className="pt-3">
         {isMultiple ? (

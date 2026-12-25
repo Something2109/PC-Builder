@@ -19,7 +19,7 @@ export default function ErrorPanel({
 } & DetailedHTMLProps<HTMLAttributes<HTMLDivElement>, HTMLDivElement>) {
   return (
     <ColumnWrapper className={mergeClass("justify-center items-center gap-4", className)} {...rest}>
-      <picture className="">
+      <picture>
         <Image
           src={`/images/icons/error.png`}
           alt={`error logo`}

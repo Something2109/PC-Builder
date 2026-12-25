@@ -73,7 +73,7 @@ export function MinMaxRangeInput({
   };
 
   return (
-    <RowWrapper className="w-full items-center gap-3 bg-card/25 dark:bg-card/15 border border-border/80 dark:border-border rounded-xl px-3.5 py-1.5 transition-all duration-200 focus-within:border-accent-indigo focus-within:ring-2 focus-within:ring-accent-indigo/15">
+    <RowWrapper className="w-full items-center gap-3 bg-well border border-transparent rounded-xl px-4 py-2.5 transition-all duration-200 focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/15">
       <input
         {...rest}
         value={value?.[0]}
@@ -87,7 +87,7 @@ export function MinMaxRangeInput({
         onChange={(e) => debounce(onInputHandler, e)}
       />
       <div className={rangeDivStyle}>
-        <div className="absolute left-0 right-0 top-1/2 -translate-y-1/2 h-0.75 bg-line/80 rounded-full pointer-events-none" />
+        <div className="absolute left-0 right-0 top-1/2 -translate-y-1/2 h-0.75 bg-border rounded-full pointer-events-none" />
         <input
           {...rest}
           value={value?.[0]}
@@ -216,7 +216,7 @@ export function UnitMinMaxRangeInput<T extends string>({
     val ? `${val} ${defaultUnit}` : undefined;
 
   return (
-    <RowWrapper className="w-full items-center gap-3 bg-card/25 dark:bg-card/15 border border-border/80 dark:border-border rounded-xl px-3.5 py-1.5 transition-all duration-200 focus-within:border-accent-indigo focus-within:ring-2 focus-within:ring-accent-indigo/15">
+    <RowWrapper className="w-full items-center gap-3 bg-well border border-transparent rounded-xl px-4 py-2.5 transition-all duration-200 focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/15">
       <input
         {...props}
         className="w-16 text-center bg-transparent border-none p-0 text-sm focus:ring-0 focus:outline-none text-text placeholder-text/30 font-medium"
@@ -228,7 +228,7 @@ export function UnitMinMaxRangeInput<T extends string>({
         onChange={(e) => debounce(onInputHandler, e)}
       />
       <div className={rangeDivStyle}>
-        <div className="absolute left-0 right-0 top-1/2 -translate-y-1/2 h-0.75 bg-line/80 rounded-full pointer-events-none" />
+        <div className="absolute left-0 right-0 top-1/2 -translate-y-1/2 h-0.75 bg-border rounded-full pointer-events-none" />
         <input
           {...props}
           value={value?.[0]}

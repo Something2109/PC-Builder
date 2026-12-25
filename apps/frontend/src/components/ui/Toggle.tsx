@@ -21,7 +21,7 @@ export function Toggler({
       <button
         type="button"
         onClick={() => setToggle(true)}
-        className="text-xs px-2.5 py-1.5 border border-border/85 hover:border-accent-indigo hover:text-accent-indigo hover:bg-accent-indigo/5 rounded-lg bg-card/30 transition-all shrink-0 whitespace-nowrap"
+        className="text-sm px-2.5 py-1.5 hover:text-accent-link rounded-xl bg-well transition-all shrink-0 whitespace-nowrap"
       >
         {label ?? "Add"}
       </button>
@@ -29,19 +29,13 @@ export function Toggler({
   }
 
   return (
-    <div
-      className={mergeClass(
-        "flex flex-col gap-2 p-3 border border-border rounded-xl bg-slate-50/5 w-full",
-        rest.className
-      )}
-      {...rest}
-    >
+    <div className={mergeClass("well flex flex-col gap-2 p-3 w-full", rest.className)} {...rest}>
       <div className="flex-1 w-full text-left">{children}</div>
       <div className="flex justify-end pt-1 border-t border-border/40">
         <button
           type="button"
           onClick={() => setToggle(false)}
-          className="text-[10px] font-semibold py-1 px-2 border border-red-500/20 bg-red-500/5 hover:bg-red-500/10 text-red-500 rounded-md transition-colors"
+          className="text-xs font-semibold py-1 px-2 border border-danger/20 bg-danger/5 hover:bg-danger/10 text-danger rounded-md transition-colors"
         >
           Remove Filter
         </button>

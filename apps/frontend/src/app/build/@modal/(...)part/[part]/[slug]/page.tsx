@@ -30,7 +30,7 @@ export default async function PartDetailPageModal({
 
         {/* Right Column (Detailed Specs Tables) */}
         <div className="lg:col-span-2 space-y-6">
-          <div className="border-b border-border/60 pb-2 mb-4">
+          <div className="mb-4">
             <h2 className="text-xl font-bold tracking-tight text-text">
               Detailed Technical Specifications
             </h2>

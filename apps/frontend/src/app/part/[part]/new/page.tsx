@@ -1,9 +1,13 @@
+import type { Metadata } from "next";
+
 import { Products } from "@pc-builder/shared/part";
 import { Roles } from "@pc-builder/shared/user";
 
 import { AuthRole } from "@/features/auth";
 import PartForm from "@/features/part/components/input/Part";
 import { ColumnWrapper, ResponsiveWrapper } from "@/ui/Layout/FlexWrapper";
+
+export const metadata: Metadata = { title: "Add a part" };
 
 const roles = [Roles.ADMIN];
 

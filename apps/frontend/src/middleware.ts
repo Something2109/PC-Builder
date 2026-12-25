@@ -4,6 +4,7 @@ import { Tokens } from "@pc-builder/shared/API";
 import { NextResponse } from "next/server";
 
 import { getBackendUrl } from "@/utils/api";
+import { loginHref } from "@/utils/redirect";
 
 // Define paths that REQUIRE authentication
 const PROTECTED_PATHS = ["/admin", "/profile", "/build/save"];
@@ -28,7 +29,7 @@ async function validateAccessToken(request: NextRequest) {
 }
 
 export async function middleware(request: NextRequest) {
-  const { pathname } = request.nextUrl;
+  const { pathname, search } = request.nextUrl;
 
   const accessToken = request.cookies.get(Tokens.ACCESS);
   const refreshToken = request.cookies.get(Tokens.REFRESH);
@@ -91,7 +92,7 @@ export async function middleware(request: NextRequest) {
       } else {
         // Refresh token failed on backend (e.g., it is expired/invalid)
         const response = PROTECTED_PATHS.some((path) => pathname.startsWith(path))
-          ? NextResponse.redirect(new URL("/auth/login", request.url))
+          ? NextResponse.redirect(new URL(loginHref(pathname, search), request.url))
           : NextResponse.next();
 
         response.cookies.delete(Tokens.ACCESS);
@@ -105,7 +106,7 @@ export async function middleware(request: NextRequest) {
 
   // 4. Final Fallback: If refresh failed or was not attempted, and route is protected, login
   if (PROTECTED_PATHS.some((path) => pathname.startsWith(path))) {
-    return NextResponse.redirect(new URL("/auth/login", request.url));
+    return NextResponse.redirect(new URL(loginHref(pathname, search), request.url));
   }
 
   return NextResponse.next();

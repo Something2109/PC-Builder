@@ -63,10 +63,10 @@ describe("BuildResultList", () => {
     validation.value = { result: { issues: [] }, validated: false, error: undefined };
   });
 
-  it("asks to check the build before the first validation", () => {
+  it("explains the automatic check before the first validation", () => {
     show([], { validated: false });
 
-    expect(screen.getByText(/to verify component compatibility/)).toBeInTheDocument();
+    expect(screen.getByText(/compatibility is checked automatically/)).toBeInTheDocument();
   });
 
   it("shows the request error instead of the result", () => {
@@ -83,11 +83,11 @@ describe("BuildResultList", () => {
     expect(screen.getByText(/All active compatibility checks passed/)).toBeInTheDocument();
   });
 
-  it("shows a build with only missing information as compatible but incomplete", () => {
+  it("shows a build with only missing information as free of conflicts but incomplete", () => {
     show([missingSpec]);
 
-    expect(screen.getByText("Fully Compatible!")).toBeInTheDocument();
-    expect(screen.getByText(/some checks lack part information/)).toBeInTheDocument();
+    expect(screen.getByText("No Conflicts Found")).toBeInTheDocument();
+    expect(screen.getByText(/part information is missing/)).toBeInTheDocument();
     expect(screen.getByText("Missing part information (1)")).toBeInTheDocument();
   });
 
@@ -105,7 +105,7 @@ describe("BuildResultList", () => {
     expect(screen.getByText("Missing part information (1)")).toBeInTheDocument();
   });
 
-  it("lists the most blocking category first", () => {
+  it("lists the parts still to choose apart from the conflicts", () => {
     const missingPart = issue({
       code: "PART_REQUIRED",
       category: IssueCategory.MISSING_PART,
@@ -117,7 +117,7 @@ describe("BuildResultList", () => {
     show([socketMismatch, missingPart]);
 
     const headings = screen.getAllByText(/\(\d+\)$/).map((element) => element.textContent);
-    expect(headings).toEqual(["Missing parts (1)", "Incompatible parts (1)"]);
-    expect(screen.getByText("2 Issues Found")).toBeInTheDocument();
+    expect(headings).toEqual(["Incompatible parts (1)", "Still to choose (1)"]);
+    expect(screen.getByText("1 Issue Found")).toBeInTheDocument();
   });
 });

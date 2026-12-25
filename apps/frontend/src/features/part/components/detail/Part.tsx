@@ -1,5 +1,13 @@
 import Part, { Infos, Product } from "@pc-builder/shared/part";
-import Link from "next/link";
+import { Roles } from "@pc-builder/shared/user";
+
+import { Guard } from "@/features/auth";
+import AddToBuildButton from "@/features/build/components/AddToBuildButton";
+import { Badge } from "@/ui/Badge";
+import { RedirectButton } from "@/ui/Button";
+import { mergeClass } from "@/ui/mergeClass";
+import { Surface } from "@/ui/Surface";
+import { formatLaunchDate } from "@/utils/date";
 
 import PartPicture from "../catalog/PartPicture";
 import { InfoComponent, InfoComponentObject } from "../utils/Table";
@@ -10,8 +18,7 @@ const Components: InfoComponentObject<
   code_name: ({ defaultValue: value }) => value,
   brand: ({ defaultValue: value }) => value,
   series: ({ defaultValue: value }) => value,
-  launch_date: ({ defaultValue: value }) =>
-    new Date(value ?? new Date()).toISOString().slice(0, 10),
+  launch_date: ({ defaultValue: value }) => (value ? formatLaunchDate(value) : null),
 };
 
 const PartInfo = InfoComponent(Components, Part.Label);
@@ -19,18 +26,19 @@ const PartInfo = InfoComponent(Components, Part.Label);
 export function PartTable({
   defaultValue,
   className,
+  hideName,
 }: {
   defaultValue: Part.Model;
   className?: string;
+  /** When the page already has the name as its title. */
+  hideName?: boolean;
 }) {
   const { slug, part, url } = defaultValue;
 
   return (
-    <div
-      className={`flex flex-col border border-border bg-card p-6 rounded-2xl shadow-sm items-center ${className}`}
-    >
+    <Surface className={mergeClass("flex flex-col items-center", className)}>
       {/* Product Image */}
-      <div className="relative aspect-square w-full max-w-50 rounded-2xl overflow-hidden bg-white/5 flex items-center justify-center p-3 mb-5 border border-border/40">
+      <div className="relative aspect-square w-full max-w-50 rounded-2xl overflow-hidden flex items-center justify-center mb-5">
         <PartPicture
           part={part ?? "default"}
           src={defaultValue.image_url ?? undefined}
@@ -39,14 +47,14 @@ export function PartTable({
       </div>
 
       {/* Product Category Badge */}
-      <span className="inline-block text-[10px] uppercase font-bold tracking-wider px-2.5 py-0.5 rounded-md bg-accent-indigo/10 text-accent-indigo mb-2">
-        {Product.Label[part as Product.Name]}
-      </span>
+      <Badge>{Product.Label[part as Product.Name]}</Badge>
 
       {/* Product Name */}
-      <h1 className="text-xl font-extrabold tracking-tight text-text mb-4 text-center leading-snug">
-        {defaultValue.name}
-      </h1>
+      {!hideName && (
+        <h2 className="text-xl font-extrabold tracking-tight text-text mb-4 text-center leading-snug">
+          {defaultValue.name}
+        </h2>
+      )}
 
       {/* Specifications Summary */}
       <div className="w-full text-left">
@@ -55,24 +63,20 @@ export function PartTable({
 
       {/* Action Buttons */}
       <div className="w-full space-y-2 mt-6">
+        <AddToBuildButton part={defaultValue} />
+
         {url ? (
-          <Link
-            href={url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="w-full block text-center py-2.5 px-4 bg-accent-indigo hover:bg-accent-indigo/90 text-white font-bold text-xs rounded-xl shadow-xs hover:shadow-md transition-all duration-200 cursor-pointer"
-          >
+          <RedirectButton href={url} target="_blank" rel="noopener noreferrer" className="w-full">
             Visit Official Brand Page &rarr;
-          </Link>
+          </RedirectButton>
         ) : null}
 
-        <Link
-          href={`/part/${part}/${slug}/edit`}
-          className="w-full block text-center py-2.5 px-4 border border-border hover:border-accent-indigo/30 bg-card hover:bg-accent-indigo/5 text-text/80 hover:text-accent-indigo font-bold text-xs rounded-xl transition-all duration-200 cursor-pointer"
-        >
-          Edit Component Details
-        </Link>
+        <Guard roles={Roles.ADMIN}>
+          <RedirectButton href={`/part/${part}/${slug}/edit`} className="w-full">
+            Edit Component Details
+          </RedirectButton>
+        </Guard>
       </div>
-    </div>
+    </Surface>
   );
 }

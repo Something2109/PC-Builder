@@ -1,9 +1,15 @@
+import type { Metadata } from "next";
+
 import { Article, ArticleStatus } from "@pc-builder/shared/article";
 import { Roles } from "@pc-builder/shared/user";
 import React from "react";
 
 import { NewArticleClient } from "@/features/article/components/editor/NewArticleClient";
 import { AuthRole } from "@/features/auth";
+
+export const metadata: Metadata = {
+  title: "New article",
+};
 
 export default async function NewArticlePage({
   searchParams,
@@ -29,9 +35,7 @@ export default async function NewArticlePage({
   return (
     <AuthRole roles={[Roles.USER, Roles.ADMIN]}>
       <div className="w-full min-h-screen px-4 md:px-8 py-6">
-        <h1 className="text-2xl font-bold text-slate-800 dark:text-slate-200 mb-6 border-b pb-3">
-          Create New Article
-        </h1>
+        <h1 className="text-2xl font-bold text-text mb-6 border-b pb-3">Create New Article</h1>
         <NewArticleClient defaultArticle={defaultArticle} />
       </div>
     </AuthRole>

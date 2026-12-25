@@ -40,20 +40,19 @@ export default function ScraperCard({
   const isCurrentScraperAction = actionInProgress?.endsWith(`-${name}`);
 
   return (
-    <div className="flex flex-col justify-between bg-slate-800/40 border border-slate-700/60 hover:border-slate-600 rounded-xl p-5 transition-all shadow-md relative overflow-hidden group">
+    <div className="flex flex-col justify-between bg-well rounded-2xl p-6 relative overflow-hidden group">
       {/* Background Hover Accent */}
-      <div className="absolute inset-0 bg-linear-to-br from-blue-500/5 to-indigo-500/5 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none" />
 
       <div>
         {/* Scraper Card Header */}
         <div className="flex items-start justify-between gap-2 mb-3">
           <div>
-            <h3 className="text-lg font-bold text-white uppercase tracking-wider">{name}</h3>
+            <h3 className="text-lg font-bold text-text uppercase tracking-wider">{name}</h3>
             <Link
               href={`https://${domain}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-xs text-blue-400 hover:underline inline-flex items-center gap-1 mt-0.5"
+              className="text-xs text-accent-link hover:underline inline-flex items-center gap-1 mt-0.5"
             >
               {domain}
               <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -71,8 +70,8 @@ export default function ScraperCard({
           <span
             className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider ${
               type === ScraperType.SELLERS
-                ? "bg-teal-500/10 text-teal-300 border border-teal-500/20"
-                : "bg-indigo-500/10 text-indigo-300 border border-indigo-500/20"
+                ? "bg-success/10 text-success border border-success/20"
+                : "bg-accent/10 text-accent-link border border-accent/20"
             }`}
           >
             {type}
@@ -81,9 +80,9 @@ export default function ScraperCard({
 
         {/* Product Targets Selection */}
         <div className="mb-6">
-          <span className="text-slate-400 text-xs font-semibold block mb-2">Target Products:</span>
+          <span className="text-muted text-xs font-semibold block mb-2">Target Products:</span>
           {supportedProducts.length === 0 ? (
-            <span className="text-slate-500 text-xs italic">
+            <span className="text-muted text-xs italic">
               No specific products specified (generic crawl)
             </span>
           ) : (
@@ -98,12 +97,12 @@ export default function ScraperCard({
                     onClick={() => toggleProduct(product)}
                     className={`px-2.5 py-1 rounded text-xs border transition-colors cursor-pointer flex items-center gap-1.5 ${
                       isChecked
-                        ? "bg-blue-600/20 border-blue-500 text-blue-300"
-                        : "bg-slate-900/40 border-slate-700/60 text-slate-400 hover:bg-slate-800/40"
+                        ? "bg-accent/10 border-accent text-accent-link"
+                        : "bg-well border-border text-muted hover:bg-well"
                     } ${isCrawling ? "opacity-60 cursor-not-allowed" : ""}`}
                   >
                     <span
-                      className={`h-1.5 w-1.5 rounded-full ${isChecked ? "bg-blue-400" : "bg-slate-500"}`}
+                      className={`h-1.5 w-1.5 rounded-full ${isChecked ? "bg-accent" : "bg-muted"}`}
                     />
                     {product}
                   </button>
@@ -115,18 +114,18 @@ export default function ScraperCard({
       </div>
 
       {/* Scraper Action Panel */}
-      <div className="flex items-center gap-3 pt-3 border-t border-slate-800/80">
+      <div className="flex items-center gap-3 pt-3 border-t border-border">
         {isCrawling ? (
           <div className="flex items-center justify-between w-full">
-            <div className="flex items-center gap-2 text-xs text-blue-400 font-semibold">
-              <span className="h-2 w-2 rounded-full bg-blue-500 animate-ping" />
+            <div className="flex items-center gap-2 text-xs text-accent-link font-semibold">
+              <span className="h-2 w-2 rounded-full bg-accent animate-ping" />
               <span>Crawling...</span>
             </div>
             <button
               type="button"
               disabled={isCurrentScraperAction}
               onClick={() => onStop(name)}
-              className="px-4 py-1.5 bg-rose-600/90 hover:bg-rose-600 disabled:bg-rose-800/40 disabled:text-rose-400 font-semibold text-xs text-white rounded-lg transition-colors cursor-pointer shadow-md inline-flex items-center gap-1.5"
+              className="px-4 py-1.5 bg-danger-solid hover:bg-danger-solid disabled:bg-danger/10 disabled:text-danger font-semibold text-xs text-on-accent rounded-lg transition-colors cursor-pointer shadow-md inline-flex items-center gap-1.5"
             >
               {isCurrentScraperAction && (
                 <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
@@ -139,7 +138,7 @@ export default function ScraperCard({
             type="button"
             disabled={selectedProducts.length === 0 || isCurrentScraperAction}
             onClick={handleStart}
-            className="w-full py-2 bg-blue-600 hover:bg-blue-500 disabled:bg-slate-800/50 disabled:border-slate-700/50 disabled:text-slate-500 text-white border border-transparent font-semibold text-xs rounded-lg transition-colors cursor-pointer shadow-md inline-flex items-center justify-center gap-1.5"
+            className="w-full py-2 bg-accent hover:bg-accent-hover disabled:bg-well disabled:border-border disabled:text-muted text-on-accent border border-transparent font-semibold text-xs rounded-lg transition-colors cursor-pointer shadow-md inline-flex items-center justify-center gap-1.5"
           >
             {isCurrentScraperAction && (
               <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />

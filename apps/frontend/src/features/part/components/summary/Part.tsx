@@ -14,15 +14,15 @@ export const PartColumns: ColumnDef<Part.BasicInfo>[] = [
       const { slug, name, part, image_url } = row.original;
       return (
         <Link href={`/part/${part}/${slug}`} className="block w-full max-w-full">
-          <RowWrapper className="align-middle items-center font-bold lg:max-w-full lg:overflow-hidden lg:truncate">
-            <PartPicture part={part} src={image_url ?? undefined} className="h-16 m-2 shrink-0" />
-            <span className="lg:truncate">{name}</span>
+          <RowWrapper className="align-middle items-center font-bold">
+            <PartPicture part={part} src={image_url ?? undefined} className="h-14 mr-2 shrink-0" />
+            <span className="line-clamp-2">{name}</span>
           </RowWrapper>
         </Link>
       );
     },
     meta: {
-      className: "col-span-2 lg:w-1/3 lg:min-w-72 lg:max-w-xs",
+      className: "col-span-2 lg:min-w-52",
     },
   },
   {
@@ -30,25 +30,26 @@ export const PartColumns: ColumnDef<Part.BasicInfo>[] = [
     header: () => Part.Label.brand,
     cell: ({ row }) => (
       <RowWrapper className="lg:max-w-full lg:overflow-hidden lg:truncate">
-        <p className="lg:hidden">Brand:</p>
+        <p className="lg:hidden text-text/70">Brand:</p>
         {row.original.brand}
       </RowWrapper>
     ),
     meta: {
-      className: "lg:w-32 lg:min-w-24 lg:max-w-32 lg:truncate",
+      className: "lg:max-w-24 lg:truncate",
     },
   },
   {
     id: "series",
     header: () => Part.Label.series,
-    cell: ({ row }) => (
-      <RowWrapper className="lg:max-w-full lg:overflow-hidden lg:truncate">
-        <p className="lg:hidden">Series:</p>
-        {row.original.series}
-      </RowWrapper>
-    ),
+    cell: ({ row }) =>
+      row.original.series ? (
+        <RowWrapper className="lg:max-w-full lg:overflow-hidden lg:truncate">
+          <p className="lg:hidden text-text/70">Series:</p>
+          {row.original.series}
+        </RowWrapper>
+      ) : null,
     meta: {
-      className: "lg:w-36 lg:min-w-28 lg:max-w-36 lg:truncate",
+      className: "lg:max-w-28 lg:truncate",
     },
   },
 ];

@@ -4,6 +4,7 @@ import { notFound, redirect } from "next/navigation";
 
 import { verifyToken } from "@/features/auth/server";
 import { getBackendUrl } from "@/utils/api";
+import { loginHref } from "@/utils/redirect";
 
 export default async function PartTopicEditPage({
   params,
@@ -15,7 +16,7 @@ export default async function PartTopicEditPage({
   // Protect the route first - verify role
   const user = await verifyToken();
   if (!user || (user.role !== Roles.ADMIN && user.role !== Roles.GUEST)) {
-    redirect(`/auth/login?redirect=/${topic}/${part}/edit`);
+    redirect(loginHref(`/${topic}/${part}/edit`));
   }
 
   // Fetch articles matching the topic and part

@@ -1,56 +1,40 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import React from "react";
+
+import { countPages, pageHref } from "@/utils/paging";
 
 import { TablePagination } from "./TablePagination";
 
-interface ServerTablePaginationProps {
-  total: number;
-  page: number;
-  totalPages: number;
-  path: string;
-  pageSize?: number;
-  entryLabel?: string;
-}
-
+/**
+ * The pages of a list which reads its page from the URL.
+ * @param query The other parameters of the list, as its filters.
+ */
 export function ServerTablePagination({
+  pathname,
+  query,
   total,
   page,
-  totalPages,
-  path,
   pageSize,
   entryLabel,
-}: ServerTablePaginationProps) {
+}: Readonly<{
+  pathname: string;
+  query: string;
+  total: number;
+  page: number;
+  pageSize: number;
+  entryLabel?: string;
+}>) {
   const router = useRouter();
-
-  const handlePageChange = (newPage: number) => {
-    const [pathname, searchStr] = path.split("?");
-    const searchParams = new URLSearchParams(searchStr ?? "");
-    searchParams.set("page", String(newPage));
-    // Carry over limit if defined
-    if (pageSize !== undefined) {
-      searchParams.set("limit", String(pageSize));
-    }
-    router.push(`${pathname}?${searchParams.toString()}`);
-  };
-
-  const handlePageSizeChange = (newSize: number) => {
-    const [pathname, searchStr] = path.split("?");
-    const searchParams = new URLSearchParams(searchStr ?? "");
-    searchParams.set("limit", String(newSize));
-    searchParams.set("page", "1"); // Reset to page 1 on limit change
-    router.push(`${pathname}?${searchParams.toString()}`);
-  };
 
   return (
     <TablePagination
       total={total}
       page={page}
-      totalPages={totalPages}
+      totalPages={countPages(total, pageSize)}
       pageSize={pageSize}
-      onPageSizeChange={handlePageSizeChange}
-      onPageChange={handlePageChange}
+      onPageSizeChange={(size) => router.push(pageHref(pathname, query, 1, size))}
+      getHref={(target) => pageHref(pathname, query, target, pageSize)}
       entryLabel={entryLabel}
     />
   );

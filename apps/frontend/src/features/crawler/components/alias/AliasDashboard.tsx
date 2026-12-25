@@ -266,15 +266,15 @@ export default function AliasDashboard() {
         accessorKey: "product",
         header: "Product",
         cell: ({ getValue }) => (
-          <span className="font-semibold text-white">{getValue<string>().toUpperCase()}</span>
+          <span className="font-semibold text-text">{getValue<string>().toUpperCase()}</span>
         ),
       },
       {
         accessorKey: "info",
         header: "Sub-Component",
         cell: ({ getValue }) => (
-          <span className="font-mono text-slate-400">
-            {getValue<string>() || <span className="text-slate-600 italic">basic</span>}
+          <span className="font-mono text-muted">
+            {getValue<string>() || <span className="text-muted italic">basic</span>}
           </span>
         ),
       },
@@ -282,14 +282,14 @@ export default function AliasDashboard() {
         accessorKey: "attribute",
         header: "Attribute",
         cell: ({ getValue }) => (
-          <span className="font-mono text-blue-400">{getValue<string>()}</span>
+          <span className="font-mono text-accent-link">{getValue<string>()}</span>
         ),
       },
       {
         accessorKey: "alias",
         header: "Raw Key (Alias)",
         cell: ({ getValue }) => (
-          <span className="font-mono text-emerald-400">{getValue<string>()}</span>
+          <span className="font-mono text-success">{getValue<string>()}</span>
         ),
       },
       {
@@ -301,10 +301,10 @@ export default function AliasDashboard() {
             <span
               className={`inline-flex px-2 py-0.5 rounded text-[10px] font-bold ${
                 source === "seed"
-                  ? "bg-blue-550/10 text-blue-400 border border-blue-500/20"
+                  ? "bg-accent/10 text-accent-link border border-accent/20"
                   : source === "manual"
-                    ? "bg-purple-550/10 text-purple-400 border border-purple-500/20"
-                    : "bg-emerald-550/10 text-emerald-400 border border-emerald-500/20"
+                    ? "bg-accent/10 text-accent-link border border-accent/20"
+                    : "bg-success/10 text-success border border-success/20"
               }`}
             >
               {source.toUpperCase()}
@@ -324,7 +324,7 @@ export default function AliasDashboard() {
                   deleteAliasMutation.mutate(row.original.id);
                 }
               }}
-              className="text-[10px] text-rose-400 hover:text-rose-300 font-bold hover:underline cursor-pointer"
+              className="text-[10px] text-danger hover:text-danger font-bold hover:underline cursor-pointer"
             >
               Delete
             </button>
@@ -342,15 +342,15 @@ export default function AliasDashboard() {
         accessorKey: "product",
         header: "Product",
         cell: ({ getValue }) => (
-          <span className="font-semibold text-white">{getValue<string>().toUpperCase()}</span>
+          <span className="font-semibold text-text">{getValue<string>().toUpperCase()}</span>
         ),
       },
       {
         accessorKey: "info",
         header: "Sub-Component",
         cell: ({ getValue }) => (
-          <span className="font-mono text-slate-400">
-            {getValue<string>() || <span className="text-slate-600 italic">basic</span>}
+          <span className="font-mono text-muted">
+            {getValue<string>() || <span className="text-muted italic">basic</span>}
           </span>
         ),
       },
@@ -358,22 +358,20 @@ export default function AliasDashboard() {
         accessorKey: "attribute",
         header: "Target Attribute",
         cell: ({ getValue }) => (
-          <span className="font-mono text-blue-400">{getValue<string>()}</span>
+          <span className="font-mono text-accent-link">{getValue<string>()}</span>
         ),
       },
       {
         accessorKey: "raw_key",
         header: "Raw Key Learned",
         cell: ({ getValue }) => (
-          <span className="font-mono text-yellow-450">{getValue<string>()}</span>
+          <span className="font-mono text-warning">{getValue<string>()}</span>
         ),
       },
       {
         accessorKey: "match_score",
         header: "Score",
-        cell: ({ getValue }) => (
-          <span className="font-bold text-slate-300">{getValue<number>()}</span>
-        ),
+        cell: ({ getValue }) => <span className="font-bold text-text">{getValue<number>()}</span>,
       },
       {
         accessorKey: "status",
@@ -384,10 +382,10 @@ export default function AliasDashboard() {
             <span
               className={`inline-flex px-2 py-0.5 rounded text-[10px] font-bold ${
                 status === "auto"
-                  ? "bg-yellow-500/10 text-yellow-400 border border-yellow-500/20"
+                  ? "bg-warning/10 text-warning border border-warning/20"
                   : status === "approved"
-                    ? "bg-emerald-550/10 text-emerald-400 border border-emerald-500/20"
-                    : "bg-rose-550/10 text-rose-400 border border-rose-500/20"
+                    ? "bg-success/10 text-success border border-success/20"
+                    : "bg-danger/10 text-danger border border-danger/20"
               }`}
             >
               {status.toUpperCase()}
@@ -407,20 +405,20 @@ export default function AliasDashboard() {
                   <button
                     type="button"
                     onClick={() => approveLogMutation.mutate(log.id)}
-                    className="text-[10px] text-emerald-400 hover:text-emerald-300 font-bold hover:underline cursor-pointer"
+                    className="text-[10px] text-success hover:text-success font-bold hover:underline cursor-pointer"
                   >
                     Approve
                   </button>
                   <button
                     type="button"
                     onClick={() => rejectLogMutation.mutate(log.id)}
-                    className="text-[10px] text-rose-400 hover:text-rose-300 font-bold hover:underline cursor-pointer"
+                    className="text-[10px] text-danger hover:text-danger font-bold hover:underline cursor-pointer"
                   >
                     Reject
                   </button>
                 </div>
               ) : (
-                <span className="text-slate-500 italic text-[10px]">Reviewed</span>
+                <span className="text-muted italic text-[10px]">Reviewed</span>
               )}
             </div>
           );
@@ -526,21 +524,21 @@ export default function AliasDashboard() {
   });
 
   return (
-    <div className="flex flex-col gap-6 w-full max-w-6xl mx-auto p-4 md:p-6 text-line bg-slate-900/40 rounded-xl backdrop-blur-md border border-slate-700/50 shadow-2xl">
+    <div className="flex flex-col gap-6 w-full max-w-6xl mx-auto p-4 md:p-6 text-text bg-card rounded-3xl shadow-soft">
       {/* Header */}
-      <div className="flex flex-row justify-between items-center border-b border-slate-800 pb-4">
+      <div className="flex flex-row justify-between items-center border-b border-border pb-4">
         <div>
-          <h1 className="text-2xl md:text-3xl font-extrabold text-white tracking-tight">
+          <h1 className="text-2xl md:text-3xl font-extrabold text-text tracking-tight">
             Alias Registry Dashboard
           </h1>
-          <p className="text-xs md:text-sm text-slate-400 mt-1">
+          <p className="text-xs md:text-sm text-muted mt-1">
             Configure raw spec mapping mappings and review auto-learned keys from crawler processes.
           </p>
         </div>
         <div className="flex gap-2">
           <Link
             href="/mapper"
-            className="px-3.5 py-1.5 rounded-lg border border-slate-700 bg-slate-800/40 text-xs font-semibold text-slate-300 hover:text-white hover:bg-slate-700/60 hover:border-slate-600 transition-all shadow-md cursor-pointer"
+            className="px-3.5 py-1.5 rounded-lg border border-border bg-well text-xs font-semibold text-text hover:text-text hover:bg-border hover:border-border transition-all shadow-md cursor-pointer"
           >
             Open Specs Mapper
           </Link>
@@ -548,7 +546,7 @@ export default function AliasDashboard() {
       </div>
 
       {/* Tabs */}
-      <div className="flex bg-slate-950/60 p-1.5 rounded-lg border border-slate-800/80 w-full max-w-md">
+      <div className="flex bg-background p-1.5 rounded-lg border border-border w-full max-w-md">
         <button
           type="button"
           onClick={() => {
@@ -558,8 +556,8 @@ export default function AliasDashboard() {
           }}
           className={`flex-1 py-2 rounded text-xs font-bold cursor-pointer transition-all ${
             activeTab === "aliases"
-              ? "bg-blue-600 text-white shadow-md"
-              : "text-slate-400 hover:text-white"
+              ? "bg-accent text-on-accent shadow-md"
+              : "text-muted hover:text-text"
           }`}
         >
           Manage Aliases
@@ -573,8 +571,8 @@ export default function AliasDashboard() {
           }}
           className={`flex-1 py-2 rounded text-xs font-bold cursor-pointer transition-all ${
             activeTab === "logs"
-              ? "bg-blue-600 text-white shadow-md"
-              : "text-slate-400 hover:text-white"
+              ? "bg-accent text-on-accent shadow-md"
+              : "text-muted hover:text-text"
           }`}
         >
           Learner Logs
@@ -586,12 +584,12 @@ export default function AliasDashboard() {
         <div className="flex flex-col gap-6">
           {/* Notification Alerts */}
           {aliasSuccess && (
-            <div className="text-emerald-400 text-xs bg-emerald-950/20 border border-emerald-900/50 p-3 rounded-lg">
+            <div className="text-success text-xs bg-success/20 border border-success/50 p-3 rounded-lg">
               {aliasSuccess}
             </div>
           )}
           {aliasError && (
-            <div className="text-rose-400 text-xs bg-rose-950/20 border border-rose-900/50 p-3 rounded-lg">
+            <div className="text-danger text-xs bg-danger/20 border border-danger/50 p-3 rounded-lg">
               {aliasError}
             </div>
           )}
@@ -625,7 +623,7 @@ export default function AliasDashboard() {
                 setSelectedRow(null);
                 setShowAddForm(true);
               }}
-              className="w-full py-2.5 bg-blue-600/10 hover:bg-blue-600/25 border border-blue-500/20 hover:border-blue-500/40 text-blue-400 font-bold text-xs rounded-lg transition-all cursor-pointer inline-flex items-center justify-center gap-1.5"
+              className="w-full py-2.5 bg-accent/10 hover:bg-accent/25 border border-accent/20 hover:border-accent/40 text-accent-link font-bold text-xs rounded-lg transition-all cursor-pointer inline-flex items-center justify-center gap-1.5"
             >
               + Register New Custom Alias Mapping
             </button>
@@ -642,7 +640,7 @@ export default function AliasDashboard() {
                 onChange={(e) => {
                   aliasTableState.setFilter("alias", e.target.value || undefined);
                 }}
-                className="bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-white placeholder-slate-600 focus:outline-none focus:border-blue-500 w-full"
+                className="bg-background border border-border rounded-lg px-3 py-2 text-xs text-text placeholder-muted focus:outline-none focus:border-accent w-full"
               />
             </div>
 
@@ -653,7 +651,7 @@ export default function AliasDashboard() {
                 onChange={(e) => {
                   aliasTableState.setFilter("product", e.target.value || undefined);
                 }}
-                className="bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-300 focus:outline-none focus:border-blue-500 w-full"
+                className="bg-background border border-border rounded-lg px-3 py-2 text-xs text-text focus:outline-none focus:border-accent w-full"
               >
                 <option value="">All Products</option>
                 <option value="basic">BASIC INFO</option>
@@ -704,12 +702,12 @@ export default function AliasDashboard() {
         <div className="flex flex-col gap-6">
           {/* Notification Alerts */}
           {logSuccess && (
-            <div className="text-emerald-400 text-xs bg-emerald-950/20 border border-emerald-900/50 p-3 rounded-lg">
+            <div className="text-success text-xs bg-success/20 border border-success/50 p-3 rounded-lg">
               {logSuccess}
             </div>
           )}
           {logError && (
-            <div className="text-rose-400 text-xs bg-rose-950/20 border border-rose-900/50 p-3 rounded-lg">
+            <div className="text-danger text-xs bg-danger/20 border border-danger/50 p-3 rounded-lg">
               {logError}
             </div>
           )}
@@ -722,7 +720,7 @@ export default function AliasDashboard() {
                 onChange={(e) => {
                   logTableState.setFilter("status", e.target.value || undefined);
                 }}
-                className="bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-300 focus:outline-none focus:border-blue-500 w-full"
+                className="bg-background border border-border rounded-lg px-3 py-2 text-xs text-text focus:outline-none focus:border-accent w-full"
               >
                 <option value="">All Logs</option>
                 <option value="auto">Auto Learned (Unreviewed)</option>

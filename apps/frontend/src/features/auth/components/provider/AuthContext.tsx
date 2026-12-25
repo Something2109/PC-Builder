@@ -2,12 +2,11 @@
 
 import { JwtPayload as UserJwtPayload, Roles } from "@pc-builder/shared/user";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { redirect, usePathname } from "next/navigation";
+import { redirect, usePathname, useSearchParams } from "next/navigation";
 import { Dispatch, SetStateAction, createContext, useContext } from "react";
 
 import axiosInstance from "@/lib/axios";
-
-const LoginPath = "/auth/login";
+import { loginHref } from "@/utils/redirect";
 
 interface AuthContextType {
   user: UserJwtPayload | null;
@@ -67,10 +66,11 @@ export function AuthRole({
   const context = useContext(AuthContext);
   const user = context?.user;
   const pathname = usePathname();
+  const search = useSearchParams();
 
   if (context?.loading) return;
 
-  if (!user) redirect(`${LoginPath}?redirect=${pathname}`);
+  if (!user) redirect(loginHref(pathname, search));
 
   if (!roles.includes(user.role)) return <h1>You are not authorized to access this page</h1>;
 

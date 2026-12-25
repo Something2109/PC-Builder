@@ -17,7 +17,7 @@ export const SummaryTable = {
   Head: ({ className, ...attr }: HTMLAttributes<HTMLTableSectionElement>) => (
     <thead
       className={mergeClass(
-        "hidden z-100 lg:table-header-group font-bold sticky bg-white dark:bg-background transition-bg",
+        "hidden z-100 lg:table-header-group font-bold sticky bg-card transition-bg",
         className
       )}
       {...attr}
@@ -55,10 +55,11 @@ export function GenericSummaryCells<T extends Record<string, unknown>>(
       header: () => label,
       cell: ({ row }) => {
         const val = row.original[attr];
-        if (!Component || val === undefined || val === null) return null;
+        const empty = val === undefined || val === null || (Array.isArray(val) && val.length === 0);
+        if (!Component || empty) return null;
         return (
-          <RowWrapper>
-            <p className="lg:hidden">{label}:</p>
+          <RowWrapper className="flex-wrap">
+            <p className="lg:hidden text-text/70">{label}:</p>
             <Component value={val as T[string]} />
           </RowWrapper>
         );

@@ -140,7 +140,7 @@ class SequelizeContext {
   private readonly PartModel: ModelStatic<PartInformation>;
   private readonly InfoModels: InfoModelContext;
   private readonly pageOptions: { limit: number; offset: number };
-  private readonly orderOptions?: Order;
+  private readonly orderOptions: Order;
   private readonly partWhere?: WhereOptions<PartInformation>;
   private readonly partFilter?: Part.Filter["part"];
   private readonly q?: string;
@@ -202,22 +202,31 @@ class SequelizeContext {
 
   /**
    * Builds the Sequelize Order configuration for sorting attributes.
+   * Without a valid sorting parameter the parts are sorted by name, so the pages are stable.
    *
    * @param options - The list and query parameters.
-   * @returns The Order array configuration, or undefined if no valid sorting parameters are provided.
+   * @returns The Order array configuration.
    */
-  private buildOrderOptions(options: ListOptions): Order | undefined {
+  private buildOrderOptions(options: ListOptions): Order {
     if (
       options.sort_key &&
       Part.BasicAttributes.options.includes(options.sort_key as Part.BasicAttributes)
     ) {
       const orderCol = filterToWhereMap[options.sort_key] || options.sort_key;
       return [
+        // MySQL sorts NULL first: keep the parts without a launch date last in both directions.
+        ...(options.sort_key === "launch_date"
+          ? [[literal("`part_information`.`launch_date` IS NULL"), "asc"] as [any, string]]
+          : []),
         [orderCol, options.sort_order || "asc"],
         ["name", "asc"],
+        ["id", "asc"],
       ];
     }
-    return undefined;
+    return [
+      ["name", "asc"],
+      ["id", "asc"],
+    ];
   }
 
   /**

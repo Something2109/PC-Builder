@@ -105,6 +105,24 @@ describe("ParseService", () => {
       expect(summary[attribute]).toEqual(["ATX", "mATX"]);
     });
 
+    it("lists a value shared by several rows once", () => {
+      const summary = parser.summary(
+        {
+          id: "case-1",
+          name: "A21",
+          part: Products.CASE,
+          [Infos.CASE_RADIATOR]: [
+            { case_side: "Front", form_factor: "120" },
+            { case_side: "Front", form_factor: "240" },
+            { case_side: "Top", form_factor: "120" },
+          ],
+        } as never,
+        Products.CASE
+      );
+
+      expect(summary).toMatchObject({ radiator_support: ["120", "240"] });
+    });
+
     it("leaves out the missing information", () => {
       const summary = parser.summary(
         { id: "cpu-1", name: "CPU", part: Products.CPU } as never,

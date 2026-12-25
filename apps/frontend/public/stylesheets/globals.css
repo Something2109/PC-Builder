@@ -1,17 +1,81 @@
 @import "tailwindcss";
 
-@theme {
-  --color-background: #f8fafc;
-  --color-card: #ffffff;
-  --color-border: #e2e8f0;
-  --color-text: #0f172a;
-  --color-line: #cbd5e1;
-  --color-header: rgba(255, 255, 255, 0.75);
-  --color-navigation: #e2e8f0;
-  --color-price: #ef4444;
-  --color-mint: #10b981;
-  --color-accent-cyan: #06b6d4;
-  --color-accent-indigo: #6366f1;
+/*
+ * The colours of the whole app. Change a theme here: the components only use these names,
+ * as `bg-card`, `text-muted`, `border-border`, `bg-accent`, `text-danger`...
+ */
+:root {
+  color-scheme: light;
+
+  /* Page, raised cards, and the quiet areas inside a card */
+  --background: #f3f8fe;
+  --card: #ffffff;
+  --well: #eef4fc;
+  --border: #d9e5f3;
+
+  --text: #14233a;
+  --muted: #4f6079;
+
+  /* The single accent: fill, its hover, the text on it, and the accent as text */
+  --accent: #2b6cc4;
+  --accent-hover: #2459a6;
+  --on-accent: #ffffff;
+  --accent-link: #235ba8;
+
+  /* States: as text or tint, and as a fill under --on-accent */
+  --success: #2a7350;
+  --success-solid: #2f7d58;
+  --warning: #8a5a12;
+  --warning-solid: #96631a;
+  --danger: #b23b3b;
+  --danger-solid: #b94242;
+
+  --soft-shadow: 0 2px 4px rgb(28 62 110 / 0.05), 0 12px 28px rgb(28 62 110 / 0.1);
+  --soft-shadow-hover: 0 4px 8px rgb(28 62 110 / 0.06), 0 20px 40px rgb(28 62 110 / 0.17);
+}
+
+.dark {
+  color-scheme: dark;
+
+  --background: #0d1627;
+  --card: #17243b;
+  --well: #101b2e;
+  --border: #2a3b58;
+
+  --text: #eaf1fb;
+  --muted: #a5b6ce;
+
+  --accent: #3670c2;
+  --accent-hover: #2e61aa;
+  --accent-link: #8fbdf5;
+
+  --success: #7fc8a2;
+  --warning: #e0b36a;
+  --danger: #ee9a96;
+
+  --soft-shadow: inset 0 1px 0 rgb(255 255 255 / 0.05), 0 12px 28px rgb(0 0 0 / 0.35);
+  --soft-shadow-hover: inset 0 1px 0 rgb(255 255 255 / 0.09), 0 20px 40px rgb(0 0 0 / 0.5);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-card: var(--card);
+  --color-well: var(--well);
+  --color-border: var(--border);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-on-accent: var(--on-accent);
+  --color-accent-link: var(--accent-link);
+  --color-success: var(--success);
+  --color-success-solid: var(--success-solid);
+  --color-warning: var(--warning);
+  --color-warning-solid: var(--warning-solid);
+  --color-danger: var(--danger);
+  --color-danger-solid: var(--danger-solid);
+
+  --shadow-soft: var(--soft-shadow);
 
   --font-sans: var(--font-inter), system-ui, sans-serif;
   --font-heading: var(--font-outfit), system-ui, sans-serif;
@@ -19,26 +83,10 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-@layer theme {
-  .dark {
-    --color-background: #070a13;
-    --color-card: #121826;
-    --color-border: #1e293b;
-    --color-text: #f8fafc;
-    --color-line: #334155;
-    --color-header: rgba(7, 10, 19, 0.75);
-    --color-navigation: #1e293b;
-    --color-price: #f87171;
-    --color-mint: #34d399;
-    --color-accent-cyan: #0891b2;
-    --color-accent-indigo: #4f46e5;
-  }
-}
-
 @layer base {
   body {
-    background-color: var(--color-background);
-    color: var(--color-text);
+    background-color: var(--background);
+    color: var(--text);
     font-family: var(--font-sans);
     transition:
       background-color 0.3s ease,
@@ -60,61 +108,106 @@
     height: 10px;
   }
   ::-webkit-scrollbar-track {
-    background: var(--color-background);
+    background: var(--background);
   }
   ::-webkit-scrollbar-thumb {
-    background: var(--color-line);
+    background: var(--border);
     border-radius: 5px;
   }
   ::-webkit-scrollbar-thumb:hover {
-    background: var(--color-accent-indigo);
+    background: var(--accent);
   }
 }
 
 @layer components {
-  .button {
-    display: inline-block;
-    padding: 0.5rem 1rem;
-    border-radius: 0.75rem;
-    border: 1px solid var(--color-border);
-    background-color: var(--color-card);
-    color: var(--color-text);
-    font-weight: 500;
+  /* A raised card: the block every page is made of. */
+  .surface {
+    border-radius: 1.5rem;
+    background-color: var(--card);
+    box-shadow: var(--soft-shadow);
+  }
+
+  /* A card which is a link. */
+  .surface-link {
+    transition:
+      transform 0.2s ease,
+      box-shadow 0.2s ease;
+  }
+
+  .surface-link:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--soft-shadow-hover);
+  }
+
+  .well {
+    border-radius: 1rem;
+    background-color: var(--well);
+  }
+
+  .button,
+  .btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    padding: 0.5rem 1.25rem;
+    border-radius: 0.875rem;
+    font-weight: 600;
     text-align: center;
     cursor: pointer;
-    transition: all 0.2s ease-in-out;
+    transition:
+      background-color 0.2s ease,
+      color 0.2s ease,
+      box-shadow 0.2s ease;
+  }
+
+  .button {
+    background-color: var(--card);
+    color: var(--text);
+    box-shadow: var(--soft-shadow);
   }
 
   .button:hover:not(:disabled) {
-    border-color: var(--color-accent-indigo);
-    background-color: rgba(99, 102, 241, 0.08);
-    transform: translateY(-1px);
-    box-shadow: 0 4px 12px rgba(99, 102, 241, 0.15);
+    color: var(--accent-link);
+    box-shadow: var(--soft-shadow-hover);
   }
 
-  .button:disabled {
-    opacity: 0.5;
+  .surface .button:not(.btn-primary) {
+    background-color: var(--well);
+    box-shadow: none;
+  }
+
+  .btn-primary {
+    background-color: var(--accent);
+    color: var(--on-accent);
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    background-color: var(--accent-hover);
+    color: var(--on-accent);
+  }
+
+  .button:disabled,
+  .btn-primary:disabled {
+    opacity: 0.55;
     cursor: not-allowed;
   }
 
-  .glassmorphism {
-    background: var(--color-header);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    border-bottom: 1px solid var(--color-border);
+  :is(a, button, summary):focus-visible {
+    outline: 3px solid var(--accent-link);
+    outline-offset: 2px;
   }
 
-  .glow-border {
-    position: relative;
-    border: 1px solid var(--color-border);
-    transition:
-      border-color 0.3s,
-      box-shadow 0.3s;
+  .site-header {
+    background-color: var(--card);
+    box-shadow: var(--soft-shadow);
   }
 
-  .glow-border:hover {
-    border-color: var(--color-accent-cyan);
-    box-shadow: 0 0 15px rgba(6, 182, 212, 0.15);
+  @media (prefers-reduced-motion: reduce) {
+    .surface-link:hover {
+      transform: none;
+    }
   }
 
   .transition-props {
@@ -169,13 +262,13 @@
   }
 
   .bg-range-input::-webkit-slider-runnable-track {
-    background: var(--color-line);
+    background: var(--border);
     border-radius: 3px;
     height: 50%;
   }
 
   .bg-range-input::-moz-range-track {
-    background: var(--color-line);
+    background: var(--border);
     border-radius: 3px;
     height: 50%;
   }

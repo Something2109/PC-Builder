@@ -32,5 +32,5 @@ export function DynamicSchemaForm<T extends Record<string, unknown> = Record<str
     );
   }
 
-  return <p className="text-red-500">Unsupported spec schema type.</p>;
+  return <p className="text-danger">Unsupported spec schema type.</p>;
 }

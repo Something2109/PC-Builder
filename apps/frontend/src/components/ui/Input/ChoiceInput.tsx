@@ -17,7 +17,7 @@ export function ChoiceInput({
   return (
     <label
       htmlFor={id}
-      className="flex items-center gap-2.5 px-3.5 py-1.5 rounded-xl border border-border/80 dark:border-border bg-card/15 dark:bg-card/5 hover:bg-accent-indigo/5 hover:border-accent-indigo/40 transition-all cursor-pointer select-none text-sm text-text/85 font-medium"
+      className="flex items-center gap-2.5 px-3.5 py-1.5 rounded-xl border border-transparent bg-well hover:bg-accent/5 hover:border-accent/40 transition-all cursor-pointer select-none text-sm text-text/85 font-medium"
     >
       <input
         type={type}
@@ -26,8 +26,8 @@ export function ChoiceInput({
         value={value}
         className={
           type === "checkbox"
-            ? "rounded border-border/80 dark:border-border bg-transparent text-accent-indigo focus:ring-accent-indigo focus:ring-offset-background w-4 h-4 cursor-pointer"
-            : "rounded-full border-border/80 dark:border-border bg-transparent text-accent-indigo focus:ring-accent-indigo focus:ring-offset-background w-4 h-4 cursor-pointer"
+            ? "rounded border-border/80 bg-transparent text-accent-link focus:ring-accent focus:ring-offset-background w-4 h-4 cursor-pointer"
+            : "rounded-full border-border/80 bg-transparent text-accent-link focus:ring-accent focus:ring-offset-background w-4 h-4 cursor-pointer"
         }
         {...rest}
       />

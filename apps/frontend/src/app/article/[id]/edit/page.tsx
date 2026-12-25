@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+
 import { Article } from "@pc-builder/shared/article";
 import { Roles } from "@pc-builder/shared/user";
 import { notFound } from "next/navigation";
@@ -7,6 +9,10 @@ import { EditArticleClient } from "@/features/article/components/editor/EditArti
 import { AuthRole } from "@/features/auth";
 import { authHeaders } from "@/features/auth/server";
 import { getBackendUrl } from "@/utils/api";
+
+export const metadata: Metadata = {
+  title: "Edit article",
+};
 
 export default async function ArticleEditPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

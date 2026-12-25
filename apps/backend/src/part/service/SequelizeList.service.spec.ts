@@ -71,6 +71,31 @@ describe("SequelizeListService queries", () => {
     expect(sql).toContain("LIMIT 0, 50");
   });
 
+  it("keeps the parts without a launch date last in both directions", async () => {
+    for (const sort_order of ["asc", "desc"]) {
+      queries.length = 0;
+      await list(Products.CPU, { sort_key: "launch_date", sort_order });
+
+      expect(mainSelect()).toMatch(
+        new RegExp(
+          "ORDER BY `part_information`.`launch_date` IS NULL ASC, " +
+            `\`part_information\`.\`launch_date\` ${sort_order.toUpperCase()}`
+        )
+      );
+    }
+  });
+
+  it("sorts by name when no valid sort is given", async () => {
+    for (const options of [{}, { sort_key: "password" }]) {
+      queries.length = 0;
+      await list(Products.CPU, options);
+
+      expect(mainSelect()).toContain(
+        "ORDER BY `part_information`.`name` ASC, `part_information`.`id` ASC"
+      );
+    }
+  });
+
   it("fetches one-to-many information in separate queries", async () => {
     await list(Products.CASE);
 

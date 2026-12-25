@@ -3,16 +3,15 @@ import { useRouter } from "next/navigation";
 import { useContext, useEffect, useTransition } from "react";
 
 import axiosInstance from "@/lib/axios";
+import { loginHref, safeRedirect } from "@/utils/redirect";
 
 import { AuthContext } from "../components/provider/AuthContext";
-
-const LoginPath = "/auth/login";
 
 export function useRefreshAction(pathname?: string | null) {
   const [pending, startTransition] = useTransition();
   const context = useContext(AuthContext);
   const router = useRouter();
-  const redirectPath = pathname ?? "/";
+  const redirectPath = safeRedirect(pathname);
 
   useEffect(() => {
     startTransition(async () => {
@@ -22,7 +21,7 @@ export function useRefreshAction(pathname?: string | null) {
         router.replace(redirectPath);
       } catch (err) {
         console.error(err);
-        router.replace(`${LoginPath}?redirect=${redirectPath}`);
+        router.replace(loginHref(redirectPath));
       }
     });
   }, [context, redirectPath, router]);

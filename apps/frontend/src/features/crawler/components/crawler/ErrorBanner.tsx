@@ -8,10 +8,10 @@ export default function ErrorBanner() {
   if (!error) return null;
 
   return (
-    <div className="bg-rose-950/50 border border-rose-500/50 text-rose-200 px-4 py-3 rounded-lg text-sm flex justify-between items-center">
+    <div className="bg-danger/10 border border-danger/50 text-danger px-4 py-3 rounded-lg text-sm flex justify-between items-center">
       <div className="flex items-center gap-2">
         <svg
-          className="w-5 h-5 text-rose-400 shrink-0"
+          className="w-5 h-5 text-danger shrink-0"
           fill="none"
           viewBox="0 0 24 24"
           stroke="currentColor"
@@ -28,7 +28,7 @@ export default function ErrorBanner() {
       <button
         type="button"
         onClick={() => setError(null)}
-        className="text-rose-400 hover:text-white font-bold px-2 cursor-pointer"
+        className="text-danger hover:text-text font-bold px-2 cursor-pointer"
       >
         ✕
       </button>

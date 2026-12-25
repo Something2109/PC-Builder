@@ -14,7 +14,7 @@ export function ParagraphInput({ content, prefix, onChange }: ParagraphInputProp
   return (
     <div className="relative w-full flex items-start gap-2">
       {prefix && (
-        <span className="font-serif text-lg text-blue-500 font-bold select-none min-w-5">
+        <span className="font-serif text-lg text-accent-link font-bold select-none min-w-5">
           {prefix}
         </span>
       )}
@@ -22,7 +22,7 @@ export function ParagraphInput({ content, prefix, onChange }: ParagraphInputProp
         placeholder="Type '/' for commands..."
         defaultValue={content.content}
         onChange={(e) => onChange(e.target.value)}
-        className="font-serif text-lg leading-relaxed text-slate-800 dark:text-slate-200 tracking-wide"
+        className="font-serif text-lg leading-relaxed text-text tracking-wide"
       />
     </div>
   );

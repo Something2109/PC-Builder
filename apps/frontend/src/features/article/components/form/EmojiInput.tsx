@@ -41,7 +41,7 @@ export function EmojiInput({ value, onChange }: EmojiInputProps) {
       {value ? (
         <div
           onClick={() => setShowEmojiPicker(!showEmojiPicker)}
-          className="flex items-center justify-center text-5xl bg-white dark:bg-slate-900 border-4 border-white dark:border-slate-900 rounded-full w-20 h-20 shadow-lg cursor-pointer hover:rotate-6 hover:scale-105 transition-all select-none"
+          className="flex items-center justify-center text-5xl bg-card border-4 border-card rounded-full w-20 h-20 shadow-lg cursor-pointer hover:rotate-6 hover:scale-105 transition-all select-none"
           title="Change icon"
         >
           {value}
@@ -50,30 +50,28 @@ export function EmojiInput({ value, onChange }: EmojiInputProps) {
         <button
           type="button"
           onClick={() => setShowEmojiPicker(!showEmojiPicker)}
-          className="flex items-center justify-center text-xs font-semibold bg-white dark:bg-slate-900 text-slate-500 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-1.5 shadow-md hover:bg-slate-50 cursor-pointer"
+          className="flex items-center justify-center text-sm font-semibold bg-card text-muted border border-border rounded-xl px-3 py-1.5 shadow-md hover:bg-well cursor-pointer"
         >
           😀 Add Icon
         </button>
       )}
 
       {showEmojiPicker && (
-        <div className="absolute bottom-24 left-0 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3 shadow-xl z-20 w-64 space-y-3">
-          <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider">
-            Select Emoji
-          </h4>
+        <div className="absolute bottom-24 left-0 bg-card border border-border rounded-2xl p-3 shadow-xl z-20 w-64 space-y-3">
+          <h4 className="text-sm font-bold text-muted">Select Emoji</h4>
           <div className="grid grid-cols-6 gap-2">
             {PRESET_EMOJIS.map((emoji) => (
               <button
                 key={emoji}
                 type="button"
                 onClick={() => handleEmojiSelect(emoji)}
-                className="text-2xl hover:bg-slate-100 dark:hover:bg-slate-800 p-1.5 rounded-lg transition-colors"
+                className="text-2xl hover:bg-well p-1.5 rounded-lg transition-colors"
               >
                 {emoji}
               </button>
             ))}
           </div>
-          <div className="flex gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+          <div className="flex gap-2 pt-2 border-t border-border">
             {value && (
               <button
                 type="button"
@@ -81,7 +79,7 @@ export function EmojiInput({ value, onChange }: EmojiInputProps) {
                   onChange(undefined);
                   setShowEmojiPicker(false);
                 }}
-                className="grow text-center py-1.5 bg-red-50 hover:bg-red-100 text-red-600 font-semibold text-[10px] rounded-lg transition-colors"
+                className="grow text-center py-1.5 bg-danger/10 hover:bg-danger/10 text-danger font-semibold text-xs rounded-lg transition-colors"
               >
                 Remove Icon
               </button>
@@ -89,7 +87,7 @@ export function EmojiInput({ value, onChange }: EmojiInputProps) {
             <button
               type="button"
               onClick={() => setShowEmojiPicker(false)}
-              className="grow text-center py-1.5 hover:bg-slate-100 text-slate-400 font-medium text-[10px] rounded-lg transition-colors"
+              className="grow text-center py-1.5 hover:bg-well text-muted font-medium text-xs rounded-lg transition-colors"
             >
               Close
             </button>

@@ -44,7 +44,7 @@ export default function BrandSelect({ defaultValue = "", onChange }: Readonly<Br
       renderOption={({ value, label }) => {
         const brand = brands.find((b) => b.name === value);
         return (
-          <span className="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-white/5 text-sm text-text/80 transition w-full">
+          <span className="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-card/5 text-sm text-text transition w-full">
             {brand?.logo_url ? (
               <Image
                 src={brand.logo_url}
@@ -54,7 +54,7 @@ export default function BrandSelect({ defaultValue = "", onChange }: Readonly<Br
                 className="w-5 h-5 object-contain rounded"
               />
             ) : (
-              <span className="w-5 h-5 flex items-center justify-center bg-white/10 rounded text-[10px] font-bold shrink-0">
+              <span className="w-5 h-5 flex items-center justify-center bg-card/10 rounded text-xs font-bold shrink-0">
                 {label[0]}
               </span>
             )}

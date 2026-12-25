@@ -58,8 +58,8 @@ export const DTOVisualizerVisual = ({
   return (
     <div className="space-y-4 text-xs">
       {Object.keys(basicInfoObj).length > 0 && (
-        <div className="bg-slate-900/40 border border-slate-800/80 rounded-xl p-4 space-y-3">
-          <h3 className="text-slate-400 font-bold uppercase tracking-wider text-[10px]">
+        <div className="bg-card border border-border rounded-xl p-4 space-y-3">
+          <h3 className="text-muted font-bold uppercase tracking-wider text-[10px]">
             Basic Information
           </h3>
           <DTOVisualizerSingleField
@@ -77,14 +77,12 @@ export const DTOVisualizerVisual = ({
           <VerticalCollapsible
             key={key}
             className={`border rounded-xl p-4 space-y-3 transition-all ${
-              hasError
-                ? "bg-rose-955/5 border-rose-900/50 shadow-md shadow-rose-955/2"
-                : "bg-slate-900/40 border-slate-800"
+              hasError ? "bg-danger/10 border-danger/50 shadow-md " : "bg-well border-border"
             }`}
           >
             <h3
               className={`font-bold uppercase tracking-wider text-[10px] ${
-                hasError ? "text-rose-400" : "text-emerald-400"
+                hasError ? "text-danger" : "text-success"
               }`}
             >
               {key.replace("_", " ")}
