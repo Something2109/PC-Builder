@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 import { Article } from "@pc-builder/shared/article";
-import { Roles } from "@pc-builder/shared/user";
+import { EditorRoles } from "@pc-builder/shared/user";
 import { notFound } from "next/navigation";
 import React from "react";
 
@@ -33,7 +33,7 @@ export default async function ArticleEditPage({ params }: { params: Promise<{ id
   }
 
   return (
-    <AuthRole roles={[Roles.USER, Roles.ADMIN]}>
+    <AuthRole roles={EditorRoles}>
       <div className="w-full min-h-screen px-4 md:px-8 py-6">
         <EditArticleClient article={data as Article} />
       </div>

@@ -1,7 +1,7 @@
 "use client";
 
 import { Summary } from "@pc-builder/shared/article";
-import { Roles } from "@pc-builder/shared/user";
+import { EditorRoles } from "@pc-builder/shared/user";
 import Link from "next/link";
 import React from "react";
 
@@ -57,7 +57,7 @@ function ArticleLink({
 
         {/* Floating status badge for Admins */}
         {summary.status !== "published" && (
-          <Guard roles={[Roles.ADMIN, Roles.GUEST]}>
+          <Guard roles={EditorRoles}>
             <span
               className={mergeClass(
                 "absolute top-2 right-2 px-2 py-0.5 rounded-md text-xs font-bold border",

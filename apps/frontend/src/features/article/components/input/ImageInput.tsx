@@ -18,7 +18,7 @@ export function ImageInput({ content, onChange }: ImageInputProps) {
     const file = e.target.files?.[0];
     if (!file) return;
     try {
-      const url = await uploadImage(file, "articles");
+      const url = await uploadImage(file);
       onChange({ src: url, caption: content.caption });
     } catch (err) {
       console.error("Failed to upload image:", err);

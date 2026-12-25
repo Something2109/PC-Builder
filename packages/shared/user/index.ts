@@ -8,6 +8,9 @@ export enum Roles {
   GUEST = "guest",
 }
 
+/** The roles allowed to write articles and upload pictures, and so to read the drafts. */
+export const EditorRoles: Roles[] = [Roles.ADMIN, Roles.GUEST];
+
 export const LogInOptions = z.object({
   username: Primitive.String.min(8),
   password: Primitive.String.min(8),

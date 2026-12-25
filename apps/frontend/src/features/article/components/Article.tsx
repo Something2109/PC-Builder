@@ -1,7 +1,7 @@
 "use client";
 
 import { Article, Content, ContentName } from "@pc-builder/shared/article";
-import { Roles } from "@pc-builder/shared/user";
+import { EditorRoles } from "@pc-builder/shared/user";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import React, { useEffect, useState } from "react";
@@ -290,7 +290,7 @@ function ArticleComponent({ article }: { article: Article }) {
               </div>
 
               {/* Admin Actions Panel */}
-              <Guard roles={[Roles.ADMIN, Roles.GUEST]}>
+              <Guard roles={EditorRoles}>
                 <div className="flex flex-col gap-2 pt-4 border-t border-border">
                   <Link
                     href={`/article/${article.id}/edit`}

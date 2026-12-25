@@ -7,16 +7,11 @@ export type ContentProps<T extends ArticleContent> = Readonly<{
   prefix?: string;
 }>;
 
-export async function uploadFile(file: File, subfolder?: string): Promise<string> {
+export async function uploadFile(file: File): Promise<string> {
   const formData = new FormData();
   formData.append("file", file);
 
-  let url = "/media/upload";
-  if (subfolder) {
-    url += `?subfolder=${encodeURIComponent(subfolder)}`;
-  }
-
-  const response = await axiosInstance.post(url, formData, {
+  const response = await axiosInstance.post("/media/upload", formData, {
     headers: {
       "Content-Type": "multipart/form-data",
     },

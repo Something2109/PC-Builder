@@ -1,5 +1,4 @@
 import { Image as ImageType } from "@pc-builder/shared/article";
-import Image from "next/image";
 
 import { ContentProps } from "../utils";
 
@@ -7,9 +6,11 @@ export function Picture({ content }: ContentProps<ImageType>) {
   return (
     <figure className="my-8 mx-auto flex flex-col items-center max-w-3xl w-full group">
       <div className="overflow-hidden rounded-2xl border border-border shadow-md transition-all duration-500 hover:shadow-xl hover:scale-[1.005] w-full">
-        <Image
+        {/* The size and the site of the picture are unknown: next/image needs both. */}
+        <img
           src={content.src || "/images/icons/pc.png"}
           alt={content.alt || content.caption || "Article image"}
+          loading="lazy"
           className="max-h-[520px] w-full object-cover select-none"
         />
       </div>

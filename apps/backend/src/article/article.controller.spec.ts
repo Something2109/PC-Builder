@@ -5,7 +5,6 @@ import { Roles } from "@pc-builder/shared/user";
 
 import { ArticleController } from "./article.controller";
 import { ArticleService } from "./services/article.service";
-import { ImageService } from "./services/image.service";
 
 const session = (role: Roles, type = Tokens.ACCESS) =>
   ({ type, sub: { username: "user", role } }) as unknown as Session;
@@ -15,10 +14,7 @@ describe("ArticleController access to unpublished articles", () => {
     list: jest.fn().mockResolvedValue([]),
     getByIdOrSlug: jest.fn().mockResolvedValue({ id: "a" }),
   };
-  const controller = new ArticleController(
-    articleService as unknown as ArticleService,
-    {} as ImageService
-  );
+  const controller = new ArticleController(articleService as unknown as ArticleService);
   const page = { page: 1, limit: 10 };
 
   beforeEach(() => jest.clearAllMocks());

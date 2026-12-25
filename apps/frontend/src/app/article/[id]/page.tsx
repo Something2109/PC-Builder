@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 import { Article } from "@pc-builder/shared/article";
-import { Roles } from "@pc-builder/shared/user";
+import { EditorRoles } from "@pc-builder/shared/user";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 
@@ -13,7 +13,7 @@ import { getBackendUrl } from "@/utils/api";
 const getArticle = cache(async (id: string): Promise<Article | null> => {
   // Retrieve user for admin preview authorization checks
   const user = await verifyToken();
-  const isAdmin = user && (user.role === Roles.ADMIN || user.role === Roles.GUEST);
+  const isAdmin = user && EditorRoles.includes(user.role);
 
   const url = getBackendUrl(`/api/article/${id}${isAdmin ? "?preview=true" : ""}`);
   // The backend only honors the preview for an editor, so forward the user's token.
