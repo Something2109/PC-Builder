@@ -79,7 +79,7 @@ export class UserService {
     return user.toJSON();
   }
 
-  async set(options: User.Information, username: string) {
+  async set(options: Partial<User.Information>, username: string) {
     const user = await UserModel.findOne({ where: { username } });
 
     if (!user) return null;

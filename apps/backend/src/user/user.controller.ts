@@ -21,7 +21,9 @@ import { UserFilterPipe } from "./user.pipe";
 import { UserService } from "./user.service";
 
 const SignUpValidator = new ZodValidationPipe(User.LogInOptions);
-const InformationValidator = new ZodValidationPipe(User.Information.partial());
+/** What users can change in their account: not their role. */
+export const AccountUpdateSchema = User.Information.omit({ role: true }).partial();
+const AccountUpdateValidator = new ZodValidationPipe(AccountUpdateSchema);
 
 @UseGuards(UsernameAuthorizationGuard)
 @Controller("user")
@@ -45,7 +47,7 @@ export class UserController {
     return user;
   }
 
-  @Role(Roles.USER)
+  @Role(...Object.values(Roles))
   @Get(":username")
   async getUser(@Param("username") username: string) {
     const information = await this.userService.get(username);
@@ -56,11 +58,11 @@ export class UserController {
     return information;
   }
 
-  @Role(Roles.USER)
+  @Role(...Object.values(Roles))
   @Post(":username")
   async setUser(
     @Param("username") username: string,
-    @Body(InformationValidator) options: User.Information
+    @Body(AccountUpdateValidator) options: Partial<User.Information>
   ) {
     const information = await this.userService.set(options, username);
 
@@ -70,7 +72,7 @@ export class UserController {
     return information;
   }
 
-  @Role(Roles.USER)
+  @Role(...Object.values(Roles))
   @Delete(":username")
   async deleteUser(@Param("username") username: string) {
     const information = await this.userService.delete(username);
