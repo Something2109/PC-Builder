@@ -1,24 +1,39 @@
-import Part, { Products, Mapping, Product } from "@pc-builder/shared/part";
+import type { Metadata } from "next";
+
+import { Products, Mapping, Product } from "@pc-builder/shared/part";
 import { notFound } from "next/navigation";
 import React from "react";
 
 import { InfoTable } from "@/features/part/components/detail/InfoTable";
 import { PartTable } from "@/features/part/components/detail/Part";
+import { getPart } from "@/features/part/server";
 import { PageHeader } from "@/layout/Page";
-import { getBackendUrl } from "@/utils/api";
 
-export default async function PartDetailPage({
-  params,
-}: {
-  params: Promise<{ part: Products; slug: string }>;
-}) {
+type Params = Promise<{ part: Products; slug: string }>;
+
+export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
+  const { part, slug } = await params;
+  const data = await getPart(part, slug);
+  if (!data) return { title: "Part not found" };
+
+  const description = `Specifications of the ${data.name} ${Product.Label[part]}. Check that it fits your PC build.`;
+  return {
+    title: data.name,
+    description,
+    alternates: { canonical: `/part/${part}/${slug}` },
+    openGraph: {
+      title: data.name,
+      description,
+      images: data.image_url ? [data.image_url] : undefined,
+    },
+  };
+}
+
+export default async function PartDetailPage({ params }: { params: Params }) {
   const { part, slug } = await params;
 
-  const response = await fetch(getBackendUrl(`/api/part/${part}/${slug}`));
-
-  if (!response.ok) return notFound();
-
-  const data = (await response.json()) as Part.Model;
+  const data = await getPart(part, slug);
+  if (!data) return notFound();
 
   return (
     <div className="w-full space-y-6">

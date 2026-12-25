@@ -1,15 +1,16 @@
+import type { Metadata } from "next";
+
 import { Article } from "@pc-builder/shared/article";
 import { Roles } from "@pc-builder/shared/user";
 import { notFound } from "next/navigation";
-import React from "react";
+import { cache } from "react";
 
 import { ArticleComponent } from "@/features/article/components/Article";
 import { authHeaders, verifyToken } from "@/features/auth/server";
 import { getBackendUrl } from "@/utils/api";
 
-export default async function ArticlePage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
-
+/** The article, or null. The page and its title share one request. */
+const getArticle = cache(async (id: string): Promise<Article | null> => {
   // Retrieve user for admin preview authorization checks
   const user = await verifyToken();
   const isAdmin = user && (user.role === Roles.ADMIN || user.role === Roles.GUEST);
@@ -21,13 +22,20 @@ export default async function ArticlePage({ params }: { params: Promise<{ id: st
     headers: isAdmin ? await authHeaders() : undefined,
   });
 
-  if (!response.ok) return notFound();
+  return response.ok ? response.json() : null;
+});
 
-  const data = (await response.json()) as Article;
+type Params = Promise<{ id: string }>;
 
-  if (!data) {
-    return notFound();
-  }
+export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
+  const article = await getArticle((await params).id);
+  if (!article) return { title: "Page not found" };
+  return { title: article.title, description: article.standfirst || undefined };
+}
+
+export default async function ArticlePage({ params }: { params: Params }) {
+  const data = await getArticle((await params).id);
+  if (!data) return notFound();
 
   return (
     <div className="w-full min-h-screen py-4">

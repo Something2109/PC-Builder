@@ -1,25 +1,47 @@
+import type { Metadata } from "next";
+
 import Part from "@pc-builder/shared/part";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 
 import { ServerTablePagination } from "@/components/ui/Table";
+import { NoResults } from "@/features/part/components/catalog/NoResults";
 import PartPanel from "@/features/part/components/catalog/PartPanel";
 import { PageHeader } from "@/layout/Page";
 import { SearchBar } from "@/layout/SearchBar";
 import { getBackendUrl } from "@/utils/api";
+import {
+  countPages,
+  DEFAULT_PAGE_SIZE,
+  pageHref,
+  parsePositive,
+  toSearchParams,
+} from "@/utils/paging";
+
+type SearchParams = Promise<Record<string, string | string[]>>;
+
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams: SearchParams;
+}): Promise<Metadata> {
+  const search = toSearchParams(await searchParams).get("q");
+  return { title: search ? `Results for “${search}”` : "Search", robots: { index: false } };
+}
 
 export default async function Page({
   searchParams,
 }: Readonly<{
-  searchParams: Promise<{ [key: string]: string }>;
+  searchParams: SearchParams;
 }>) {
-  const query = await searchParams;
-  const search = query["q"] ?? "";
-  const page = query["page"] ?? "1";
-  const limit = query["limit"] ?? process.env.PageSize ?? "10";
+  const params = toSearchParams(await searchParams);
+  const search = params.get("q") ?? "";
+  const page = parsePositive(params.get("page"), 1);
+  const limit = parsePositive(params.get("limit"), DEFAULT_PAGE_SIZE);
+  params.delete("page");
+  params.delete("limit");
+  const query = params.toString();
 
-  const params = new URLSearchParams(query);
-
-  const response = await fetch(getBackendUrl(`/api/part?${params.toString()}`));
+  const response = await fetch(getBackendUrl(`/api/part?${query}&page=${page}&limit=${limit}`));
 
   if (!response.ok) return notFound();
 
@@ -28,6 +50,9 @@ export default async function Page({
     list: Part.BasicInfo[];
   };
 
+  const lastPage = countPages(data.total, limit);
+  if (page > lastPage) redirect(pageHref("/search", query, lastPage, limit));
+
   return (
     <div className="w-full space-y-6">
       <PageHeader
@@ -35,19 +60,20 @@ export default async function Page({
         description={`${data.total.toLocaleString("en")} result${data.total === 1 ? "" : "s"}`}
       />
       <div className="max-w-2xl">
-        <SearchBar q={search} />
+        <SearchBar key={search} q={search} />
       </div>
+      {data.total === 0 && <NoResults search={search} />}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-5">
         {data.list.map((item) => (
           <PartPanel item={item} key={item.id} />
         ))}
       </div>
       <ServerTablePagination
-        path={`/search?q=${search}`}
-        page={Number(page)}
-        pageSize={Number(limit)}
+        pathname="/search"
+        query={query}
+        page={page}
+        pageSize={limit}
         total={data.total}
-        totalPages={Math.ceil(data.total / Number(limit))}
         entryLabel="results"
       />
     </div>

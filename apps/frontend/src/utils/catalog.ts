@@ -1,6 +1,7 @@
 import { Products } from "@pc-builder/shared/part";
 
 import { getBackendUrl } from "./api";
+import { Topics } from "./topics";
 
 /** The products with at least one part, in the usual order. All of them when it cannot be known. */
 export async function getAvailableProducts(): Promise<Products[]> {
@@ -19,7 +20,7 @@ export async function getAvailableProducts(): Promise<Products[]> {
 /** The topics of the menu which have a published article. */
 export async function getTopicsWithArticles(): Promise<string[]> {
   const topics = await Promise.all(
-    ["introduction", "guide"].map(async (topic) => {
+    Topics.map(async (topic) => {
       try {
         const response = await fetch(getBackendUrl(`/api/article?topic=${topic}&limit=1`), {
           next: { revalidate: 60 },

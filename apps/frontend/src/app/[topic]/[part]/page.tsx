@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+
 import { Summary } from "@pc-builder/shared/article";
 import { Products } from "@pc-builder/shared/part";
 import { Label } from "@pc-builder/shared/part/product";
@@ -6,6 +8,16 @@ import { notFound } from "next/navigation";
 import { ArticleIndex } from "@/features/article/components/ArticleIndex";
 import { verifyToken } from "@/features/auth/server";
 import { getBackendUrl } from "@/utils/api";
+import { isTopic } from "@/utils/topics";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ topic: string; part: Products }>;
+}): Promise<Metadata> {
+  const { topic, part } = await params;
+  return { title: isTopic(topic) && Label[part] ? `${Label[part]} ${topic}` : "Page not found" };
+}
 
 export default async function PartTopicPage({
   params,

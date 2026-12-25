@@ -45,7 +45,7 @@ export default function useSearchAction(part?: Products) {
     if (search && search.length > 0) {
       timeout.current = setTimeout(() => {
         clearTimeout(timeout.current);
-        router.push(`/search?q=${search}`);
+        router.push(`/search?q=${encodeURIComponent(search)}`);
       }, 500);
     }
   };

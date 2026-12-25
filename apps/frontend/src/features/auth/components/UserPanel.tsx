@@ -1,24 +1,23 @@
 "use client";
 
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useState } from "react";
 
 import { useAuth, useLogoutAction } from "@/features/auth";
 import { Button, RedirectButton } from "@/ui/Button";
 import { ColumnWrapper } from "@/ui/Layout/FlexWrapper";
-
-const LoginPath = "/auth/login";
+import { loginHref, LoginPath } from "@/utils/redirect";
 
 export function UserPanel() {
   const user = useAuth();
   const [isLogginOut, logout] = useLogoutAction();
   const [display, setDisplay] = useState(false);
   const pathname = usePathname();
+  const search = useSearchParams();
 
   if (pathname === LoginPath) return;
 
-  if (!user)
-    return <RedirectButton href={`${LoginPath}?redirect=${pathname}`}>Log in</RedirectButton>;
+  if (!user) return <RedirectButton href={loginHref(pathname, search)}>Log in</RedirectButton>;
 
   return (
     <div className="relative text-center">

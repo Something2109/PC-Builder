@@ -1,6 +1,8 @@
+import type { Metadata } from "next";
+
 import { Product } from "@pc-builder/shared/part";
 import { Roles } from "@pc-builder/shared/user";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 
 import { ServerTablePagination } from "@/components/ui/Table";
 import { Guard } from "@/features/auth";
@@ -10,6 +12,29 @@ import SummaryTable from "@/features/part/components/summary/SummaryTable";
 import { PageHeader, SidebarLayout } from "@/layout/Page";
 import { PrimaryLink } from "@/ui/Button";
 import { getBackendUrl } from "@/utils/api";
+import {
+  countPages,
+  DEFAULT_PAGE_SIZE,
+  pageHref,
+  parsePositive,
+  toSearchParams,
+} from "@/utils/paging";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ part: Product.Name }>;
+}): Promise<Metadata> {
+  const { part } = await params;
+  const label = Product.Label[part];
+  if (!label) return { title: "Page not found" };
+
+  return {
+    title: `${label} Directory`,
+    description: `Compare every ${label} by its specifications, and add one to your PC build.`,
+    alternates: { canonical: `/part/${part}` },
+  };
+}
 
 export default async function PartListPage({
   params,
@@ -19,29 +44,23 @@ export default async function PartListPage({
   searchParams: Promise<Record<string, string | string[]>>;
 }) {
   const { part } = await params;
-  const { part: _, ...query } = await searchParams;
+  const pathname = `/part/${part}`;
 
-  const queryEntries = Object.entries(query).reduce((acc, [key, value]) => {
-    if (Array.isArray(value)) {
-      value.forEach((v) => acc.push([key, v]));
-      return acc;
-    }
+  const options = toSearchParams(await searchParams);
+  const page = parsePositive(options.get("page"), 1);
+  const limit = parsePositive(options.get("limit"), DEFAULT_PAGE_SIZE);
+  ["part", "page", "limit"].forEach((key) => options.delete(key));
+  const query = options.toString();
 
-    acc.push([key, value]);
-    return acc;
-  }, [] as string[][]);
-  const options = new URLSearchParams(queryEntries);
-
-  const response = await fetch(getBackendUrl(`/api/part/${part}?${options}`));
+  const response = await fetch(
+    getBackendUrl(`/api/part/${part}?${query}&page=${page}&limit=${limit}`)
+  );
   if (!response.ok) return notFound();
 
   const data = await response.json();
 
-  const page = options.get("page") ?? "1";
-  const limit = options.get("limit") ?? process.env.PageSize ?? "10";
-  options.delete("page");
-  const sortQuery = options.toString();
-  options.delete("limit");
+  const lastPage = countPages(data.total, limit);
+  if (page > lastPage) redirect(pageHref(pathname, query, lastPage, limit));
 
   return (
     <div className="w-full space-y-6">
@@ -58,14 +77,14 @@ export default async function PartListPage({
 
       <SidebarLayout
         title="Filters"
-        sidebar={<FilterBar className="w-full" part={part} context={options} />}
+        sidebar={<FilterBar key={query} className="w-full" part={part} context={options} />}
       >
         {/* Results Summary Bar */}
         <div className="flex flex-wrap justify-between items-center gap-3">
           <span className="text-sm font-semibold text-text/65">
             Showing {data.total} item{data.total !== 1 ? "s" : ""}
           </span>
-          <LinkSortSelect part={part} query={sortQuery} />
+          <LinkSortSelect part={part} query={pageHref("", query, 1, limit).slice(1)} />
         </div>
 
         {/* Part List Table */}
@@ -73,11 +92,11 @@ export default async function PartListPage({
 
         {/* Pagination */}
         <ServerTablePagination
-          path={`/part/${part}?${options.toString()}`}
-          page={Number(page)}
-          pageSize={Number(limit)}
+          pathname={pathname}
+          query={query}
+          page={page}
+          pageSize={limit}
           total={data.total}
-          totalPages={Math.ceil(data.total / Number(limit))}
           entryLabel="items"
         />
       </SidebarLayout>

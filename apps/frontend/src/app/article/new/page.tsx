@@ -1,9 +1,15 @@
+import type { Metadata } from "next";
+
 import { Article, ArticleStatus } from "@pc-builder/shared/article";
 import { Roles } from "@pc-builder/shared/user";
 import React from "react";
 
 import { NewArticleClient } from "@/features/article/components/editor/NewArticleClient";
 import { AuthRole } from "@/features/auth";
+
+export const metadata: Metadata = {
+  title: "New article",
+};
 
 export default async function NewArticlePage({
   searchParams,

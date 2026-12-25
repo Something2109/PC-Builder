@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+
 import { Inter, Outfit } from "next/font/google";
 
 import { AuthWrapper } from "@/features/auth";
@@ -9,6 +11,7 @@ import Header from "@/layout/Header";
 import QueryProvider from "@/layout/QueryProvider";
 import { themeScript } from "@/layout/theme";
 import { getTopicsWithArticles } from "@/utils/catalog";
+import { getSiteUrl } from "@/utils/site";
 
 import "../../public/stylesheets/globals.css";
 
@@ -23,6 +26,15 @@ const outfit = Outfit({
   variable: "--font-outfit",
   display: "swap",
 });
+
+export async function generateMetadata(): Promise<Metadata> {
+  return {
+    metadataBase: new URL(await getSiteUrl()),
+    title: { default: "PC Builder", template: "%s | PC Builder" },
+    description: "Plan a custom PC: compare parts by their specifications and check that they fit.",
+    openGraph: { siteName: "PC Builder", type: "website" },
+  };
+}
 
 export default async function RootLayout({
   children,

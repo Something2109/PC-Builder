@@ -6,10 +6,11 @@ import SummaryTable from "@/features/part/components/summary/SummaryTable";
 import { SortSelect } from "@/features/part/components/filter/SortSelect";
 import { FilterBar } from "@/features/part/components/filter/FilterBar";
 import Part, { Product } from "@pc-builder/shared/part";
-import { use, useCallback, useState } from "react";
+import { use, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { PageHeader, SidebarLayout } from "@/layout/Page";
 import { PrimaryButton } from "@/ui/Button";
+import { countPages, DEFAULT_PAGE_SIZE } from "@/utils/paging";
 import LoadingPanel from "@/ui/Feedback/LoadingPanel";
 import ErrorPanel from "@/ui/Feedback/ErrorPanel";
 import { ColumnDef } from "@tanstack/react-table";
@@ -29,18 +30,13 @@ export default function BuildProductSummary({
     params,
     page,
     includeBuild,
+    getHref,
     setParams,
-    setPage,
     setIncludeBuild,
     refetch,
   } = useProductSummary(product);
 
-  // The filter fields keep their own state: a new key empties them on reset.
-  const [filterKey, setFilterKey] = useState(0);
-  const clearFilters = () => {
-    setParams(new FormData());
-    setFilterKey((key) => key + 1);
-  };
+  const clearFilters = () => setParams(new URLSearchParams());
 
   const add = useCallback(
     (defaultValue: Part.Summary) => {
@@ -97,7 +93,7 @@ export default function BuildProductSummary({
         title="Filters"
         sidebar={
           <FilterBar
-            key={filterKey}
+            key={params.toString()}
             onClear={clearFilters}
             action={(formData: FormData) => setParams(formData)}
             className="w-full"
@@ -140,8 +136,8 @@ export default function BuildProductSummary({
         <TablePagination
           total={data.total}
           page={page}
-          totalPages={Math.ceil(data.total / Number(process.env.PageSize))}
-          onPageChange={setPage}
+          totalPages={countPages(data.total, DEFAULT_PAGE_SIZE)}
+          getHref={getHref}
           entryLabel={`${Product.Label[product].toLowerCase()}s`}
         />
       </SidebarLayout>

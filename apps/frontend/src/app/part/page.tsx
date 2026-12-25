@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+
 import * as API from "@pc-builder/shared/API";
 import Part, { Product, Products } from "@pc-builder/shared/part";
 import Link from "next/link";
@@ -24,6 +26,11 @@ async function getPreview(product: Products) {
 
   return { product, ...((await response.json()) as API.Payload<Part.Summary>) };
 }
+
+export const metadata: Metadata = {
+  title: "Hardware Directory",
+  description: "Browse PC parts by category, with their full specifications.",
+};
 
 export default async function DirectoryPage() {
   const products = await getAvailableProducts();

@@ -1,9 +1,16 @@
+import type { Metadata } from "next";
+
 import { Summary } from "@pc-builder/shared/article";
 import { notFound } from "next/navigation";
 
 import { ArticleIndex } from "@/features/article/components/ArticleIndex";
 import { verifyToken } from "@/features/auth/server";
 import { getBackendUrl } from "@/utils/api";
+
+export const metadata: Metadata = {
+  title: "Introductions & Guides",
+  description: "PC build guides, hardware reviews and shared experience.",
+};
 
 export default async function ArticleIndexPage() {
   const response = await fetch(getBackendUrl("/api/article"), {

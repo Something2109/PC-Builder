@@ -110,7 +110,7 @@ export function FilterBar({
       <div className="flex gap-3">
         <Button
           type="reset"
-          onClick={() => (onClear ? onClear() : router.replace(`/part/${part}`))}
+          onClick={() => (onClear ? onClear() : router.push(`/part/${part}`))}
           className="flex-1 py-2 text-sm"
         >
           Reset

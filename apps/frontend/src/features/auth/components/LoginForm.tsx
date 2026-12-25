@@ -38,7 +38,7 @@ export function LoginForm({ pathname }: Readonly<{ pathname?: string }>) {
     <div className="flex flex-col justify-center items-center py-12 px-4 sm:px-6 lg:px-8">
       <div className="surface w-full max-w-md p-8">
         <div className="text-center mb-8">
-          <h2 className="text-3xl font-bold font-heading tracking-tight text-text">Welcome Back</h2>
+          <h1 className="text-3xl font-bold font-heading tracking-tight text-text">Welcome Back</h1>
           <p className="text-sm text-text/70 mt-2">
             Log in to customize your PC builds and view compatibility.
           </p>

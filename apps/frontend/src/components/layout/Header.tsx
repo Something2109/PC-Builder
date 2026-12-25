@@ -7,10 +7,9 @@ import { useState } from "react";
 
 import { UserPanel, Guard, useAuth } from "@/features/auth";
 import { RowWrapper } from "@/ui/Layout/FlexWrapper";
+import { isTopic } from "@/utils/topics";
 
 import { DarkModeButton } from "./Body";
-
-const Topics = ["/introduction", "/guide"];
 
 /** @param topics The topics with articles. The others only show to signed in users, who can write one. */
 export default function Header({ topics }: Readonly<{ topics: string[] }>) {
@@ -23,7 +22,7 @@ export default function Header({ topics }: Readonly<{ topics: string[] }>) {
     { title: "Guide", link: "/guide" },
     { title: "Parts", link: "/part" },
     { title: "Build PC", link: "/build" },
-  ].filter(({ link }) => !Topics.includes(link) || user || topics.includes(link.slice(1)));
+  ].filter(({ link }) => !isTopic(link.slice(1)) || user || topics.includes(link.slice(1)));
 
   return (
     <>

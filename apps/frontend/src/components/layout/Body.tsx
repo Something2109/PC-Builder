@@ -1,10 +1,13 @@
 "use client";
 
 import Image from "next/image";
+import { useLayoutEffect } from "react";
 
-import { THEME_STORAGE_KEY } from "./theme";
+import { applyTheme, THEME_STORAGE_KEY } from "./theme";
 
 export function ThemeBody({ children }: Readonly<{ children: React.ReactNode }>) {
+  useLayoutEffect(applyTheme, []);
+
   return (
     <body data-overlay-root="true" className="min-h-screen flex flex-col overflow-y-scroll">
       {children}

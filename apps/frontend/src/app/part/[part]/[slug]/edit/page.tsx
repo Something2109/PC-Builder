@@ -1,10 +1,14 @@
-import Part, { Products } from "@pc-builder/shared/part";
+import type { Metadata } from "next";
+
+import { Products } from "@pc-builder/shared/part";
 import { Roles } from "@pc-builder/shared/user";
 import { notFound } from "next/navigation";
 
 import { AuthRole } from "@/features/auth";
 import PartEditDashboard from "@/features/part/components/dashboard/PartEditDashboard";
-import { getBackendUrl } from "@/utils/api";
+import { getPart } from "@/features/part/server";
+
+export const metadata: Metadata = { title: "Edit part" };
 
 const roles = [Roles.ADMIN];
 
@@ -15,11 +19,8 @@ export default async function PartDetailEditPage({
 }) {
   const { part, slug } = await params;
 
-  const response = await fetch(getBackendUrl(`/api/part/${part}/${slug}`));
-
-  if (!response.ok) return notFound();
-
-  const data = (await response.json()) as Part.Model;
+  const data = await getPart(part, slug);
+  if (!data) return notFound();
   const SaveLink = `/api/part/${part}/${slug}`;
 
   return (
