@@ -4,7 +4,7 @@ import { Products } from "@pc-builder/shared/part";
 import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import BuildResultList from "./Result";
+import BuildResultList, { CategoryOrder } from "./Result";
 
 const validation = vi.hoisted(() => ({
   value: {
@@ -119,5 +119,12 @@ describe("BuildResultList", () => {
     const headings = screen.getAllByText(/\(\d+\)$/).map((element) => element.textContent);
     expect(headings).toEqual(["Incompatible parts (1)", "Still to choose (1)"]);
     expect(screen.getByText("1 Issue Found")).toBeInTheDocument();
+  });
+
+  it("has a place for every category except the parts still to choose", () => {
+    const shown = Object.values(IssueCategory).filter(
+      (category) => category !== IssueCategory.MISSING_PART
+    );
+    expect([...CategoryOrder].sort()).toEqual(shown.sort());
   });
 });

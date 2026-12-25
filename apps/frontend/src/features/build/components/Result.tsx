@@ -12,11 +12,12 @@ import { useValidation } from "@/features/build/hooks/Validation";
 import { splitIssues } from "@/features/build/utils/status";
 
 /** Display order of the categories, from the most blocking to the least. */
-const CategoryOrder = [
+export const CategoryOrder = [
   IssueCategory.CONFLICT,
   IssueCategory.INCOMPATIBLE,
   IssueCategory.SIZE_NOT_FIT,
   IssueCategory.CAPACITY_EXCEEDED,
+  IssueCategory.INSUFFICIENT_POWER,
   IssueCategory.MISSING_SPEC,
 ];
 
