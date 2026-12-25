@@ -19,14 +19,24 @@ describe("Migrations", () => {
     names.forEach((name) => expect(name).toMatch(/^\d{4}-[a-z0-9-]+$/));
   });
 
+  it("create the table of every model", async () => {
+    const { Connection } = require("@/models/Connection");
+    const tables = Object.values(Connection.models).map((model: any) => model.getTableName());
+    const query = jest.fn();
+    const context = {
+      tableExists: jest.fn(async () => false),
+      sequelize: { query },
+    } as unknown as QueryInterface;
+
+    for (const { name, up } of Migrations) await up({ name, context });
+
+    const created = query.mock.calls.flatMap(
+      ([sql]) => /^CREATE TABLE IF NOT EXISTS `([^`]+)`/.exec(sql)?.[1] ?? []
+    );
+    expect(created.sort()).toEqual([...tables].sort());
+  });
+
   describe("0001-baseline", () => {
-    it("creates the table of every model", () => {
-      const { Connection } = require("@/models/Connection");
-      const tables = Object.values(Connection.models).map((model: any) => model.getTableName());
-
-      expect(BaselineSchema.map(({ table }) => table).sort()).toEqual([...tables].sort());
-    });
-
     it("only creates the missing tables, with their indexes", async () => {
       const existing = new Set(BaselineSchema.map(({ table }) => table));
       existing.delete("part_information");

@@ -5,11 +5,13 @@ import { Tokens } from "@pc-builder/shared/API";
 import { UserService } from "src/user/user.service";
 
 import { AuthService } from "./auth.service";
+import { Rotation, SessionService } from "./session.service";
 
 describe("AuthService", () => {
   let service: AuthService;
   let userService: any;
   let jwtService: any;
+  let sessionService: any;
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -20,9 +22,12 @@ describe("AuthService", () => {
           useValue: {
             create: jest.fn(),
             verify: jest.fn(),
-            setRefreshToken: jest.fn(),
-            verifyRefreshToken: jest.fn(),
+            getIdentity: jest.fn(),
           },
+        },
+        {
+          provide: SessionService,
+          useValue: { open: jest.fn(), rotate: jest.fn(), close: jest.fn() },
         },
         {
           provide: JwtService,
@@ -37,6 +42,7 @@ describe("AuthService", () => {
     service = module.get<AuthService>(AuthService);
     userService = module.get<UserService>(UserService);
     jwtService = module.get<JwtService>(JwtService);
+    sessionService = module.get<SessionService>(SessionService);
   });
 
   it("should be defined", () => {
@@ -47,7 +53,7 @@ describe("AuthService", () => {
     it("should successfully sign up a user", async () => {
       const username = "newuser";
       const password = "password123";
-      const mockUser = { username, role: "user" };
+      const mockUser = { id: "u1", username, role: "user" };
       const mockTokens = { access_token: "access", refresh_token: "refresh" };
 
       userService.create.mockResolvedValue(mockUser);
@@ -60,7 +66,12 @@ describe("AuthService", () => {
 
       expect(userService.create).toHaveBeenCalledWith({ username, password });
       expect(userService.verify).toHaveBeenCalledWith({ username, password });
-      expect(userService.setRefreshToken).toHaveBeenCalledWith(username, mockTokens.refresh_token);
+      expect(sessionService.open).toHaveBeenCalledWith(
+        expect.any(String),
+        "u1",
+        mockTokens.refresh_token,
+        expect.any(Date)
+      );
       expect(result).toEqual({ user: mockUser, tokens: mockTokens });
     });
 
@@ -80,7 +91,7 @@ describe("AuthService", () => {
     it("should successfully log in a user", async () => {
       const username = "user1";
       const password = "password123";
-      const mockUser = { username, role: "user" };
+      const mockUser = { id: "u1", username, role: "user" };
       const mockTokens = { access_token: "access", refresh_token: "refresh" };
 
       userService.verify.mockResolvedValue(mockUser);
@@ -91,82 +102,106 @@ describe("AuthService", () => {
       const result = await service.logIn(username, password);
 
       expect(userService.verify).toHaveBeenCalledWith({ username, password });
-      expect(userService.setRefreshToken).toHaveBeenCalledWith(username, mockTokens.refresh_token);
+      expect(sessionService.open).toHaveBeenCalledWith(
+        expect.any(String),
+        "u1",
+        mockTokens.refresh_token,
+        expect.any(Date)
+      );
       expect(result).toEqual({ user: mockUser, tokens: mockTokens });
     });
   });
 
   describe("refresh", () => {
-    it("should successfully refresh tokens with a valid refresh token", async () => {
-      const rawRefreshToken = "Bearer valid_refresh_token";
-      const payload = { sub: { username: "user1", role: "user" }, type: Tokens.REFRESH };
-      const mockTokens = { access_token: "new_access", refresh_token: "new_refresh" };
+    const stored = { id: "u1", username: "user1", role: "user" };
+    const payload = { sub: { ...stored, role: "admin" }, type: Tokens.REFRESH, sid: "s1" };
 
+    beforeEach(() => {
       jwtService.verifyAsync.mockResolvedValue(payload);
-      userService.verifyRefreshToken.mockResolvedValue(true);
-      jwtService.signAsync
-        .mockResolvedValueOnce(mockTokens.access_token)
-        .mockResolvedValueOnce(mockTokens.refresh_token);
-
-      const result = await service.refresh(rawRefreshToken);
-
-      expect(jwtService.verifyAsync).toHaveBeenCalledWith("valid_refresh_token");
-      expect(userService.verifyRefreshToken).toHaveBeenCalledWith("user1", "valid_refresh_token");
-      expect(userService.setRefreshToken).toHaveBeenCalledWith("user1", mockTokens.refresh_token);
-      expect(result).toEqual({ user: payload.sub, tokens: mockTokens });
+      userService.getIdentity.mockResolvedValue(stored);
+      jwtService.signAsync.mockResolvedValueOnce("new_access").mockResolvedValueOnce("new_refresh");
     });
 
-    it("should throw UnauthorizedException and clear refresh token if refresh token validation fails", async () => {
-      const rawRefreshToken = "Bearer invalid_refresh_token";
-      const payload = { sub: { username: "user1", role: "user" }, type: Tokens.REFRESH };
+    it("replaces the tokens, with the current role of the user", async () => {
+      sessionService.rotate.mockResolvedValue(Rotation.ROTATED);
 
-      jwtService.verifyAsync.mockResolvedValue(payload);
-      userService.verifyRefreshToken.mockResolvedValue(false);
+      const result = await service.refresh("Bearer old");
 
-      await expect(service.refresh(rawRefreshToken)).rejects.toThrow(
-        new UnauthorizedException("Invalid Refresh Token")
+      expect(jwtService.verifyAsync).toHaveBeenCalledWith("old");
+      expect(sessionService.rotate).toHaveBeenCalledWith(
+        "s1",
+        "old",
+        "new_refresh",
+        expect.any(Date)
       );
-      expect(userService.setRefreshToken).toHaveBeenCalledWith("user1", null);
+      expect(jwtService.signAsync.mock.calls[0][0].sub).toEqual(stored);
+      expect(result).toEqual({
+        user: stored,
+        tokens: { access_token: "new_access", refresh_token: "new_refresh" },
+      });
     });
 
-    it("should throw UnauthorizedException if token type is not REFRESH", async () => {
-      const rawRefreshToken = "Bearer access_token_by_mistake";
-      const payload = { sub: { username: "user1", role: "user" }, type: Tokens.ACCESS };
+    it("only gives an access token to a concurrent request", async () => {
+      sessionService.rotate.mockResolvedValue(Rotation.CONCURRENT);
 
-      jwtService.verifyAsync.mockResolvedValue(payload);
+      const { tokens } = await service.refresh("Bearer old");
 
-      await expect(service.refresh(rawRefreshToken)).rejects.toThrow(
-        new UnauthorizedException("Invalid Refresh Token")
+      expect(tokens).toEqual({ access_token: "new_access" });
+    });
+
+    it("refuses the token of a closed session", async () => {
+      sessionService.rotate.mockResolvedValue(Rotation.REFUSED);
+
+      await expect(service.refresh("Bearer old")).rejects.toThrow(UnauthorizedException);
+    });
+
+    it("refuses the token of a deleted user", async () => {
+      userService.getIdentity.mockResolvedValue(null);
+
+      await expect(service.refresh("Bearer old")).rejects.toThrow(UnauthorizedException);
+      expect(sessionService.rotate).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ["an access token", { ...payload, type: Tokens.ACCESS }],
+      ["a token without a session", { ...payload, sid: undefined }],
+    ])("refuses %s", async (_, other) => {
+      jwtService.verifyAsync.mockResolvedValue(other);
+
+      await expect(service.refresh("Bearer old")).rejects.toThrow(UnauthorizedException);
+    });
+
+    it("tells an expired token from an invalid one", async () => {
+      jwtService.verifyAsync.mockRejectedValue(
+        Object.assign(new Error("expired"), { name: "TokenExpiredError" })
       );
-    });
+      await expect(service.refresh("Bearer old")).rejects.toThrow("Refresh Token Expired");
 
-    it("should throw TokenExpiredError translation on expiration", async () => {
-      const rawRefreshToken = "Bearer expired_token";
-      const expiredError = new Error("Token expired");
-      expiredError.name = "TokenExpiredError";
-
-      jwtService.verifyAsync.mockRejectedValue(expiredError);
-
-      await expect(service.refresh(rawRefreshToken)).rejects.toThrow(
-        new UnauthorizedException("Refresh Token Expired")
-      );
-    });
-
-    it("should throw generic invalid token on other errors", async () => {
-      const rawRefreshToken = "Bearer invalid_token";
       jwtService.verifyAsync.mockRejectedValue(new Error("Signature validation failed"));
+      await expect(service.refresh("Bearer old")).rejects.toThrow("Invalid Refresh Token");
+    });
 
-      await expect(service.refresh(rawRefreshToken)).rejects.toThrow(
-        new UnauthorizedException("Invalid Refresh Token")
-      );
+    it("does not report a database failure as an invalid token", async () => {
+      sessionService.rotate.mockRejectedValue(new Error("connection lost"));
+
+      await expect(service.refresh("Bearer old")).rejects.toThrow("connection lost");
     });
   });
 
   describe("logOut", () => {
-    it("should call userService.setRefreshToken with null", async () => {
-      const username = "user1";
-      await service.logOut(username);
-      expect(userService.setRefreshToken).toHaveBeenCalledWith(username, null);
+    it("closes the session of the token only", async () => {
+      jwtService.verifyAsync.mockResolvedValue({ type: Tokens.REFRESH, sid: "s1", sub: {} });
+
+      await service.logOut("Bearer token");
+
+      expect(sessionService.close).toHaveBeenCalledWith("s1");
+    });
+
+    it("ignores an invalid token", async () => {
+      jwtService.verifyAsync.mockRejectedValue(new Error("invalid"));
+
+      await expect(service.logOut("Bearer token")).resolves.toBeUndefined();
+      expect(sessionService.close).not.toHaveBeenCalled();
     });
   });
 });

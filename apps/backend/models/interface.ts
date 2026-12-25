@@ -3,6 +3,7 @@ import { Model } from "sequelize-typescript";
 
 enum Tables {
   USER = "user",
+  USER_SESSION = "user_session",
   PART = "part_information",
   RETAIL_PRODUCT = "retail_product",
   ALIAS_ENTRY = "alias_entry",
