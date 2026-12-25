@@ -94,7 +94,7 @@ export function EditorBlock({ node, store }: EditorBlockProps) {
       {Array.from({ length: level }).map((_, i) => (
         <div
           key={i}
-          className="absolute border-l-2 border-dashed border-slate-200 dark:border-slate-800"
+          className="absolute border-l-2 border-dashed border-border"
           style={{
             left: `${(i + 1) * 32 - 16}px`,
             top: 0,
@@ -109,10 +109,10 @@ export function EditorBlock({ node, store }: EditorBlockProps) {
           marginLeft: `${level * 32}px`,
         }}
         className={mergeClass(
-          "relative group/block flex items-center gap-2 py-2 px-2 hover:bg-slate-50/50 dark:hover:bg-slate-900/10 rounded-xl transition-all border border-transparent focus:outline-none focus:border-blue-500/30",
-          isOver && "bg-blue-500/5 dark:bg-blue-600/5",
-          isTargetAbove && "border-t-2 border-t-blue-500",
-          isTargetBelow && "border-b-2 border-b-blue-500"
+          "relative group/block flex items-center gap-2 py-2 px-2 hover:bg-well rounded-xl transition-all border border-transparent focus:outline-none focus:border-accent/30",
+          isOver && "bg-accent/5",
+          isTargetAbove && "border-t-2 border-t-accent",
+          isTargetBelow && "border-b-2 border-b-accent"
         )}
       >
         {/* Drag handle appearing on the left when hovering */}
@@ -128,7 +128,7 @@ export function EditorBlock({ node, store }: EditorBlockProps) {
                   node.expand();
                 }
               }}
-              className="p-1 hover:bg-slate-100 dark:hover:bg-slate-800 rounded text-slate-400 dark:text-slate-600 focus:outline-none"
+              className="p-1 hover:bg-well rounded text-muted focus:outline-none"
               title={node.isExpanded() ? "Collapse" : "Expand"}
             >
               <svg
@@ -151,7 +151,7 @@ export function EditorBlock({ node, store }: EditorBlockProps) {
           <button
             type="button"
             {...node.getDragHandleProps()}
-            className="p-1 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg text-slate-400 dark:text-slate-600 cursor-grab active:cursor-grabbing touch-none focus:outline-none"
+            className="p-1 hover:bg-well rounded-lg text-muted cursor-grab active:cursor-grabbing touch-none focus:outline-none"
             title="Drag to Reorder"
           >
             {/* Grabber/dots icon */}

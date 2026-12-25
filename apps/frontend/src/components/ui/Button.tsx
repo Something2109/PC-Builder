@@ -3,7 +3,7 @@ import { DetailedHTMLProps, ButtonHTMLAttributes } from "react";
 
 import { mergeClass } from "./mergeClass";
 
-const normal = "button dark:hover:bg-blue-500";
+const normal = "button";
 
 type ButtonProps = DetailedHTMLProps<ButtonHTMLAttributes<HTMLButtonElement>, HTMLButtonElement>;
 
@@ -15,12 +15,21 @@ function RedirectButton({ className, ...rest }: Parameters<typeof Link>[0]) {
   return <Link className={mergeClass(normal, className)} {...rest} />;
 }
 
+/** The main action of a page or a form. */
+function PrimaryButton({ className, ...rest }: ButtonProps) {
+  return <button type="button" className={mergeClass("btn-primary", className)} {...rest} />;
+}
+
+function PrimaryLink({ className, ...rest }: Parameters<typeof Link>[0]) {
+  return <Link className={mergeClass("btn-primary", className)} {...rest} />;
+}
+
 function DeleteButton({ className, ...props }: ButtonProps) {
   return (
     <Button
       type="button"
       className={mergeClass(
-        "absolute right-2 bottom-1/2 translate-y-1/2 border-0 p-0 aspect-square h-6",
+        "absolute right-2 bottom-1/2 translate-y-1/2 p-0 min-h-0 rounded-lg aspect-square h-6",
         className
       )}
       {...props}
@@ -30,4 +39,4 @@ function DeleteButton({ className, ...props }: ButtonProps) {
   );
 }
 
-export { Button, RedirectButton, DeleteButton };
+export { Button, PrimaryButton, PrimaryLink, RedirectButton, DeleteButton };

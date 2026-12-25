@@ -12,10 +12,10 @@ const Components: InfoSummaryMapping<GraphicCard.Summary> = {
 };
 
 const Classes: Partial<Record<keyof GraphicCard.Summary, string>> = {
-  length: "text-right font-mono tabular-nums lg:w-28 lg:min-w-24",
-  base_frequency: "text-right font-mono tabular-nums lg:w-40 lg:min-w-36",
-  boost_frequency: "text-right font-mono tabular-nums lg:w-40 lg:min-w-36",
-  minimum_psu: "text-right font-mono tabular-nums lg:w-36 lg:min-w-32",
+  length: "text-right tabular-nums",
+  base_frequency: "text-right tabular-nums",
+  boost_frequency: "text-right tabular-nums",
+  minimum_psu: "text-right tabular-nums",
 };
 
 export default GenericSummaryCells(

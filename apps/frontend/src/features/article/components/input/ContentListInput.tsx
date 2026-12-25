@@ -165,28 +165,28 @@ export function ContentListInput({ store }: ContentListInputProps) {
         <button
           type="button"
           onClick={() => handleAppendBlock(ContentName.Paragraph)}
-          className="flex items-center gap-1 py-1.5 px-3.5 bg-slate-50 hover:bg-blue-50 hover:text-blue-600 dark:bg-slate-900/50 dark:hover:bg-blue-950/20 text-xs text-slate-500 rounded-lg border border-slate-100 dark:border-slate-800 transition-colors cursor-pointer"
+          className="flex items-center gap-1 py-1.5 px-3.5 bg-well hover:bg-accent/10 hover:text-accent-link text-sm text-muted rounded-lg border border-border transition-colors cursor-pointer"
         >
           <span>✏️</span> Add Paragraph
         </button>
         <button
           type="button"
           onClick={() => handleAppendBlock(ContentName.Section)}
-          className="flex items-center gap-1 py-1.5 px-3.5 bg-slate-50 hover:bg-blue-50 hover:text-blue-600 dark:bg-slate-900/50 dark:hover:bg-blue-950/20 text-xs text-slate-500 rounded-lg border border-slate-100 dark:border-slate-800 transition-colors cursor-pointer"
+          className="flex items-center gap-1 py-1.5 px-3.5 bg-well hover:bg-accent/10 hover:text-accent-link text-sm text-muted rounded-lg border border-border transition-colors cursor-pointer"
         >
           <span>Heading</span> Add Section
         </button>
         <button
           type="button"
           onClick={() => handleAppendBlock(ContentName.Image)}
-          className="flex items-center gap-1 py-1.5 px-3.5 bg-slate-50 hover:bg-blue-50 hover:text-blue-600 dark:bg-slate-900/50 dark:hover:bg-blue-950/20 text-xs text-slate-500 rounded-lg border border-slate-100 dark:border-slate-800 transition-colors cursor-pointer"
+          className="flex items-center gap-1 py-1.5 px-3.5 bg-well hover:bg-accent/10 hover:text-accent-link text-sm text-muted rounded-lg border border-border transition-colors cursor-pointer"
         >
           <span>🖼️</span> Add Image
         </button>
         <button
           type="button"
           onClick={() => handleAppendBlock(ContentName.List)}
-          className="flex items-center gap-1 py-1.5 px-3.5 bg-slate-50 hover:bg-blue-50 hover:text-blue-600 dark:bg-slate-900/50 dark:hover:bg-blue-950/20 text-xs text-slate-500 rounded-lg border border-slate-100 dark:border-slate-800 transition-colors cursor-pointer"
+          className="flex items-center gap-1 py-1.5 px-3.5 bg-well hover:bg-accent/10 hover:text-accent-link text-sm text-muted rounded-lg border border-border transition-colors cursor-pointer"
         >
           <span>•</span> Add List
         </button>

@@ -1,5 +1,5 @@
-import Part, { Products, Infos, generateSlug } from "@pc-builder/shared/part";
-import { Includeable } from "sequelize";
+import Part, { Products, Infos, generateUniqueSlug } from "@pc-builder/shared/part";
+import { Includeable, Op, SaveOptions } from "sequelize";
 import {
   AllowNull,
   Column,
@@ -16,6 +16,7 @@ import {
   ForeignKey,
   BelongsTo,
   BeforeSave,
+  BeforeValidate,
 } from "sequelize-typescript";
 
 import { ModelScopes, Tables, defaultFilter } from "@/models/interface";
@@ -169,12 +170,13 @@ export default class PartInformation extends Model implements Part.Model {
   @BelongsTo(() => SeriesModel, "seriesId")
   declare seriesRelation: SeriesModel | null;
 
-  private _tempBrand: string | null = null;
-  private _tempSeries: string | null = null;
+  // Without an initial value: it would be set after the constructor and erase the given one
+  declare private _tempBrand?: string | null;
+  declare private _tempSeries?: string | null;
 
   @Column(DataType.VIRTUAL)
   get brand(): string | null {
-    return this.brandRelation ? this.brandRelation.name : this._tempBrand;
+    return this.brandRelation ? this.brandRelation.name : (this._tempBrand ?? null);
   }
   set brand(val: string | null) {
     this._tempBrand = val;
@@ -182,7 +184,7 @@ export default class PartInformation extends Model implements Part.Model {
 
   @Column(DataType.VIRTUAL)
   get series(): string | null {
-    return this.seriesRelation ? this.seriesRelation.name : this._tempSeries;
+    return this.seriesRelation ? this.seriesRelation.name : (this._tempSeries ?? null);
   }
   set series(val: string | null) {
     this._tempSeries = val;
@@ -215,11 +217,25 @@ export default class PartInformation extends Model implements Part.Model {
     }
   }
 
-  @BeforeSave
-  static generateSlugHook(instance: PartInformation) {
-    if (instance.name) {
-      instance.slug = generateSlug(instance.name, instance.part);
-    }
+  // Before the validation, which refuses a part without a slug
+  @BeforeValidate
+  static async generateSlugHook(instance: PartInformation, options?: SaveOptions) {
+    // The slug is the address of the part: it only changes with the name
+    const isKept =
+      !instance.isNewRecord &&
+      instance.slug &&
+      !instance.changed("name") &&
+      !instance.changed("slug");
+    if (!instance.name || isKept) return;
+
+    instance.slug = await generateUniqueSlug(instance, async (slug) => {
+      const other = await PartInformation.unscoped().findOne({
+        attributes: ["id"],
+        where: { slug, id: { [Op.ne]: instance.id } },
+        transaction: options?.transaction,
+      });
+      return other !== null;
+    });
   }
 
   @Column(DataType.DATE)

@@ -43,7 +43,7 @@ export function ContextMenu({ x, y, onClose, children }: ContextMenuProps) {
     <div
       ref={menuRef}
       style={{ top: y, left: x }}
-      className="fixed bg-white/90 dark:bg-slate-950/90 backdrop-blur-md border border-slate-200/40 dark:border-slate-800/40 rounded-xl shadow-2xl p-1.5 z-55 min-w-40 flex flex-col font-sans select-none animate-in fade-in zoom-in-95 duration-100 focus:outline-none"
+      className="fixed bg-card/90 backdrop-blur-md border border-border rounded-xl shadow-2xl p-1.5 z-55 min-w-40 flex flex-col font-sans select-none animate-in fade-in zoom-in-95 duration-100 focus:outline-none"
     >
       {children}
     </div>
@@ -72,7 +72,7 @@ export function ContextMenuItem({
         onClick();
       }}
       className={mergeClass(
-        "w-full text-left px-3 py-1.5 text-xs text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg flex items-center gap-2 cursor-pointer transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none",
+        "w-full text-left px-3 py-1.5 text-sm text-text hover:bg-well rounded-lg flex items-center gap-2 cursor-pointer transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none",
         className
       )}
     >
@@ -82,7 +82,7 @@ export function ContextMenuItem({
 }
 
 export function ContextMenuSeparator() {
-  return <div className="h-px bg-slate-100 dark:bg-slate-800/60 my-1 mx-1" />;
+  return <div className="h-px bg-well my-1 mx-1" />;
 }
 
 export interface ContextMenuWrapperProps {

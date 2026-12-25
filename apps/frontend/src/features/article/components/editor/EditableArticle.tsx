@@ -107,9 +107,9 @@ function EditableArticle({
       {/* Editing Canvas */}
       <div className="pt-16 px-4 md:px-12">
         {/* Topic and part metadata inputs */}
-        <div className="flex flex-wrap items-center gap-3 mb-6 text-xs bg-slate-50 dark:bg-slate-900/20 border border-slate-100 dark:border-slate-800/80 rounded-2xl p-4">
+        <div className="flex flex-wrap items-center gap-3 mb-6 text-sm bg-well border border-border rounded-2xl p-4">
           <div className="flex items-center gap-1.5">
-            <span className="text-slate-400 font-semibold">Topic:</span>
+            <span className="text-muted font-semibold">Topic:</span>
             <form.Field name="topic">
               {(field) => (
                 <div>
@@ -124,10 +124,10 @@ function EditableArticle({
                     }
                     type="text"
                     placeholder="e.g. introduction, guide"
-                    className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded px-2.5 py-1 text-slate-700 dark:text-slate-200 focus:outline-none placeholder-slate-300 font-medium"
+                    className="bg-card border border-border rounded px-2.5 py-1 text-text focus:outline-none placeholder-muted font-medium"
                   />
                   {field.state.meta.errors.length > 0 && (
-                    <div className="text-red-500 text-[10px] font-semibold mt-1">
+                    <div className="text-danger text-xs font-semibold mt-1">
                       {field.state.meta.errors.join(", ")}
                     </div>
                   )}
@@ -137,7 +137,7 @@ function EditableArticle({
           </div>
 
           <div className="flex items-center gap-1.5">
-            <span className="text-slate-400 font-semibold">Part Category:</span>
+            <span className="text-muted font-semibold">Part Category:</span>
             <form.Field name="part">
               {(field) => (
                 <div>
@@ -152,7 +152,7 @@ function EditableArticle({
                     className="min-w-45"
                   />
                   {field.state.meta.errors.length > 0 && (
-                    <div className="text-red-500 text-[10px] font-semibold mt-1">
+                    <div className="text-danger text-xs font-semibold mt-1">
                       {field.state.meta.errors.join(", ")}
                     </div>
                   )}
@@ -172,10 +172,10 @@ function EditableArticle({
                 onBlur={field.handleBlur}
                 onChange={(e) => field.handleChange(e.target.value)}
                 placeholder="Untitled Article"
-                className="font-sans text-3xl md:text-5xl font-black text-slate-900 dark:text-slate-100 tracking-tight leading-tight mb-2 my-2 placeholder-slate-200 dark:placeholder-slate-800"
+                className="font-sans text-3xl md:text-5xl font-black text-text tracking-tight leading-tight mb-2 my-2 placeholder-muted"
               />
               {field.state.meta.errors.length > 0 && (
-                <div className="text-red-500 text-xs font-semibold mb-4 px-1">
+                <div className="text-danger text-sm font-semibold mb-4 px-1">
                   {field.state.meta.errors.join(", ")}
                 </div>
               )}
@@ -193,10 +193,10 @@ function EditableArticle({
                 onBlur={field.handleBlur}
                 onChange={(e) => field.handleChange(e.target.value)}
                 placeholder="Write a short, engaging standfirst introduction..."
-                className="font-serif text-lg text-slate-500 dark:text-slate-400 leading-relaxed italic border-l-4 border-slate-200 dark:border-slate-800 pl-4 mb-8 placeholder-slate-300 dark:placeholder-slate-800/80"
+                className="font-serif text-lg text-muted leading-relaxed italic border-l-4 border-border pl-4 mb-8 placeholder-muted"
               />
               {field.state.meta.errors.length > 0 && (
-                <div className="text-red-500 text-xs font-semibold mb-4 px-1">
+                <div className="text-danger text-sm font-semibold mb-4 px-1">
                   {field.state.meta.errors.join(", ")}
                 </div>
               )}
@@ -204,7 +204,7 @@ function EditableArticle({
           )}
         </form.Field>
 
-        <hr className="border-slate-100 dark:border-slate-800 mb-6" />
+        <hr className="border-border mb-6" />
 
         {/* Recursive Block List Editor */}
         <div className="space-y-2">

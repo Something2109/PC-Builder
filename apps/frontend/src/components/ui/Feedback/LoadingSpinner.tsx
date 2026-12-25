@@ -14,12 +14,12 @@ export function LoadingSpinner({
   return (
     <div
       className={mergeClass(
-        "w-full py-6 flex items-center justify-center gap-3 text-xs font-bold text-accent-indigo animate-pulse",
+        "w-full py-6 flex items-center justify-center gap-3 text-sm font-bold text-accent-link animate-pulse",
         className
       )}
       {...rest}
     >
-      <svg className="animate-spin h-4 w-4 text-accent-indigo" fill="none" viewBox="0 0 24 24">
+      <svg className="animate-spin h-4 w-4 text-accent-link" fill="none" viewBox="0 0 24 24">
         <circle
           className="opacity-25"
           cx="12"

@@ -10,10 +10,10 @@ const Components: InfoSummaryMapping<Case.Summary> = {
 };
 
 const Classes: Partial<Record<keyof Case.Summary, string>> = {
-  form_factor: "lg:w-36 lg:min-w-32",
-  mainboard_support: "lg:w-56 lg:min-w-48",
-  radiator_support: "lg:w-56 lg:min-w-48",
-  psu_support: "lg:w-56 lg:min-w-48",
+  form_factor: "",
+  mainboard_support: "",
+  radiator_support: "",
+  psu_support: "",
 };
 
 export default GenericSummaryCells(

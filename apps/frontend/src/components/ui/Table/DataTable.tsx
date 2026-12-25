@@ -27,21 +27,21 @@ export function DataTable<TData>({
   isLoading,
   loadingMessage = "Loading data...",
   emptyMessage = "No records found.",
-  className = "border border-border rounded-2xl overflow-hidden bg-card shadow-sm",
-  tableClassName = "w-full border-collapse text-left text-xs",
-  theadClassName = "bg-background/40 border-b border-border text-text/50 font-bold uppercase tracking-wider",
-  rowClassName = "hover:bg-accent-indigo/5 transition-colors border-b border-border/50",
+  className = "surface overflow-hidden",
+  tableClassName = "w-full border-collapse text-left text-sm",
+  theadClassName = "bg-background/40 border-b border-border text-text/65 font-bold",
+  rowClassName = "hover:bg-accent/5 transition-colors border-b border-border/50",
   onRowClick,
 }: DataTableProps<TData>) {
   return (
     <div className={className}>
       {isLoading ? (
-        <div className="flex flex-col items-center justify-center py-20 text-text/40 gap-2">
-          <div className="w-6 h-6 border-2 border-accent-indigo border-t-transparent rounded-full animate-spin" />
+        <div className="flex flex-col items-center justify-center py-20 text-muted gap-2">
+          <div className="w-6 h-6 border-2 border-accent border-t-transparent rounded-full animate-spin" />
           <span>{loadingMessage}</span>
         </div>
       ) : table.getRowModel().rows.length === 0 ? (
-        <div className="text-center py-20 text-text/40 italic">{emptyMessage}</div>
+        <div className="text-center py-20 text-muted italic">{emptyMessage}</div>
       ) : (
         <div className="overflow-x-auto">
           <table className={tableClassName}>
@@ -64,7 +64,7 @@ export function DataTable<TData>({
                         >
                           {flexRender(header.column.columnDef.header, header.getContext())}
                           {isSortable && (
-                            <span className="text-[10px] text-text/30 font-normal">
+                            <span className="text-xs text-text/30 font-normal">
                               {{
                                 asc: " ▲",
                                 desc: " ▼",

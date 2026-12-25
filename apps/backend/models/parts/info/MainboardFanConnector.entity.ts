@@ -53,9 +53,9 @@ export default class MainboardFanConnectorModel
   @PrimaryKey
   @Column({
     type: DataType.STRING,
-    validate: { isIn: [InternalConnectors.Fan.Connector.options] },
+    validate: { isIn: [InternalConnectors.Fan.Header.options] },
   })
-  declare connector: InternalConnectors.Fan.Connector;
+  declare connector: InternalConnectors.Fan.Header;
 
   @Column(DataType.TINYINT)
   declare count: number | null;

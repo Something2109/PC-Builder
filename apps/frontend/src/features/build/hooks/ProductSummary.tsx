@@ -1,63 +1,73 @@
-import { useQuery } from "@tanstack/react-query";
-import { useBuildContext } from "./BuildContext";
-import Part, { Products } from "@pc-builder/shared/part";
 import * as API from "@pc-builder/shared/API";
-import { useEffect, useState } from "react";
+import Part, { Products } from "@pc-builder/shared/part";
+import { useQuery } from "@tanstack/react-query";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect } from "react";
+
 import axiosInstance from "@/lib/axios";
-import { AxiosError } from "axios";
+import { countPages, DEFAULT_PAGE_SIZE, pageHref, parsePositive } from "@/utils/paging";
 
-type ProductLoad = {
-  loading: boolean;
-  data: API.Payload<Part.Summary> | null;
-  params: URLSearchParams;
-  page: number;
-  includeBuild: boolean;
-  setParams: (params: FormData) => void;
-  setPage: (num: number) => void;
-  setIncludeBuild: (val: boolean) => void;
-};
+import { useBuildContext } from "./BuildContext";
 
-function useProductSummary(product: Products): ProductLoad {
+/** In the URL when the incompatible parts show too. */
+const SHOW_ALL = "show_all";
+
+/** The parts to choose from. The filters, the order and the page are in the URL. */
+function useProductSummary(product: Products) {
   const { list } = useBuildContext();
-  const [page, setPage] = useState(1);
-  const [includeBuild, setIncludeBuild] = useState(true);
-  const [params, setParamsState] = useState(() => new URLSearchParams());
+  const router = useRouter();
+  const search = useSearchParams();
 
-  const setParams = (formData: FormData) => {
-    setPage(1);
-    setParamsState(new URLSearchParams(formData.entries().toArray() as string[][]));
+  const pathname = `/build/${product}`;
+  const page = parsePositive(search.get("page"), 1);
+  const includeBuild = !search.has(SHOW_ALL);
+
+  const params = new URLSearchParams(search);
+  ["page", "limit", SHOW_ALL].forEach((key) => params.delete(key));
+  const query = params.toString();
+
+  const getHref = (target: number, filters = query, compatible = includeBuild) => {
+    const next = new URLSearchParams(filters);
+    if (!compatible) next.set(SHOW_ALL, "1");
+    return pageHref(pathname, next, target);
   };
 
-  const [prevProduct, setPrevProduct] = useState(product);
-  if (product !== prevProduct) {
-    setPrevProduct(product);
-    setPage(1);
-    setParamsState(new URLSearchParams());
-    setIncludeBuild(true);
-  }
+  const setParams = (values: FormData | URLSearchParams) => {
+    const next = new URLSearchParams();
+    values.forEach((value, key) => {
+      if (typeof value === "string" && value.trim() !== "") next.append(key, value);
+    });
+    router.push(getHref(1, next.toString()));
+  };
 
-  const { data = null, isLoading: loading } = useQuery<API.Payload<Part.Summary> | null>({
-    queryKey: ["productSummary", product, params.toString(), page, includeBuild, list],
+  const {
+    data = null,
+    isLoading: loading,
+    isPlaceholderData,
+    refetch,
+  } = useQuery<API.Payload<Part.Summary> | null>({
+    queryKey: ["productSummary", product, query, page, includeBuild, list],
     queryFn: async () => {
       try {
         const response = await axiosInstance.post<API.Payload<Part.Summary>>(
-          `/build/${product}?${params.toString()}&page=${page}`,
+          `/build/${product}?${query}&page=${page}`,
           includeBuild ? list : undefined
         );
         return response.data;
       } catch (err) {
-        console.error(err as AxiosError);
+        console.error(err);
         return null;
       }
     },
     placeholderData: (previousData) => previousData,
   });
 
+  // An address past the end, as after choosing a part which leaves fewer compatible ones.
+  const lastPage = data && !isPlaceholderData ? countPages(data.total, DEFAULT_PAGE_SIZE) : page;
+  const lastHref = page > lastPage ? getHref(lastPage) : undefined;
   useEffect(() => {
-    if (data) {
-      window.scroll({ top: 0, behavior: "smooth" });
-    }
-  }, [data]);
+    if (lastHref) router.replace(lastHref);
+  }, [lastHref, router]);
 
   return {
     loading,
@@ -65,9 +75,10 @@ function useProductSummary(product: Products): ProductLoad {
     params,
     page,
     includeBuild,
+    getHref: (target: number) => getHref(target),
     setParams,
-    setPage,
-    setIncludeBuild,
+    setIncludeBuild: (compatible: boolean) => router.push(getHref(1, query, compatible)),
+    refetch: () => void refetch(),
   };
 }
 

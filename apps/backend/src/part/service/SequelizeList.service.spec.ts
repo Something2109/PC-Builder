@@ -49,6 +49,17 @@ describe("SequelizeListService queries", () => {
         !sql.includes("count(")
     )!;
 
+  it("finds the processors with several sockets by each of them", async () => {
+    await list(Products.CPU, { [Infos.CPU_SPEC]: { socket: ["LGA775"], family: ["Core 2"] } });
+
+    const sql = queries.join("\n");
+    expect(sql).toContain("IN ('LGA775')");
+    for (const pattern of ["LGA775, %", "%, LGA775", "%, LGA775, %"]) {
+      expect(sql).toContain(`LIKE '${pattern}'`);
+    }
+    expect(sql).toContain("IN ('Core 2')");
+  });
+
   it("keeps the part query flat when the summary has one-to-many information", async () => {
     await list(Products.CASE, { q: "nzxt", sort_key: "brand", sort_order: "desc" });
 
@@ -58,6 +69,31 @@ describe("SequelizeListService queries", () => {
     expect(sql).not.toContain("case_mainboard_support");
     expect(sql).toContain("ORDER BY `brandRelation`.`name` DESC");
     expect(sql).toContain("LIMIT 0, 50");
+  });
+
+  it("keeps the parts without a launch date last in both directions", async () => {
+    for (const sort_order of ["asc", "desc"]) {
+      queries.length = 0;
+      await list(Products.CPU, { sort_key: "launch_date", sort_order });
+
+      expect(mainSelect()).toMatch(
+        new RegExp(
+          "ORDER BY `part_information`.`launch_date` IS NULL ASC, " +
+            `\`part_information\`.\`launch_date\` ${sort_order.toUpperCase()}`
+        )
+      );
+    }
+  });
+
+  it("sorts by name when no valid sort is given", async () => {
+    for (const options of [{}, { sort_key: "password" }]) {
+      queries.length = 0;
+      await list(Products.CPU, options);
+
+      expect(mainSelect()).toContain(
+        "ORDER BY `part_information`.`name` ASC, `part_information`.`id` ASC"
+      );
+    }
   });
 
   it("fetches one-to-many information in separate queries", async () => {

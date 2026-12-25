@@ -36,10 +36,13 @@ export function FilterBar({
   part,
   context,
   className,
+  onClear,
   ...rest
 }: {
   part: Products;
   context: URLSearchParams;
+  /** Called by the Reset button instead of opening the unfiltered part list. */
+  onClear?: () => void;
 } & FormHTMLAttributes<HTMLFormElement>) {
   const router = useRouter();
 
@@ -64,11 +67,17 @@ export function FilterBar({
 
   return (
     <form className={`flex flex-col gap-5 ${className}`} action={actionHandler} {...rest}>
+      {/* Filtering keeps the chosen order */}
+      {["sort_key", "sort_order"].map((name) => {
+        const value = options.get(name);
+        return value && <input key={name} type="hidden" name={name} value={value} />;
+      })}
+
       <div className="flex flex-col gap-4">
         {/* Search input field */}
-        <div className="w-full flex items-center gap-2 px-3 py-2 border border-border rounded-xl bg-slate-50/5 focus-within:border-accent-indigo focus-within:ring-1 focus-within:ring-accent-indigo transition-all">
+        <div className="well w-full flex items-center gap-2 px-3 py-2 focus-within:border-accent focus-within:ring-1 focus-within:ring-accent">
           <svg
-            className="w-4 h-4 text-text/40 shrink-0"
+            className="w-4 h-4 text-text/65 shrink-0"
             fill="none"
             stroke="currentColor"
             viewBox="0 0 24 24"
@@ -97,21 +106,16 @@ export function FilterBar({
         </div>
       </div>
 
-      <hr className="border-border/60" />
-
       {/* Buttons */}
       <div className="flex gap-3">
         <Button
           type="reset"
-          onClick={() => router.replace(`/part/${part}`)}
-          className="flex-1 py-2 text-xs"
+          onClick={() => (onClear ? onClear() : router.push(`/part/${part}`))}
+          className="flex-1 py-2 text-sm"
         >
           Reset
         </Button>
-        <Button
-          type="submit"
-          className="flex-1 py-2 text-xs font-semibold text-white bg-accent-indigo hover:bg-accent-indigo/90 border-accent-indigo hover:border-accent-indigo/90 shadow-sm"
-        >
+        <Button type="submit" className="btn-primary flex-1">
           Filter
         </Button>
       </div>

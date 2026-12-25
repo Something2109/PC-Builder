@@ -8,6 +8,7 @@ import {
   UnauthorizedException,
   Req,
   Get,
+  Header,
   UsePipes,
 } from "@nestjs/common";
 import { Session, Tokens } from "@pc-builder/shared/API";
@@ -52,6 +53,17 @@ export class AuthController {
     this.setTokens(req, res, tokens);
 
     res.json(user);
+  }
+
+  /**
+   * Issue the CSRF cookie of the current session, signed in or not.
+   * Clients must call it before their first protected request.
+   */
+  @Get("csrf")
+  @HttpCode(204)
+  @Header("Cache-Control", "no-store")
+  issueCsrfToken(@Req() req: Request) {
+    req.csrfToken?.();
   }
 
   @Get("me")

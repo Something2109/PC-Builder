@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { FunctionComponent, InputHTMLAttributes, SelectHTMLAttributes } from "react";
 
 import { TransformedChangeEvent } from "@/components/ui/Input/base";
+import axiosInstance from "@/lib/axios";
 import { VerticalCollapsible } from "@/ui/Layout/Collapsible";
 import { Toggler } from "@/ui/Toggle";
 
@@ -69,12 +70,14 @@ function FilterAttributeComponent<Value>({
   const { data: state = null, isLoading } = useQuery<Value | null>({
     queryKey: ["partFilter", product, attribute, context.toString()],
     queryFn: async () => {
-      const response = await fetch(
-        `/api/part/filter/${product}/${attribute}?${context.toString()}`
-      );
-      if (!response.ok) return [] as unknown as Value;
-      const data = await response.json();
-      return data[attribute];
+      try {
+        const { data } = await axiosInstance.get(`/part/filter/${product}/${attribute}`, {
+          params: context,
+        });
+        return data[attribute];
+      } catch {
+        return [] as unknown as Value;
+      }
     },
   });
 

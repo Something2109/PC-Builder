@@ -1,3 +1,14 @@
+import type { Metadata } from "next";
+
+import { NotFoundPanel } from "@/ui/Feedback/NotFoundPanel";
+
+export const metadata: Metadata = { title: "Part not found" };
+
 export default function NotFound() {
-  return <h1>Look&apos;s like there&apos;s no intro page of this yet</h1>;
+  return (
+    <NotFoundPanel
+      title="Part not found"
+      description="No part has this address. Search for its name, or pick a category above."
+    />
+  );
 }

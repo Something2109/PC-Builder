@@ -19,8 +19,9 @@ class ParseService implements ParseServiceInterface {
         const [info, attr] = Mapping.ProductToInfo[part][key];
 
         if (data[info]) {
+          // Several rows can share a value, e.g. a radiator size fitting two sides of a case.
           summary[key] = Array.isArray(data[info])
-            ? data[info].map((item) => item[attr])
+            ? [...new Set(data[info].map((item) => item[attr]))]
             : (data[info] as any)[attr];
         }
       });

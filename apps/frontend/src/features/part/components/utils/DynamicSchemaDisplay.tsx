@@ -14,7 +14,7 @@ export function DynamicSchemaDisplay({ schema, labels, defaultValue }: DynamicSc
   const schemaName = schema?.constructor?.name;
 
   if (!defaultValue || (Array.isArray(defaultValue) && defaultValue.length === 0)) {
-    return <span className="text-text/40">No specifications provided.</span>;
+    return <span className="text-text/65">No specifications provided.</span>;
   }
 
   // ZodObject layout (vertical table)
@@ -48,5 +48,5 @@ export function DynamicSchemaDisplay({ schema, labels, defaultValue }: DynamicSc
     );
   }
 
-  return <p className="text-red-500">Unsupported spec display type.</p>;
+  return <p className="text-danger">Unsupported spec display type.</p>;
 }

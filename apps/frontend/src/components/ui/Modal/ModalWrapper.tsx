@@ -68,7 +68,7 @@ export default function ModalWrapper({
         ref={modalRef}
         data-overlay-root="true"
         className={mergeClass(
-          "bg-card border border-border w-full max-w-4xl max-h-[90vh] overflow-y-auto rounded-2xl shadow-2xl p-6 relative flex flex-col space-y-4 animate-in zoom-in-95 duration-200",
+          "surface w-full max-w-4xl max-h-[90vh] overflow-y-auto p-6 relative flex flex-col space-y-4 animate-in zoom-in-95",
           className
         )}
       >
@@ -78,7 +78,7 @@ export default function ModalWrapper({
           <button
             type="button"
             onClick={onClose}
-            className="size-8 rounded-lg flex items-center justify-center bg-white/5 border border-white/10 hover:bg-white/10 hover:border-white/20 transition text-text/60 hover:text-text font-bold"
+            className="size-8 rounded-lg flex items-center justify-center bg-card/5 border border-border hover:bg-card/10 hover:border-accent/40 transition text-muted hover:text-text font-bold"
             aria-label="Close modal"
           >
             ×

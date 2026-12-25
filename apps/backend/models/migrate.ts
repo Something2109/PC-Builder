@@ -5,7 +5,6 @@ import { createMigrator } from "./migrator";
  * Run the database migrations from the command line:
  * `npm run migrate` (apply the pending ones), `npm run migrate -- status`, `npm run migrate -- down`.
  */
-import "dotenv/config";
 
 async function main(command = "up") {
   const migrator = createMigrator(Connection, console);

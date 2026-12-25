@@ -1,7 +1,7 @@
 import { ChangeEvent, InputEvent } from "react";
 
 export const defaultStyle =
-  "only:w-full px-3.5 py-1.5 text-sm bg-card/45 dark:bg-card/25 backdrop-blur-sm border border-border/80 dark:border-border/60 rounded-xl transition-all duration-200 focus:outline-none focus:border-accent-indigo focus:ring-2 focus:ring-accent-indigo/15 hover:border-accent-indigo/60 text-text placeholder-text/35 disabled:opacity-50 disabled:cursor-not-allowed";
+  "only:w-full px-4 py-2.5 text-sm bg-well border border-transparent rounded-xl transition-all duration-200 focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent/15 text-text placeholder-text/60 disabled:opacity-50 disabled:cursor-not-allowed";
 
 export const rangeDivStyle = "relative hidden md:block flex-1 self-stretch";
 export const rangeInputStyle = "absolute w-full top-1/2 -translate-y-1/2 first:bg-range-input";

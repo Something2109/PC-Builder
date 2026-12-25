@@ -11,7 +11,7 @@ import { mergeClass } from "@/ui/mergeClass";
 
 export const Table = {
   Component: ({ className, children, ...rest }: HTMLAttributes<HTMLTableElement>) => (
-    <div className="w-full border border-border/60 rounded-xl overflow-hidden bg-card shadow-xs">
+    <div className="w-full overflow-hidden">
       <table className={mergeClass("w-full border-collapse", className)} {...rest}>
         {children}
       </table>
@@ -20,10 +20,7 @@ export const Table = {
 
   Head: ({ className, ...attr }: HTMLAttributes<HTMLTableSectionElement>) => (
     <thead
-      className={mergeClass(
-        "bg-slate-50/50 dark:bg-slate-800/10 font-bold border-b border-border/60 text-text/80",
-        className
-      )}
+      className={mergeClass("bg-well font-bold border-b border-border/60 text-text", className)}
       {...attr}
     />
   ),
@@ -31,7 +28,7 @@ export const Table = {
   Row: ({ className, ...attr }: HTMLAttributes<HTMLTableRowElement>) => (
     <tr
       className={mergeClass(
-        "border-b border-border/40 last:border-b-0 hover:bg-slate-500/2 dark:hover:bg-slate-500/5 transition-colors",
+        "border-b border-border/40 last:border-b-0 hover:bg-well transition-colors",
         className
       )}
       {...attr}

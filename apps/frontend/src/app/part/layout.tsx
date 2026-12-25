@@ -1,12 +1,7 @@
 import React from "react";
 
-import { PartList } from "@/features/part";
+import { CatalogLayout } from "@/features/part/components/catalog/CatalogLayout";
 
 export default function ListLayout({ children }: { children: React.ReactNode }) {
-  return (
-    <>
-      <PartList path="part" />
-      <section className="my-2">{children}</section>
-    </>
-  );
+  return <CatalogLayout path="part">{children}</CatalogLayout>;
 }

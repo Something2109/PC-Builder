@@ -27,8 +27,7 @@ function Component({
 
         const add = () => {
           const type = ConnectorInput.current?.value as
-            | InternalConnectors.Power.Mainboard
-            | undefined;
+            InternalConnectors.Power.Mainboard | undefined;
           if (!type) return;
 
           field.pushValue({ type, count: 0 });

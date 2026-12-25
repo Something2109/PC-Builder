@@ -2,6 +2,10 @@ import Build from "@pc-builder/shared/build";
 import { IssueDraft } from "@pc-builder/shared/build/issue";
 import CaseMainboardRule from "@pc-builder/shared/build/rule/CaseMainboardRule";
 import CasePSURule from "@pc-builder/shared/build/rule/CasePSURule";
+import CaseRadiatorRule from "@pc-builder/shared/build/rule/CaseRadiatorRule";
+import M2SlotRule from "@pc-builder/shared/build/rule/M2SlotRule";
+import PSUGraphicCardRule from "@pc-builder/shared/build/rule/PSUGraphicCardRule";
+import PSUPowerRule from "@pc-builder/shared/build/rule/PSUPowerRule";
 import PCIeRule from "@pc-builder/shared/build/rule/PCIeRule";
 import RAMRule from "@pc-builder/shared/build/rule/RAMRule";
 import CPUMainboardSocketRule from "@pc-builder/shared/build/rule/socket/CPUMainboardSocketRule";
@@ -20,6 +24,13 @@ describe("Build rules", () => {
     expect(new Set(names).size).toBe(names.length);
   });
 
+  it("reads the chosen parts of a product which can have several", () => {
+    const { RelevantFilterAttributes } = Build.Product;
+    expect(RelevantFilterAttributes[Products.SSD]?.[Products.SSD]).toBeDefined();
+    expect(RelevantFilterAttributes[Products.RAM]?.[Products.RAM]).toBeDefined();
+    expect(RelevantFilterAttributes[Products.CPU]?.[Products.CPU]).toBeUndefined();
+  });
+
   describe("CPUMainboardSocketRule", () => {
     it("passes matching sockets", () => {
       expect(
@@ -35,6 +46,22 @@ describe("Build rules", () => {
         code: "CPU_SOCKET_MISMATCH",
         params: { cpuSocket: "LGA1700", mainboardSocket: "AM5" },
         targets: [{ attribute: "cpu_socket" }, { attribute: "mainboard_socket" }],
+      });
+    });
+
+    it("accepts a CPU with several sockets on a mainboard with any of them", () => {
+      const validate = (mainboard_socket: string) =>
+        codes(
+          CPUMainboardSocketRule.validate(asAny({ cpu_socket: "LGA775, PGA478", mainboard_socket }))
+        );
+      expect(validate("LGA775")).toEqual([]);
+      expect(validate("PGA478")).toEqual([]);
+      expect(validate("PGA47")).toEqual(["CPU_SOCKET_MISMATCH"]);
+    });
+
+    it("filters the mainboards by every socket of the CPU", () => {
+      expect(CPUMainboardSocketRule.filter(asAny({ cpu_socket: "LGA775, PGA478" }))).toEqual({
+        mainboard_socket: ["LGA775", "PGA478"],
       });
     });
 
@@ -269,6 +296,141 @@ describe("Build rules", () => {
 
     it("makes the validation fetch the CPU graphics info", () => {
       expect(Build.Product.ValidateAttributes[Products.CPU]?.[Infos.GPU_SPEC]).toContain("family");
+    });
+  });
+
+  describe("CaseRadiatorRule", () => {
+    const check = (aio_radiator: string | undefined, case_radiator_support?: string[]) =>
+      codes(CaseRadiatorRule.validate(asAny({ aio_radiator, case_radiator_support })));
+
+    it("passes a listed size, and a shorter one with the same fans", () => {
+      expect(check("240", ["120", "240", "240"])).toEqual([]);
+      expect(check("240", ["120", "360"])).toEqual([]);
+      expect(check("280", ["420"])).toEqual([]);
+    });
+
+    it("rejects a longer radiator, or one with wider fans", () => {
+      expect(check("360", ["120", "240", "280"])).toEqual(["CASE_RADIATOR_UNSUPPORTED"]);
+      expect(check("280", ["120", "240", "360"])).toEqual(["CASE_RADIATOR_UNSUPPORTED"]);
+    });
+
+    it("reports unknown sizes as missing", () => {
+      expect(check(undefined, ["240"])).toEqual(["SPEC_MISSING"]);
+      expect(check("240")).toEqual(["SPEC_MISSING"]);
+    });
+
+    it("filters both parts by the sizes which fit", () => {
+      expect(CaseRadiatorRule.filter(asAny({ aio_radiator: "240" }))).toEqual({
+        case_radiator_support: ["240", "360"],
+      });
+      expect(CaseRadiatorRule.filter(asAny({ case_radiator_support: ["140", "360"] }))).toEqual({
+        aio_radiator: ["120", "140", "240", "360"],
+      });
+    });
+  });
+
+  describe("M2SlotRule", () => {
+    const m2 = { interface: "M.2 PCIe" };
+    const sata = { interface: "SATA", form_factor: "M.2 2280" };
+    const slots = (count: number) => [
+      { form_factor: "SATA", count: 4 },
+      { form_factor: "M.2 PCIe", count },
+    ];
+    const check = (mainboard_storage: unknown, ssds: unknown) =>
+      M2SlotRule.validate(asAny({ mainboard_storage, ssds }));
+
+    it("passes as many drives as slots", () => {
+      expect(check(slots(2), [m2, m2])).toEqual([]);
+    });
+
+    it("rejects one drive too many, and targets only the M.2 drives", () => {
+      expect(check(slots(1), [m2, sata, m2])).toEqual([
+        {
+          code: "M2_SLOT_EXCEEDED",
+          params: { drives: 2, slots: 1 },
+          targets: [
+            { attribute: "mainboard_storage" },
+            { attribute: "ssds", index: 0 },
+            { attribute: "ssds", index: 2 },
+          ],
+        },
+      ]);
+    });
+
+    it("rejects an M.2 drive on a mainboard which lists no M.2 slot", () => {
+      const [issue] = check([{ form_factor: "SATA", count: 4 }], [m2]);
+      expect(issue).toMatchObject({ code: "M2_SLOT_EXCEEDED", params: { drives: 1, slots: 0 } });
+    });
+
+    it("reports unknown data only where it matters", () => {
+      expect(codes(check(undefined, [m2]))).toEqual(["SPEC_MISSING"]);
+      expect(codes(check(undefined, [sata]))).toEqual([]);
+      expect(codes(check(slots(1), [m2, undefined]))).toEqual(["SPEC_MISSING"]);
+    });
+
+    it("filters the mainboards by the drives, and the drives once the slots are taken", () => {
+      expect(M2SlotRule.filter(asAny({ ssds: [m2, m2, sata] }))).toEqual({
+        mainboard_storage: { form_factor: ["M.2 PCIe"], count: [2, Number.MAX_SAFE_INTEGER] },
+      });
+      expect(M2SlotRule.filter(asAny({ mainboard_storage: slots(1) }))).toEqual({});
+      expect(
+        (M2SlotRule.filter(asAny({ mainboard_storage: slots(1), ssds: [m2] })) as any).ssds
+      ).toEqual({ interface: ["SATA", "U.2", "mSATA"] });
+    });
+  });
+
+  describe("PSUGraphicCardRule", () => {
+    const check = (psu_wattage: number | undefined, graphic_card_minimum_psu: unknown) =>
+      PSUGraphicCardRule.validate(asAny({ psu_wattage, graphic_card_minimum_psu }));
+
+    it("passes a PSU with exactly the minimum", () => {
+      expect(check(750, [750])).toEqual([]);
+    });
+
+    it("rejects a weaker PSU, and targets the card which needs more", () => {
+      expect(check(650, [550, 750])).toEqual([
+        {
+          code: "PSU_WATTAGE_TOO_LOW",
+          params: { wattage: 650, minimum: 750 },
+          targets: [
+            { attribute: "psu_wattage" },
+            { attribute: "graphic_card_minimum_psu", index: 1 },
+          ],
+        },
+      ]);
+    });
+
+    it("reports missing data", () => {
+      expect(codes(check(undefined, [750]))).toEqual(["SPEC_MISSING"]);
+      expect(codes(check(750, [undefined]))).toEqual(["SPEC_MISSING"]);
+    });
+
+    it("filters both parts", () => {
+      expect(PSUGraphicCardRule.filter(asAny({ graphic_card_minimum_psu: [550, 750] }))).toEqual({
+        psu_wattage: [750, Number.MAX_SAFE_INTEGER],
+      });
+      expect(PSUGraphicCardRule.filter(asAny({ psu_wattage: 650 }))).toEqual({
+        graphic_card_minimum_psu: [0, 650],
+      });
+    });
+  });
+
+  describe("PSUPowerRule", () => {
+    it("adds up the CPU and every graphic card", () => {
+      const parts = { cpu_tdp: 150, graphic_card_tdp: [320, 320] };
+      expect(PSUPowerRule.validate(asAny({ ...parts, psu_wattage: 850 }))).toEqual([]);
+      const [issue] = PSUPowerRule.validate(asAny({ ...parts, psu_wattage: 750 }));
+      expect(issue).toMatchObject({
+        code: "PSU_POWER_EXCEEDED",
+        params: { wattage: 750, power: 790 },
+      });
+    });
+
+    it("stays silent about unknown power", () => {
+      expect(
+        PSUPowerRule.validate(asAny({ psu_wattage: 400, graphic_card_tdp: [undefined] }))
+      ).toEqual([]);
+      expect(PSUPowerRule.filter(asAny({ graphic_card_tdp: [undefined] }))).toEqual({});
     });
   });
 });

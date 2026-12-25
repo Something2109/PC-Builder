@@ -10,7 +10,7 @@ export function SearchBar({ q, part }: { q?: string; part?: Products }) {
 
   return (
     <div className="relative w-full">
-      <div className="flex flex-row items-center border border-border bg-card rounded-2xl px-4 py-3 gap-3 transition-all duration-300 focus-within:border-accent-indigo focus-within:ring-2 focus-within:ring-accent-indigo/20 shadow-lg">
+      <div className="surface flex flex-row items-center px-4 py-3 gap-3 focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/20">
         {/* Search Icon SVG */}
         <svg
           xmlns="http://www.w3.org/2000/svg"
@@ -18,12 +18,12 @@ export function SearchBar({ q, part }: { q?: string; part?: Products }) {
           viewBox="0 0 24 24"
           strokeWidth={2}
           stroke="currentColor"
-          className="size-5 text-text/40"
+          className="size-5 text-text/65"
         >
           <path
             strokeLinecap="round"
             strokeLinejoin="round"
-            d="m21-21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"
+            d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"
           />
         </svg>
 
@@ -40,21 +40,17 @@ export function SearchBar({ q, part }: { q?: string; part?: Products }) {
             if (e.key === "Enter") onEnter();
           }}
         />
-        <button
-          type="button"
-          onClick={onEnter}
-          className="px-4 py-1.5 bg-accent-indigo text-white rounded-xl text-sm font-semibold hover:opacity-90 active:scale-95 transition-all duration-200 shrink-0"
-        >
+        <button type="button" onClick={onEnter} className="btn-primary shrink-0">
           Search
         </button>
       </div>
 
       {/* Floating Dropdown Results */}
-      <div className="absolute top-full left-0 right-0 mt-2 z-50 rounded-2xl border border-border bg-card/95 backdrop-blur-md shadow-2xl p-2 max-h-80 overflow-y-auto flex flex-col gap-1 empty:hidden">
+      <div className="surface absolute top-full left-0 right-0 mt-2 z-50 p-2 max-h-80 overflow-y-auto flex flex-col gap-1 empty:hidden">
         {pending && (
-          <div className="px-4 py-3 text-sm text-text/50 flex items-center gap-2">
+          <div className="px-4 py-3 text-sm text-text/65 flex items-center gap-2">
             <svg
-              className="animate-spin h-4 w-4 text-accent-cyan"
+              className="animate-spin h-4 w-4 text-accent-link"
               xmlns="http://www.w3.org/2000/svg"
               fill="none"
               viewBox="0 0 24 24"
@@ -82,7 +78,7 @@ export function SearchBar({ q, part }: { q?: string; part?: Products }) {
             <Link
               href={`/part/${value.part}/${value.slug}`}
               key={`search-${value.id}`}
-              className="px-4 py-2.5 rounded-xl text-sm text-text/80 hover:bg-accent-indigo/10 hover:text-accent-indigo hover:translate-x-1 transition-all duration-200"
+              className="px-4 py-2.5 rounded-xl text-sm text-text hover:bg-accent/10 hover:text-accent-link hover:translate-x-1 transition-all duration-200"
             >
               {value.name}
             </Link>

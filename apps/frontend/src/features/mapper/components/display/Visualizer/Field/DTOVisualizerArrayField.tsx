@@ -32,13 +32,11 @@ export function DTOVisualizerArrayField({
           <div
             key={idx}
             className={`p-3 rounded-lg flex flex-col gap-3 border transition-all ${
-              itemHasError
-                ? "bg-rose-955/10 border-rose-900/30"
-                : "bg-slate-955/80 border-slate-800/50"
+              itemHasError ? "bg-danger/10 border-danger/30" : "bg-background border-border"
             }`}
           >
-            <div className="flex justify-between items-center border-b border-slate-850 pb-1.5">
-              <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider font-mono">
+            <div className="flex justify-between items-center border-b border-border pb-1.5">
+              <span className="text-[10px] text-muted font-bold uppercase tracking-wider font-mono">
                 Item #{idx + 1}
               </span>
             </div>

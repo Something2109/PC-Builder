@@ -19,7 +19,7 @@ export default function CrawlerControl() {
 
 function CrawlerControlContent() {
   return (
-    <ColumnWrapper className="w-full gap-6 p-4 md:p-6 text-line bg-slate-900/40 rounded-xl backdrop-blur-md border border-slate-700/50 shadow-2xl">
+    <ColumnWrapper className="w-full gap-6 p-4 md:p-6 text-text bg-card rounded-3xl shadow-soft">
       <CrawlerHeader />
 
       <ErrorBanner />

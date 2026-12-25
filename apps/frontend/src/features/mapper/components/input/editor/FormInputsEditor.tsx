@@ -58,8 +58,8 @@ export const FormInputsEditor = ({
   };
 
   return (
-    <div className="flex flex-col gap-2 bg-slate-950/60 border border-slate-800 p-3 rounded-xl max-h-125 overflow-y-auto">
-      <div className="grid grid-cols-12 gap-2 text-[9px] text-slate-500 font-bold uppercase tracking-wider pb-1 border-b border-slate-900">
+    <div className="flex flex-col gap-2 bg-background border border-border p-3 rounded-xl max-h-125 overflow-y-auto">
+      <div className="grid grid-cols-12 gap-2 text-[9px] text-muted font-bold uppercase tracking-wider pb-1 border-b border-border">
         <div className="col-span-4">Scraped Attribute Key</div>
         <div className="col-span-7">Scraped Value</div>
         <div className="col-span-1 text-center">Del</div>
@@ -76,7 +76,7 @@ export const FormInputsEditor = ({
                   value={key}
                   onChange={(e) => handleKeyChange(key, e.target.value)}
                   placeholder="Key"
-                  className="w-full bg-slate-950 border border-slate-800 rounded p-1.5 text-xs text-slate-200 focus:outline-none focus:border-blue-500 font-mono"
+                  className="w-full bg-background border border-border rounded p-1.5 text-xs text-text focus:outline-none focus:border-accent font-mono"
                 />
               </div>
               <div className="col-span-7">
@@ -85,14 +85,14 @@ export const FormInputsEditor = ({
                   onChange={(e) => handleValueChange(key, e.target.value)}
                   placeholder="Value string or JSON object"
                   rows={1}
-                  className="w-full bg-slate-950 border border-slate-800 rounded p-1.5 text-xs text-slate-300 focus:outline-none focus:border-blue-500 font-sans min-h-8.5 resize-y"
+                  className="w-full bg-background border border-border rounded p-1.5 text-xs text-text focus:outline-none focus:border-accent font-sans min-h-8.5 resize-y"
                 />
               </div>
               <div className="col-span-1 flex justify-center pt-1.5">
                 <button
                   type="button"
                   onClick={() => handleDeleteKey(key)}
-                  className="text-rose-500 hover:text-rose-400 cursor-pointer p-0.5"
+                  className="text-danger hover:text-danger cursor-pointer p-0.5"
                   title="Delete Field"
                 >
                   <svg className="w-4 h-4 fill-current" viewBox="0 0 20 20">
@@ -111,7 +111,7 @@ export const FormInputsEditor = ({
       <button
         type="button"
         onClick={handleAddKey}
-        className="w-full py-1.5 border border-dashed border-slate-800 hover:border-slate-700 rounded-lg text-[10px] text-slate-500 hover:text-slate-300 flex items-center justify-center gap-1.5 mt-2 transition-colors cursor-pointer"
+        className="w-full py-1.5 border border-dashed border-border hover:border-border rounded-lg text-[10px] text-muted hover:text-text flex items-center justify-center gap-1.5 mt-2 transition-colors cursor-pointer"
       >
         <svg className="w-3.5 h-3.5 fill-current" viewBox="0 0 20 20">
           <path

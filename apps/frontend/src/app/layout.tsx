@@ -1,11 +1,17 @@
+import type { Metadata } from "next";
+
 import { Inter, Outfit } from "next/font/google";
 
 import { AuthWrapper } from "@/features/auth";
 import { verifyToken } from "@/features/auth/server";
+import { BuildProvider } from "@/features/build/hooks/BuildContext";
 import { ThemeBody } from "@/layout/Body";
 import Footer from "@/layout/Footer";
 import Header from "@/layout/Header";
 import QueryProvider from "@/layout/QueryProvider";
+import { themeScript } from "@/layout/theme";
+import { getTopicsWithArticles } from "@/utils/catalog";
+import { getSiteUrl } from "@/utils/site";
 
 import "../../public/stylesheets/globals.css";
 
@@ -21,21 +27,36 @@ const outfit = Outfit({
   display: "swap",
 });
 
+export async function generateMetadata(): Promise<Metadata> {
+  return {
+    metadataBase: new URL(await getSiteUrl()),
+    title: { default: "PC Builder", template: "%s | PC Builder" },
+    description: "Plan a custom PC: compare parts by their specifications and check that they fit.",
+    openGraph: { siteName: "PC Builder", type: "website" },
+  };
+}
+
 export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const user = await verifyToken();
+  const [user, topics] = await Promise.all([verifyToken(), getTopicsWithArticles()]);
 
   return (
-    <html lang="en" className={`${inter.variable} ${outfit.variable}`}>
+    // The theme script adds the class before React hydrates.
+    <html lang="en" className={`${inter.variable} ${outfit.variable}`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+      </head>
       <QueryProvider>
         <AuthWrapper user={user}>
           <ThemeBody>
-            <Header />
-            <main className="container w-11/12 min-h-screen mx-auto *:my-4">{children}</main>
-            <Footer />
+            <Header topics={topics} />
+            <BuildProvider>
+              <main className="container w-11/12 min-h-screen mx-auto *:my-4">{children}</main>
+            </BuildProvider>
+            <Footer topics={topics} />
           </ThemeBody>
         </AuthWrapper>
       </QueryProvider>

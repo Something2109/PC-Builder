@@ -11,9 +11,9 @@ const Components: InfoSummaryMapping<Fan.Summary> = {
 };
 
 const Classes: Partial<Record<keyof Fan.Summary, string>> = {
-  form_factor: "lg:w-36 lg:min-w-32",
-  speed: "text-right font-mono tabular-nums lg:w-32 lg:min-w-28",
-  bearing: "lg:w-36 lg:min-w-32",
+  form_factor: "",
+  speed: "text-right tabular-nums",
+  bearing: "",
 };
 
 export default GenericSummaryCells(

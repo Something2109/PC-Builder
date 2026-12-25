@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useActionState, useContext, useState } from "react";
 
 import axiosInstance from "@/lib/axios";
+import { safeRedirect } from "@/utils/redirect";
 
 import { AuthContext } from "../components/provider/AuthContext";
 
@@ -24,7 +25,7 @@ export function useLoginAction(pathname?: string) {
       try {
         const response = await axiosInstance.post("/auth/login", body);
         context?.setUser(response.data);
-        router.push(pathname ?? "/");
+        router.push(safeRedirect(pathname));
       } catch (err) {
         const error = err as AxiosError;
         console.error(err);

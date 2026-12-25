@@ -181,18 +181,17 @@ function ArticleComponent({ article }: { article: Article }) {
             className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
           />
         ) : (
-          <div className="w-full h-full bg-linear-to-tr from-slate-900 via-indigo-950 to-slate-900 flex items-center justify-center">
-            <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,var(--tw-gradient-stops))] from-blue-500/10 via-transparent to-transparent opacity-60" />
-            <span className="text-slate-700 dark:text-slate-600 font-mono tracking-widest text-xs select-none">
+          <div className="w-full h-full bg-accent flex items-center justify-center">
+            <span className="text-text font-mono tracking-widest text-sm select-none">
               PC BUILDER HUB
             </span>
           </div>
         )}
-        <div className="absolute inset-0 bg-linear-to-t from-black/20 to-transparent" />
+        <div className="absolute inset-0 bg-wellar-to-t from-black/20 to-transparent" />
 
         {/* Page Icon (Emoji Overlay) */}
         {article.icon && (
-          <div className="absolute -bottom-10 left-6 md:left-12 flex items-center justify-center text-5xl md:text-6xl bg-white dark:bg-slate-900 border-4 border-white dark:border-slate-900 rounded-full w-20 h-20 md:w-24 md:h-24 shadow-lg select-none hover:rotate-6 transition-transform">
+          <div className="absolute -bottom-10 left-6 md:left-12 flex items-center justify-center text-5xl md:text-6xl bg-card border-4 border-card rounded-full w-20 h-20 md:w-24 md:h-24 shadow-lg select-none hover:rotate-6 transition-transform">
             {article.icon}
           </div>
         )}
@@ -201,13 +200,10 @@ function ArticleComponent({ article }: { article: Article }) {
       {/* Main Container */}
       <div className={mergeClass("pt-16 pb-6 px-4 md:px-12", !article.icon ? "pt-8" : "")}>
         {/* Breadcrumb / Topic Badge */}
-        <div className="flex flex-wrap items-center gap-2 mb-4 text-xs font-semibold text-slate-500 dark:text-slate-400">
+        <div className="flex flex-wrap items-center gap-2 mb-4 text-sm font-semibold text-muted">
           {article.topic &&
             article.topic.map((t) => (
-              <span
-                key={t}
-                className="px-3 py-1 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 rounded-full capitalize"
-              >
+              <span key={t} className="px-3 py-1 bg-well text-muted rounded-full capitalize">
                 {t}
               </span>
             ))}
@@ -215,9 +211,7 @@ function ArticleComponent({ article }: { article: Article }) {
             article.part.map((p) => (
               <React.Fragment key={p}>
                 <span>/</span>
-                <span className="px-3 py-1 bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 rounded-full uppercase">
-                  {p}
-                </span>
+                <span className="px-3 py-1 bg-accent/10 text-accent-link rounded-full">{p}</span>
               </React.Fragment>
             ))}
 
@@ -225,10 +219,10 @@ function ArticleComponent({ article }: { article: Article }) {
           {article.status !== "published" && (
             <span
               className={mergeClass(
-                "ml-auto px-2.5 py-0.5 text-xs font-bold rounded-full border uppercase tracking-wider",
+                "ml-auto px-2.5 py-0.5 text-sm font-bold rounded-full border",
                 article.status === "draft"
-                  ? "bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/20 dark:text-amber-400 dark:border-amber-900/30"
-                  : "bg-red-50 text-red-700 border-red-200 dark:bg-red-950/20 dark:text-red-400 dark:border-red-900/30"
+                  ? "bg-warning/10 text-warning border-warning/30"
+                  : "bg-danger/10 text-danger border-danger/30"
               )}
             >
               {article.status}
@@ -237,17 +231,17 @@ function ArticleComponent({ article }: { article: Article }) {
         </div>
 
         {/* Title & Standfirst */}
-        <h1 className="font-sans text-3xl md:text-5xl font-black text-slate-900 dark:text-slate-100 tracking-tight leading-tight mb-4">
+        <h1 className="font-sans text-3xl md:text-5xl font-black text-text tracking-tight leading-tight mb-4">
           {article.title}
         </h1>
         {article.standfirst && (
-          <p className="font-serif text-lg md:text-xl text-slate-500 dark:text-slate-400 leading-relaxed italic border-l-4 border-slate-200 dark:border-slate-800 pl-4 mb-8">
+          <p className="font-serif text-lg md:text-xl text-muted leading-relaxed italic border-l-4 border-border pl-4 mb-8">
             {article.standfirst}
           </p>
         )}
 
         {/* Horizontal Divider */}
-        <hr className="border-slate-100 dark:border-slate-800 mb-8" />
+        <hr className="border-border mb-8" />
 
         {/* Dynamic Grid Layout */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 md:gap-12">
@@ -256,65 +250,51 @@ function ArticleComponent({ article }: { article: Article }) {
             {article.content.length > 0 ? (
               <ContentListComponent parent={ContentName.Section} contents={article.content} />
             ) : (
-              <div className="py-12 text-center text-slate-400">
-                This article has no content yet.
-              </div>
+              <div className="py-12 text-center text-muted">This article has no content yet.</div>
             )}
           </div>
 
           {/* Right Column: Sticky Metadata Sidebar & TOC */}
           <div className="lg:col-span-4 space-y-8 lg:sticky lg:top-24 h-fit">
             {/* Meta Card */}
-            <div className="bg-slate-50/50 dark:bg-slate-900/30 backdrop-blur-sm border border-slate-100 dark:border-slate-800/80 rounded-2xl p-5 md:p-6 space-y-4">
-              <h3 className="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
-                Article Details
-              </h3>
+            <div className="bg-well backdrop-blur-sm border border-border rounded-2xl p-5 md:p-6 space-y-4">
+              <h3 className="text-sm font-bold text-muted">Article Details</h3>
 
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-blue-100 dark:bg-blue-900/50 flex items-center justify-center text-blue-600 dark:text-blue-300 font-bold select-none text-sm shadow-inner">
+                <div className="w-10 h-10 rounded-full bg-accent/10 flex items-center justify-center text-accent-link font-bold select-none text-sm shadow-inner">
                   {article.author.slice(0, 2).toUpperCase()}
                 </div>
                 <div>
-                  <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">
-                    {article.author}
-                  </p>
-                  <p className="text-xs text-slate-400">Author</p>
+                  <p className="text-sm font-semibold text-text">{article.author}</p>
+                  <p className="text-sm text-muted">Author</p>
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-4 pt-2 border-t border-slate-100 dark:border-slate-800/50 text-xs">
+              <div className="grid grid-cols-2 gap-4 pt-2 border-t border-border text-sm">
                 <div>
-                  <p className="text-slate-400">Published</p>
-                  <p className="font-semibold text-slate-700 dark:text-slate-300 mt-0.5">
-                    {formattedDate}
-                  </p>
+                  <p className="text-muted">Published</p>
+                  <p className="font-semibold text-text mt-0.5">{formattedDate}</p>
                 </div>
                 <div>
-                  <p className="text-slate-400">Read Time</p>
-                  <p className="font-semibold text-slate-700 dark:text-slate-300 mt-0.5">
-                    ~{readingTime} min
-                  </p>
+                  <p className="text-muted">Read Time</p>
+                  <p className="font-semibold text-text mt-0.5">~{readingTime} min</p>
                 </div>
                 <div>
-                  <p className="text-slate-400">Views</p>
-                  <p className="font-semibold text-slate-700 dark:text-slate-300 mt-0.5">
-                    {article.views || 0}
-                  </p>
+                  <p className="text-muted">Views</p>
+                  <p className="font-semibold text-text mt-0.5">{article.views || 0}</p>
                 </div>
                 <div>
-                  <p className="text-slate-400">Status</p>
-                  <p className="font-semibold text-slate-700 dark:text-slate-300 mt-0.5 capitalize">
-                    {article.status}
-                  </p>
+                  <p className="text-muted">Status</p>
+                  <p className="font-semibold text-text mt-0.5 capitalize">{article.status}</p>
                 </div>
               </div>
 
               {/* Admin Actions Panel */}
               <Guard roles={[Roles.ADMIN, Roles.GUEST]}>
-                <div className="flex flex-col gap-2 pt-4 border-t border-slate-100 dark:border-slate-800/50">
+                <div className="flex flex-col gap-2 pt-4 border-t border-border">
                   <Link
                     href={`/article/${article.id}/edit`}
-                    className="flex justify-center items-center py-2 px-4 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-blue-500 hover:bg-blue-500 hover:text-white dark:hover:bg-blue-600 transition-all font-semibold text-sm text-center text-slate-700 dark:text-slate-200"
+                    className="flex justify-center items-center py-2 px-4 rounded-xl border border-border hover:border-accent hover:bg-accent-hover hover:text-on-accent transition-all font-semibold text-sm text-center text-text"
                   >
                     Edit Article
                   </Link>
@@ -324,7 +304,7 @@ function ArticleComponent({ article }: { article: Article }) {
                       type="button"
                       disabled={isPublishing}
                       onClick={handlePublish}
-                      className="flex justify-center items-center py-2 px-4 rounded-xl bg-green-600 hover:bg-green-700 text-white font-semibold text-sm transition-colors text-center disabled:opacity-50"
+                      className="flex justify-center items-center py-2 px-4 rounded-xl bg-success-solid hover:bg-success-solid text-on-accent font-semibold text-sm transition-colors text-center disabled:opacity-50"
                     >
                       {isPublishing ? "Publishing..." : "Publish Draft"}
                     </button>
@@ -334,7 +314,7 @@ function ArticleComponent({ article }: { article: Article }) {
                     type="button"
                     disabled={isDeleting}
                     onClick={handleDelete}
-                    className="flex justify-center items-center py-2 px-4 rounded-xl border border-red-200 text-red-600 hover:bg-red-600 hover:text-white dark:border-red-900/30 dark:hover:bg-red-600 transition-all font-semibold text-sm text-center disabled:opacity-50"
+                    className="flex justify-center items-center py-2 px-4 rounded-xl border border-danger/30 text-danger hover:bg-danger-solid hover:text-on-accent transition-all font-semibold text-sm text-center disabled:opacity-50"
                   >
                     {isDeleting ? "Deleting..." : "Delete Article"}
                   </button>
@@ -345,24 +325,18 @@ function ArticleComponent({ article }: { article: Article }) {
             {/* Table of Contents Sidebar */}
             {sections.length > 0 && (
               <div className="hidden lg:block space-y-4">
-                <h3 className="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
-                  Table of Contents
-                </h3>
-                <nav className="flex flex-col border-l border-slate-100 dark:border-slate-800/80">
+                <h3 className="text-sm font-bold text-muted">Table of Contents</h3>
+                <nav className="flex flex-col border-l border-border">
                   {sections.map((sec) => (
                     <Link
                       key={sec.id}
                       href={`#${sec.id}`}
                       className={mergeClass(
                         "py-1.5 pr-4 pl-4 text-sm transition-all border-l-2 -ml-px",
-                        `${
-                          sec.depth === 0
-                            ? "font-semibold"
-                            : "pl-8 text-xs text-slate-400 dark:text-slate-500"
-                        } ${
+                        `${sec.depth === 0 ? "font-semibold" : "pl-8 text-sm text-muted "} ${
                           activeSectionId === sec.id
-                            ? "border-blue-500 text-blue-600 dark:text-blue-400 font-bold"
-                            : "border-transparent text-slate-400 dark:text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 hover:border-slate-300 dark:hover:border-slate-700"
+                            ? "border-accent/30 text-accent-link font-bold"
+                            : "border-transparent text-muted hover:text-text hover:border-border"
                         }`
                       )}
                     >

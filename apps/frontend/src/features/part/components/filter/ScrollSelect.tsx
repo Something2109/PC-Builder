@@ -134,14 +134,14 @@ function ScrollSelectPanel({
   return (
     <>
       {/* Search bar */}
-      <div className="p-3 border-b border-white/5 flex items-center gap-2 bg-white/5">
+      <div className="p-3 border-b border-border flex items-center gap-2 bg-card/5">
         <svg
           xmlns="http://www.w3.org/2000/svg"
           fill="none"
           viewBox="0 0 24 24"
           strokeWidth={1.5}
           stroke="currentColor"
-          className="w-4 h-4 text-text/40"
+          className="w-4 h-4 text-text/65"
         >
           <path
             strokeLinecap="round"
@@ -161,7 +161,7 @@ function ScrollSelectPanel({
           <button
             type="button"
             onClick={() => setSearchQuery("")}
-            className="text-text/40 hover:text-text/80 text-xs p-1"
+            className="text-text/65 hover:text-text/80 text-sm p-1"
           >
             Clear
           </button>
@@ -174,9 +174,9 @@ function ScrollSelectPanel({
         className="max-h-60 overflow-y-auto p-2 space-y-1 custom-scrollbar"
       >
         {isLoading && options.length === 0 ? (
-          <div className="py-8 text-center text-sm text-text/40">Loading options...</div>
+          <div className="py-8 text-center text-sm text-text/65">Loading options...</div>
         ) : options.length === 0 ? (
-          <div className="py-8 text-center text-sm text-text/40">No options found</div>
+          <div className="py-8 text-center text-sm text-text/65">No options found</div>
         ) : (
           options.map((option) => {
             const optId =
@@ -192,13 +192,13 @@ function ScrollSelectPanel({
             return (
               <label
                 key={optIdStr}
-                className="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-white/5 cursor-pointer text-sm text-text/80 transition"
+                className="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-card/5 cursor-pointer text-sm text-text transition"
               >
                 <input
                   type="checkbox"
                   checked={isChecked}
                   onChange={() => toggleOption(optIdStr, String(optName))}
-                  className="rounded border-white/10 bg-transparent text-primary focus:ring-primary focus:ring-offset-background"
+                  className="rounded border-border bg-transparent text-primary focus:ring-primary focus:ring-offset-background"
                 />
                 <span className="truncate">{String(optName)}</span>
               </label>
@@ -207,7 +207,7 @@ function ScrollSelectPanel({
         )}
 
         {isFetchingNextPage && (
-          <div className="py-2 text-center text-xs text-text/40 flex items-center justify-center gap-2">
+          <div className="py-2 text-center text-sm text-text/65 flex items-center justify-center gap-2">
             <div className="w-3.5 h-3.5 border-2 border-primary border-t-transparent rounded-full animate-spin"></div>
             Loading more...
           </div>
@@ -302,7 +302,7 @@ export default function ScrollSelect({
           <button
             type="button"
             onClick={() => setIsOpen(!isOpen)}
-            className="w-full text-left bg-background/20 backdrop-blur-md border border-white/10 hover:border-white/20 transition px-4 py-2 rounded-xl text-text flex items-center justify-between text-sm shadow-sm"
+            className="w-full text-left bg-well px-4 py-2.5 rounded-xl text-text flex items-center justify-between text-sm"
           >
             <span className="truncate pr-4">{getButtonText()}</span>
             <svg

@@ -8,8 +8,7 @@ function attributeLabel(info: Infos, attribute?: string) {
   if (!attribute) return Information.Label[info] ?? info;
 
   const labels = Information.Labels[info as keyof typeof Information.Labels] as
-    | Record<string, string>
-    | undefined;
+    Record<string, string> | undefined;
 
   return labels?.[attribute] ?? attribute;
 }
@@ -23,6 +22,7 @@ export const CategoryLabels: { readonly [key in IssueCategory]: string } = {
   [IssueCategory.INCOMPATIBLE]: "Incompatible parts",
   [IssueCategory.SIZE_NOT_FIT]: "Size does not fit",
   [IssueCategory.CAPACITY_EXCEEDED]: "Not enough slots",
+  [IssueCategory.INSUFFICIENT_POWER]: "Not enough power",
   [IssueCategory.MISSING_SPEC]: "Missing part information",
 };
 
@@ -58,8 +58,18 @@ export const IssueMessages: { readonly [C in IssueCode]: (params: IssueParams[C]
   PSU_TOO_LONG: ({ length, maxLength }) =>
     `The PSU length (${length}mm) exceeds the case's PSU length support (${maxLength}mm).`,
 
+  CASE_RADIATOR_UNSUPPORTED: ({ formFactor }) =>
+    `The case has no place for the ${formFactor}mm radiator of the AIO.`,
+
   RAM_SLOT_EXCEEDED: ({ sticks, slots }) =>
     `The total RAM stick(s): ${sticks} exceed the mainboard's ${slots} RAM slot capacity.`,
+  M2_SLOT_EXCEEDED: ({ drives, slots }) =>
+    `The build has ${drives} M.2 PCIe SSD(s), but the mainboard has ${slots} M.2 PCIe slot(s).`,
+
+  PSU_WATTAGE_TOO_LOW: ({ wattage, minimum }) =>
+    `The graphic card needs a PSU of at least ${minimum}W, but the PSU gives ${wattage}W.`,
+  PSU_POWER_EXCEEDED: ({ wattage, power }) =>
+    `The CPU and the graphic card(s) draw at least ${power}W, more than the ${wattage}W of the PSU.`,
 
   SPEC_MISSING: ({ product, info, attribute }) =>
     `${productLabel(product)} ${attributeLabel(info, attribute)} is not specified.`,

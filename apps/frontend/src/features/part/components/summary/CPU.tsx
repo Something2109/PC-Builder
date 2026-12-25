@@ -14,12 +14,12 @@ const Components: InfoSummaryMapping<CPU.Summary> = {
 };
 
 const Classes: Partial<Record<keyof CPU.Summary, string>> = {
-  socket: "lg:w-32 lg:min-w-24",
-  total_cores: "text-center font-mono tabular-nums lg:w-36 lg:min-w-32",
-  total_threads: "text-center font-mono tabular-nums lg:w-36 lg:min-w-32",
-  base_frequency: "text-right font-mono tabular-nums lg:w-40 lg:min-w-36",
-  turbo_frequency: "text-right font-mono tabular-nums lg:w-40 lg:min-w-36",
-  tdp: "text-right font-mono tabular-nums lg:w-28 lg:min-w-24",
+  socket: "",
+  total_cores: "text-center tabular-nums",
+  total_threads: "text-center tabular-nums",
+  base_frequency: "text-right tabular-nums",
+  turbo_frequency: "text-right tabular-nums",
+  tdp: "text-right tabular-nums",
 };
 
 export default GenericSummaryCells(

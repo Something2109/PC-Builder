@@ -12,10 +12,10 @@ const Components: InfoSummaryMapping<Pump.Summary> = {
 };
 
 const Classes: Partial<Record<keyof Pump.Summary, string>> = {
-  form_factor: "lg:w-36 lg:min-w-32",
-  head_pressure: "text-right font-mono tabular-nums lg:w-36 lg:min-w-32",
-  flow_rate: "text-right font-mono tabular-nums lg:w-32 lg:min-w-28",
-  power_connector: "lg:w-40 lg:min-w-36",
+  form_factor: "",
+  head_pressure: "text-right tabular-nums",
+  flow_rate: "text-right tabular-nums",
+  power_connector: "",
 };
 
 export default GenericSummaryCells(

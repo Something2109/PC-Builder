@@ -95,17 +95,13 @@ export function AddAliasForm({ onSubmit, onCancel, isPending, initialValue }: Ad
   return (
     <form
       onSubmit={handleSubmit}
-      className="bg-slate-950/40 border border-slate-800 p-4 rounded-xl flex flex-col gap-4"
+      className="bg-background border border-border p-4 rounded-xl flex flex-col gap-4"
     >
-      <div className="flex flex-row justify-between items-center border-b border-slate-800 pb-2">
-        <h3 className="text-sm font-bold text-white uppercase tracking-wider">
+      <div className="flex flex-row justify-between items-center border-b border-border pb-2">
+        <h3 className="text-sm font-bold text-text uppercase tracking-wider">
           {initialValue?.id ? "Edit Custom Alias Mapping" : "Add New Alias Mapping"}
         </h3>
-        <button
-          type="button"
-          onClick={onCancel}
-          className="text-xs text-slate-400 hover:text-white"
-        >
+        <button type="button" onClick={onCancel} className="text-xs text-muted hover:text-text">
           Cancel
         </button>
       </div>
@@ -113,13 +109,13 @@ export function AddAliasForm({ onSubmit, onCancel, isPending, initialValue }: Ad
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         {/* Product */}
         <div className="flex flex-col gap-1.5">
-          <label className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">
+          <label className="text-[10px] text-muted font-bold uppercase tracking-wider">
             Product
           </label>
           <select
             value={newProduct}
             onChange={(e) => handleProductChange(e.target.value)}
-            className="bg-slate-950 border border-slate-700/80 rounded-lg p-2 text-xs text-white focus:outline-none focus:border-blue-500"
+            className="bg-background border border-border rounded-lg p-2 text-xs text-text focus:outline-none focus:border-accent"
           >
             <option value="basic">BASIC INFO</option>
             {Object.values(Products).map((p) => (
@@ -132,14 +128,14 @@ export function AddAliasForm({ onSubmit, onCancel, isPending, initialValue }: Ad
 
         {/* Info Component */}
         <div className="flex flex-col gap-1.5">
-          <label className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">
+          <label className="text-[10px] text-muted font-bold uppercase tracking-wider">
             Info (Sub-Component)
           </label>
           <select
             value={newInfo}
             onChange={(e) => handleInfoChange(e.target.value)}
             disabled={newProduct === "basic"}
-            className="bg-slate-950 border border-slate-700/80 rounded-lg p-2 text-xs text-white focus:outline-none focus:border-blue-500 disabled:opacity-50"
+            className="bg-background border border-border rounded-lg p-2 text-xs text-text focus:outline-none focus:border-accent disabled:opacity-50"
           >
             {newProduct === "basic" ? (
               <option value="">N/A (Basic Attributes)</option>
@@ -155,13 +151,13 @@ export function AddAliasForm({ onSubmit, onCancel, isPending, initialValue }: Ad
 
         {/* Attribute */}
         <div className="flex flex-col gap-1.5">
-          <label className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">
+          <label className="text-[10px] text-muted font-bold uppercase tracking-wider">
             Schema Attribute
           </label>
           <select
             value={newAttribute}
             onChange={(e) => setNewAttribute(e.target.value)}
-            className="bg-slate-950 border border-slate-700/80 rounded-lg p-2 text-xs text-white focus:outline-none focus:border-blue-500"
+            className="bg-background border border-border rounded-lg p-2 text-xs text-text focus:outline-none focus:border-accent"
           >
             {allowedAttributesForSelectedInfo.map((attr) => (
               <option key={attr} value={attr}>
@@ -173,7 +169,7 @@ export function AddAliasForm({ onSubmit, onCancel, isPending, initialValue }: Ad
 
         {/* Alias Key */}
         <div className="flex flex-col gap-1.5">
-          <label className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">
+          <label className="text-[10px] text-muted font-bold uppercase tracking-wider">
             Raw Scraped Key (Alias)
           </label>
           <input
@@ -182,7 +178,7 @@ export function AddAliasForm({ onSubmit, onCancel, isPending, initialValue }: Ad
             placeholder="e.g. usbports"
             value={newAlias}
             onChange={(e) => setNewAlias(e.target.value)}
-            className="bg-slate-950 border border-slate-700/80 rounded-lg p-2 text-xs text-white placeholder-slate-600 focus:outline-none focus:border-blue-500"
+            className="bg-background border border-border rounded-lg p-2 text-xs text-text placeholder-muted focus:outline-none focus:border-accent"
           />
         </div>
       </div>
@@ -190,7 +186,7 @@ export function AddAliasForm({ onSubmit, onCancel, isPending, initialValue }: Ad
       <button
         type="submit"
         disabled={isPending}
-        className="w-full md:w-auto self-end px-6 py-2 bg-blue-600 hover:bg-blue-500 disabled:bg-slate-800 disabled:text-slate-500 text-white font-bold text-xs rounded-lg transition-colors cursor-pointer shadow-md flex items-center justify-center gap-1.5"
+        className="w-full md:w-auto self-end px-6 py-2 bg-accent hover:bg-accent-hover disabled:bg-well disabled:text-muted text-on-accent font-bold text-xs rounded-lg transition-colors cursor-pointer shadow-md flex items-center justify-center gap-1.5"
       >
         {isPending && (
           <div className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin" />

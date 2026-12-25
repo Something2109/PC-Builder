@@ -24,8 +24,8 @@ export function CodeEditor({
       value={value}
       onChange={onChange ? (e) => onChange(e.target.value) : undefined}
       placeholder={placeholder}
-      className={`font-mono bg-slate-950 border border-slate-800 rounded-xl p-3 text-xs text-slate-300 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/50 resize-y leading-relaxed w-full ${
-        readOnly ? "cursor-default select-text focus:ring-0 focus:border-slate-800" : ""
+      className={`font-mono bg-background border border-border rounded-xl p-3 text-sm text-text focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent/50 resize-y leading-relaxed w-full ${
+        readOnly ? "cursor-default select-text focus:ring-0 focus:border-border" : ""
       } ${className}`}
     />
   );

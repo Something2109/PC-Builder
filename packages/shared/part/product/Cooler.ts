@@ -7,7 +7,7 @@ export const Label = "Cooler";
 
 export const Summary = z
   .object({
-    socket: Primitive.String,
+    socket: z.array(Primitive.String),
     cpu_plate: Material.Metal,
     height: Primitive.Number,
   })

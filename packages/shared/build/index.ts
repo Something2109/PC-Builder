@@ -7,7 +7,11 @@ import MainboardCPUBlockSocketRule from "./rule/socket/MainboardCPUBlockSocketRu
 import MainboardCoolerSocketRule from "./rule/socket/MainboardCoolerSocketRule";
 import CaseMainboardRule from "./rule/CaseMainboardRule";
 import CasePSURule from "./rule/CasePSURule";
+import CaseRadiatorRule from "./rule/CaseRadiatorRule";
+import M2SlotRule from "./rule/M2SlotRule";
 import PCIeRule from "./rule/PCIeRule";
+import PSUGraphicCardRule from "./rule/PSUGraphicCardRule";
+import PSUPowerRule from "./rule/PSUPowerRule";
 import RAMRule from "./rule/RAMRule";
 import {
   BuildAttributeMapping,
@@ -18,6 +22,7 @@ import {
   BuildValidateAttributes,
   ProductRule,
   AttributeRule,
+  MultipleProducts,
 } from "./utils";
 import type { BuildIssue } from "./issue";
 import Part, { Information } from "../part";
@@ -58,8 +63,12 @@ const ProductRuleList: AttributeRule<BuildAttributeMapping>[] = [
   MainboardCoolerSocketRule,
   CaseMainboardRule,
   CasePSURule,
+  CaseRadiatorRule,
   PCIeRule,
   RAMRule,
+  M2SlotRule,
+  PSUGraphicCardRule,
+  PSUPowerRule,
 ];
 
 /**
@@ -169,11 +178,13 @@ namespace Build {
     export const RelevantFilterAttributes = Object.fromEntries(
       Object.entries(Rule).map(([key, rules]) => {
         const product = key as Products;
+        // The parts already chosen take slots from the next one of the same product (RAM, SSD).
+        const skipProduct = MultipleProducts.has(product) ? undefined : product;
 
         return [
           product,
           rules.reduce<ProductInfoMapping>(
-            (acc, rule) => addRuleAttributes(acc, rule, product),
+            (acc, rule) => addRuleAttributes(acc, rule, skipProduct),
             {}
           ),
         ];
