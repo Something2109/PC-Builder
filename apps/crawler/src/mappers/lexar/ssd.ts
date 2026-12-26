@@ -14,7 +14,7 @@ const SSD: MapperSource = {
   file: "parts/lexar/ssd.json",
   product: Products.SSD,
   map(record, context) {
-    const title = readTitle(record.text("url"));
+    const title = readTitle(record.text("name"), record.text("url"));
     // A heatsink for drives is in the same list
     if (!title?.endsWith(" SSD")) {
       record.ignore(/./);
@@ -26,11 +26,17 @@ const SSD: MapperSource = {
     const capacities = listed.length > 0 ? listed : readLabels(endurance);
     if (capacities.length === 0) return null;
 
-    const model = title.replace(/^Professional /, "").replace(/ (?:M\.2|2230|PCIe|NVMe).*$/, "");
+    const model = title
+      .replace(/^Professional /, "")
+      .replace(/ (?:M\.2|2\.5|2230|PCIe|NVMe|SATA).*$/, "");
     // Some pages tell the form factor or the interface only in their title
-    const form_factor = ssdFormFactor(record.text("Form Factor", "Forma Factor") ?? title);
+    const size = record.text("Form Factor", "Forma Factor") ?? title;
+    const isOneSize = new Set(size.match(/\b22\d{2,3}\b/g)).size <= 1;
+    if (!isOneSize) context.issue("ssd_spec.form_factor", "several sizes", size);
+    const form_factor = isOneSize ? ssdFormFactor(size) : undefined;
     const connection = record.text("Interface") ?? title;
-    const isPCIe = /PCIe/.test(connection) && form_factor?.startsWith("M.2");
+    // Some pages write `PCle`, with a small L
+    const isPCIe = /PC[Il]e/.test(connection) && (form_factor ?? size).startsWith("M.2");
 
     const speeds = splitByCapacity(record.text("Speed", "Performance"), capacities);
     const endurances = splitByCapacity(endurance, capacities);
@@ -42,6 +48,7 @@ const SSD: MapperSource = {
       "Warranty",
       /^(?:Shock|Vibration)/,
       "DWPD",
+      "Dram Capacity",
       "MTBF"
     );
 

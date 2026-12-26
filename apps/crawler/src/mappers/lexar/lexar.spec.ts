@@ -104,6 +104,48 @@ describe("Lexar SSD", () => {
     const result = map(SSD, "lexar-lpah100-m-2-2280-ssd-heatsink-1", { Weight: "45g" });
     expect(result).toMatchObject({ skipped: true, unread: [] });
   });
+
+  it("takes the title from the name of the pages of the new website", () => {
+    const names = (name: string, raw: Record<string, unknown>) =>
+      map(SSD, "", { name, TBW: "1TB: 600TBW", ...raw }).parts.map((part) => part.code_name);
+    expect(names("Lexar NM610PRO M.2 2280 PCIe Gen3x4 NVMe SSD", {})).toEqual(["NM610 PRO 1TB"]);
+    expect(names("Lexar NQ100 2.5” SATA III (6Gb/s) SSD", {})).toEqual(["NQ100 1TB"]);
+    expect(names("Lexar NF100 2.5- inch SATA III SSD", {})).toEqual(["NF100 1TB"]);
+    expect(
+      names("Lexar Professional NM1090 PRO PCIe 5.0 NVMe M.2 2280 SSD", { "Dram Capacity": "2GB" })
+    ).toEqual(["NM1090 PRO 1TB"]);
+  });
+
+  it("reads the interface written with a small L", () => {
+    const { parts, unread } = map(SSD, "", {
+      name: "Lexar THOR PRO PCIe Gen4X4 NVMe SSD",
+      Capacity: "512GB | 1TB",
+      "Form Factor": "M.2 2280",
+      Interface: "PCle Gen 4x4",
+      Speed:
+        "512GB: Sequential read speed up to 5000MB/s,\nsequential write speed up to 2500MB/s<br>1TB: Sequential read speed up to 6500MB/s,\nsequential write speed up to 3000MB/s",
+      TBW: "512GB：300TBW，1TB：600TBW",
+    });
+    expect(unread).toEqual([]);
+    expect(parts[1]).toMatchObject({
+      name: "THOR PRO PCIe Gen4x4 NVMe SSD 1TB",
+      ssd_spec: { interface: "M.2 PCIe", form_factor: "M.2 2280", tbw: 600 },
+      storage_performance: { read_speed: 6500, write_speed: 3000 },
+    });
+  });
+
+  it("does not choose between several form factors", () => {
+    const { parts, issues } = map(SSD, "", {
+      name: "Lexar PLAY X M.2 PCIe 4.0 NVMe SSD",
+      Capacity: "1TB",
+      "Form Factor": "M.2 2030, M.2 2230, M.2 2280",
+      Interface: "PCIe Gen4x4",
+      Speed: "read up to 7400MB/s, write up to 6400MB/s",
+      TBW: "1TB: 600TBW",
+    });
+    expect(parts[0].ssd_spec).toEqual({ capacity: 1024, tbw: 600, interface: "M.2 PCIe" });
+    expect(issues.map(({ field }) => field)).toEqual(["ssd_spec.form_factor"]);
+  });
 });
 
 describe("Lexar RAM", () => {
@@ -222,6 +264,90 @@ describe("Lexar RAM", () => {
     expect(issues.map(({ field, value }) => [field, value])).toEqual([
       ["ram_spec.speed", "3200 / 3600"],
       ["ram_spec.latency", "16,18,18,38 / 18,22,22,42"],
+    ]);
+  });
+
+  it("makes a part of each version when they are listed by kit", () => {
+    const { parts, issues, unread } = map(RAM, "", {
+      name: "Lexar ARES RGB 2nd Gen DDR5 Desktop Memory",
+      Capacity: "16GB (1 x 16GB)<br>32GB Kit (2 x 16GB)<br>128GB Kit (2 x 64GB",
+      Interface: "DDR5 288-pin",
+      Standard: "Intel XMP 3.0  &  AMD EXPO",
+      Speed: "6000 / 6400MT/s",
+      "CAS Latency & Voltage":
+        "16GB (1 x 16GB)<br>6000MT/s: CL30-38-38-76 /1.4V<br><br>32GB Kit (2 x 16GB)<br> 6000MT/s: CL26- 36- 36- 68 /1.45V; CL28- 36- 36- 68 /1.4V<br> 6400MT/s: CL28-38-38-76 1.45V<br> <br>128GB Kit (2 x 64GB)<br> 6400MT/s: CL32-45-45-102 1.4V",
+      Weight: "66g",
+    });
+    expect([issues, unread]).toEqual([[], []]);
+    expect(
+      parts.map(({ code_name, ram_spec }) => [
+        code_name,
+        ram_spec?.latency?.join("-"),
+        ram_spec?.voltage,
+      ])
+    ).toEqual([
+      ["ARES RGB 2nd Gen DDR5 16GB (16GBx1) 6000MT/s", "30-38-38-76", 1.4],
+      ["ARES RGB 2nd Gen DDR5 32GB (16GBx2) 6000MT/s CL26", "26-36-36-68", 1.45],
+      ["ARES RGB 2nd Gen DDR5 32GB (16GBx2) 6000MT/s CL28", "28-36-36-68", 1.4],
+      ["ARES RGB 2nd Gen DDR5 32GB (16GBx2) 6400MT/s", "28-38-38-76", 1.45],
+      ["ARES RGB 2nd Gen DDR5 128GB (64GBx2) 6400MT/s", "32-45-45-102", 1.4],
+    ]);
+    expect(parts[1]).toMatchObject({
+      name: "ARES RGB 2nd Gen DDR5 Desktop Memory 32GB (16GBx2) 6000MT/s CL26",
+      ram_spec: { capacity: 32, kit: 2, speed: 6000, form_factor: "DIMM", interface: "DDR5" },
+    });
+  });
+
+  it("reads the versions without the CL, and drops the repeated ones", () => {
+    const { parts, issues } = map(RAM, "", {
+      name: "Lexar THOR OC DDR5 Desktop Memory",
+      Capacity: "32GB (2 x 16GB) <br>16GB",
+      Interface: " 288PIN",
+      "CAS Latency / Voltage":
+        "32GB Kit (16GBx2）<br> 5600MT/s：:36-36-36-76 1.25V<br> 16GB<br> 6000MT/s：38-48-48-96 1.35V<br> 6000MT/s：38-48-48-96 1.35V<br> 6400MT/s: unknown",
+    });
+    expect(parts.map(({ code_name, ram_spec }) => [code_name, ram_spec?.voltage])).toEqual([
+      ["THOR OC DDR5 32GB (16GBx2) 5600MT/s", 1.25],
+      ["THOR OC DDR5 16GB (16GBx1) 6000MT/s", 1.35],
+    ]);
+    expect(issues.map(({ field, value }) => [field, value])).toEqual([
+      ["ram_spec.latency", "6400MT/s: unknown"],
+    ]);
+  });
+
+  it("matches the capacities listed by speed", () => {
+    const { parts, issues } = map(RAM, "", {
+      name: "Lexar DDR5 SODIMM Laptop Memory",
+      Capacity: "4800MT/s — 8GB/16GB <br> 5600MT/s — 8GB/32GB Kit (16GBx2)",
+      Interface: "262 PIN",
+      Performance: "4800MT/s <br>5600MT/s",
+      "CAS Latency": "4800MT/s: CL40-40-40-77 <br>5600MT/s: CL46-45-45-90",
+      Voltage: "1.1V",
+    });
+    expect(issues).toEqual([]);
+    expect(parts.map(({ code_name, ram_spec }) => [code_name, ram_spec?.latency?.[0]])).toEqual([
+      ["DDR5 SODIMM 8GB (8GBx1) 4800MT/s", 40],
+      ["DDR5 SODIMM 16GB (16GBx1) 4800MT/s", 40],
+      ["DDR5 SODIMM 8GB (8GBx1) 5600MT/s", 46],
+      ["DDR5 SODIMM 32GB (16GBx2) 5600MT/s", 46],
+    ]);
+  });
+
+  it("takes the speeds of the latencies when they are not listed", () => {
+    const { parts, issues } = map(RAM, "", {
+      name: "Lexar ARES RGB DDR4 Desktop Memory",
+      Capacity: "16GB Kit (8GB x 2), 8GB",
+      Interface: "288Pin",
+      "CAS Latency": "3200MHz:CL16-20-20-40<br>3600MHz:CL18-22-22-42",
+      Voltage: "1.35V",
+    });
+    expect(parts.map(({ ram_spec }) => ram_spec)).toEqual([
+      { capacity: 16, kit: 2, voltage: 1.35, form_factor: "DIMM", interface: "DDR4" },
+      { capacity: 8, kit: 1, voltage: 1.35, form_factor: "DIMM", interface: "DDR4" },
+    ]);
+    expect(issues.map(({ field, value }) => [field, value])).toEqual([
+      ["ram_spec.speed", "3200 / 3600"],
+      ["ram_spec.latency", "16,20,20,40 / 18,22,22,42"],
     ]);
   });
 });
