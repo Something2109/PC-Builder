@@ -20,10 +20,17 @@ export interface MockBackend {
   requests: RecordedRequest[];
   /** Set how the next requests are answered; the default echoes the request. */
   respond: (handler: (req: Request, res: Response) => void) => void;
+  /** How many CSRF tokens were given. These requests are not recorded. */
+  tokensGiven: () => number;
+  /** Refuse the tokens given until now, as after a restart with a new secret. */
+  expireToken: () => void;
   close: () => Promise<void>;
 }
 
-/** A stand-in for the NestJS API that records every request it gets. */
+/**
+ * A stand-in for the NestJS API that records every request it gets.
+ * Like the real one, it refuses a POST without the CSRF token.
+ */
 export async function startMockBackend(): Promise<MockBackend> {
   const requests: RecordedRequest[] = [];
   let handler = (req: Request, res: Response) => {
@@ -31,7 +38,19 @@ export async function startMockBackend(): Promise<MockBackend> {
   };
 
   const app = express();
+  let given = 0;
+  let valid = "";
   app.use(express.json());
+  app.get("/api/auth/csrf", (_, res) => {
+    valid = `token|${++given}`;
+    res.cookie("CSRF_Token", valid, { secure: true, sameSite: "lax" }).status(204).end();
+  });
+  app.use((req, res, next) => {
+    const cookie = `CSRF_Token=${encodeURIComponent(valid)}`;
+    const trusted = valid && req.headers.cookie === cookie && req.get("x-csrf-token") === valid;
+    if (req.method === "GET" || trusted) return next();
+    res.status(403).json({ statusCode: 403, message: "Invalid CSRF token." });
+  });
   app.use((req, res) => {
     requests.push({ method: req.method, path: req.path, query: req.query, body: req.body });
     handler(req, res);
@@ -45,6 +64,8 @@ export async function startMockBackend(): Promise<MockBackend> {
     url: `http://127.0.0.1:${port}/api`,
     requests,
     respond: (next) => (handler = next),
+    tokensGiven: () => given,
+    expireToken: () => (valid = ""),
     close: () =>
       new Promise((resolve) => {
         server.closeAllConnections();
