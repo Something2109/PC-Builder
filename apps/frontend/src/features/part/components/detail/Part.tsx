@@ -1,5 +1,6 @@
 import Part, { Infos, Product } from "@pc-builder/shared/part";
 import { Roles } from "@pc-builder/shared/user";
+import { ReactNode } from "react";
 
 import { Guard } from "@/features/auth";
 import AddToBuildButton from "@/features/build/components/AddToBuildButton";
@@ -27,11 +28,14 @@ export function PartTable({
   defaultValue,
   className,
   hideName,
+  actions,
 }: {
   defaultValue: Part.Model;
   className?: string;
   /** When the page already has the name as its title. */
   hideName?: boolean;
+  /** More buttons, below the one of the build. */
+  actions?: ReactNode;
 }) {
   const { slug, part, url } = defaultValue;
 
@@ -64,6 +68,7 @@ export function PartTable({
       {/* Action Buttons */}
       <div className="w-full space-y-2 mt-6">
         <AddToBuildButton part={defaultValue} />
+        {actions}
 
         {url ? (
           <RedirectButton href={url} target="_blank" rel="noopener noreferrer" className="w-full">

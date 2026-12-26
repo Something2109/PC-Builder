@@ -6,9 +6,10 @@ import { notFound, redirect } from "next/navigation";
 
 import { ServerTablePagination } from "@/components/ui/Table";
 import { Guard } from "@/features/auth";
+import CompareBar from "@/features/compare/components/CompareBar";
+import CompareTable from "@/features/compare/components/CompareTable";
 import { FilterBar } from "@/features/part/components/filter/FilterBar";
 import { LinkSortSelect } from "@/features/part/components/filter/SortSelect";
-import PricedTable from "@/features/retail/components/PricedTable";
 import { PageHeader, SidebarLayout } from "@/layout/Page";
 import { PrimaryLink } from "@/ui/Button";
 import { getBackendUrl } from "@/utils/api";
@@ -88,7 +89,7 @@ export default async function PartListPage({
         </div>
 
         {/* Part List Table */}
-        <PricedTable part={part} data={data.list} />
+        <CompareTable part={part} data={data.list} />
 
         {/* Pagination */}
         <ServerTablePagination
@@ -100,6 +101,8 @@ export default async function PartListPage({
           entryLabel="items"
         />
       </SidebarLayout>
+
+      <CompareBar part={part} />
     </div>
   );
 }

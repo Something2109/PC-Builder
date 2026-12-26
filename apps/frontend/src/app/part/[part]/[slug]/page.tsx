@@ -4,6 +4,8 @@ import { Products, Mapping, Product } from "@pc-builder/shared/part";
 import { notFound } from "next/navigation";
 import React from "react";
 
+import CompareBar from "@/features/compare/components/CompareBar";
+import CompareButton from "@/features/compare/components/CompareButton";
 import { InfoTable } from "@/features/part/components/detail/InfoTable";
 import { PartTable } from "@/features/part/components/detail/Part";
 import { getPart } from "@/features/part/server";
@@ -47,7 +49,11 @@ export default async function PartDetailPage({ params }: { params: Params }) {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
         {/* Left Column (Sticky Product Card) */}
         <div className="lg:col-span-1 lg:sticky lg:top-24">
-          <PartTable defaultValue={data} hideName />
+          <PartTable
+            defaultValue={data}
+            hideName
+            actions={<CompareButton part={{ id: data.id, name: data.name, slug, part }} />}
+          />
         </div>
 
         {/* Right Column (Detailed Specs Tables) */}
@@ -65,6 +71,8 @@ export default async function PartDetailPage({ params }: { params: Params }) {
           </div>
         </div>
       </div>
+
+      <CompareBar part={part} />
     </div>
   );
 }
