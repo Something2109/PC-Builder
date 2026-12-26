@@ -14,9 +14,9 @@ const mapping: { [key in Products]?: string } = {
   [Products.HDD]: "hdd",
   [Products.PSU]: "psu-nguon-may-tinh",
   [Products.CASE]: "case-may-tinh",
-  [Products.COOLER]: "tan-nhiet-fan-case",
-  [Products.AIO]: "tan-nhiet-fan-case",
-  [Products.FAN]: "tan-nhiet-fan-case",
+  [Products.COOLER]: "tan-nhiet-khi",
+  [Products.AIO]: "tan-nhiet-nuoc",
+  [Products.FAN]: "fan-case",
 };
 
 const CrawlInfo: APIWebsiteInfo<Element, RetailProductType> = {
