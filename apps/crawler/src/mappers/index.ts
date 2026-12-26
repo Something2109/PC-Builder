@@ -1,6 +1,7 @@
 import AMD from "./amd";
 import ASUS from "./asus";
 import { BrandMapper } from "./core/types";
+import Deepcool from "./deepcool";
 import Gigabyte from "./gigabyte";
 import GSkill from "./gskill";
 import Intel from "./intel";
@@ -13,6 +14,7 @@ import NVIDIA from "./nvidia";
 export const BrandMappers: Record<string, BrandMapper> = {
   amd: AMD,
   asus: ASUS,
+  deepcool: Deepcool,
   gigabyte: Gigabyte,
   gskill: GSkill,
   intel: Intel,
