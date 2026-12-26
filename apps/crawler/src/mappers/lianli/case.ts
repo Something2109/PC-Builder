@@ -6,6 +6,7 @@ import { psuFormFactor } from "../core/names";
 import { MapContext, MapperSource } from "../core/types";
 import { caseFormFactor, mainboardFormFactors, number, numbers } from "../core/values";
 import { size, variants } from "./common";
+import { driveBays } from "./drives";
 
 /** Write every place as `Top: ` and every choice with a `/`. */
 const placeLines = (text?: string) =>
@@ -70,7 +71,6 @@ const Case: MapperSource = {
       .map(({ text }) => text)
       .join("\n");
     const drives = first(/^(?:STORAGE|DRIVES?)\b/i)?.text;
-    if (drives) context.issue(Infos.CASE_HARD_DRIVE, "choices between the drives", drives);
     const ports = first(/^I\/?O PORTS?$|^FRONT I\/O$/i)
       ?.text.split(/[\n,]/)
       .filter((line) => !/button/i.test(line))
@@ -112,10 +112,15 @@ const Case: MapperSource = {
           () => 1,
           ({ case_side, form_factor }) => `${case_side} ${form_factor}`
         ),
+        [Infos.CASE_HARD_DRIVE]: driveBays(drives, context),
         [Infos.CASE_PSU]: [...new Set(supplies)].map((psu_support) => ({ psu_support })),
         [Infos.EXTERNAL_PORTS]: frontPorts(ports, context),
       },
-      { suffix: cable && `PCIe ${cable}` }
+      {
+        suffix: cable && `PCIe ${cable}`,
+        rename: (name, code) =>
+          /^LANCOOL 3R\b/.test(code) ? `${name} RGB` : name.replace(/ (Wood) Edition/i, " $1"),
+      }
     );
   },
 };

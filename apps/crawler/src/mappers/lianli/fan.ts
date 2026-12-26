@@ -29,7 +29,9 @@ const Fan: MapperSource = {
       {
         suffix: [isReverse && "Reverse Blade", box].filter(Boolean).join(" "),
         // The columns of the 120 and the 140 mm fans are mixed on some pages
-        rename(title, code) {
+        rename(name, code) {
+          // `TL120` and `TL 120` are on the same pages
+          const title = name.replace(/\b([A-Z]{2})(1[24]0)\b/g, "$1 $2");
           const size = { "12": "120", "14": "140" }[code.match(/^1[24](?=R?[A-Z])/)?.[0] ?? ""];
           if (!size || !/1[24]0/.test(title) || title.includes(size)) return title;
           context.issue("name", `another size than the model ${code}`, title);
