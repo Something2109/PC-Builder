@@ -17,33 +17,27 @@ const mapping: { [key in Products]?: string } = {
   [Products.FAN]: "fan-rgb-tan-nhiet-pc",
 };
 
-type GearvnJSONResponse = {
-  products: GearvnPartDataAPI[];
+type GearvnProduct = {
+  name: string;
+  slug: string;
+  imageUrl?: string | null;
+  price?: number | null;
+  inStock: boolean;
 };
 
-type GearvnPartDataAPI = {
-  title: string;
-  handle: string;
-  available: boolean;
-  image: {
-    src: string;
-  };
-  variants: [
-    {
-      price: string;
-    },
-  ];
-};
+/** The data Next.js sends with the page, which is cut in pieces. */
+function readPageData(html: string): string {
+  const pieces = html.matchAll(/self\.__next_f\.push\(\[1,("(?:[^"\\]|\\.)*")\]\)/g);
+  return [...pieces].map(([, piece]) => JSON.parse(piece)).join("");
+}
 
-const CrawlInfo: APIWebsiteInfo<GearvnPartDataAPI, RetailProductType> = {
+const CrawlInfo: APIWebsiteInfo<GearvnProduct, RetailProductType> = {
   domain,
 
   path(product: Products, page = 1) {
     if (mapping[product]) {
-      const url = new URL(`${domain}/collections/${mapping[product]}/products.json`);
-      url.searchParams.set("include", "metafields[product]");
+      const url = new URL(`${domain}/collections/${mapping[product]}`);
       url.searchParams.set("page", page.toString());
-      url.searchParams.set("limit", "500");
 
       return { request: url, product };
     }
@@ -51,29 +45,28 @@ const CrawlInfo: APIWebsiteInfo<GearvnPartDataAPI, RetailProductType> = {
   },
 
   async extract(response, info) {
-    const data: GearvnJSONResponse = await response.json();
+    const [, products, pagination] =
+      readPageData(await response.text()).match(
+        /"products":(\[.*?\]),"pagination":(\{[^{}]*\})/s
+      ) ?? [];
 
-    if (Array.isArray(data.products)) {
-      const url = new URL(info.request as string);
-      const page = Number(url.searchParams.get("page"));
+    if (!products) throw new Error(`There's possibly a change in the pages of ${domain}`);
 
-      return {
-        raw: data.products,
-        next: data.products.length ? [this.path!(info.product, page + 1)!] : [],
-      };
-    }
-
-    throw new Error(`There's possibly a change in the API of ${domain}`);
+    const { page, total_pages: pages } = JSON.parse(pagination);
+    return {
+      raw: JSON.parse(products),
+      next: page < pages ? [this.path!(info.product, page + 1)!] : [],
+    };
   },
 
   async parse(raw) {
-    const name = raw.title;
-    const price = Number(raw.variants[0].price);
-    const link = `${domain}/products/${raw.handle}`;
-    const img = raw.image.src;
-    const availability = raw.available;
-
-    return RetailProductSchema.parse({ name, price, link, img, availability });
+    return RetailProductSchema.parse({
+      name: raw.name,
+      price: raw.price ?? 0,
+      link: `${domain}/products/${raw.slug}`,
+      img: raw.imageUrl ?? undefined,
+      availability: raw.inStock,
+    });
   },
 };
 
