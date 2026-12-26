@@ -64,7 +64,7 @@ const labels: Readonly<Record<string, string>> = {
   "External Ports": "Cổng kết nối bên ngoài",
 
   // The specifications
-  Family: "Thế hệ",
+  Family: "Họ sản phẩm",
   "Total Cores": "Số nhân",
   "Total Threads": "Số luồng",
   Lithography: "Tiến trình",

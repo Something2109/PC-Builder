@@ -30,7 +30,7 @@ const compare: TextsOf<typeof en> = {
 
   general: "Thông tin chung",
   noData: "Chưa có dữ liệu",
-  notListed: "Không có",
+  notListed: "Không ghi",
   listed: "Có",
   yes: "Có",
   no: "Không",
