@@ -43,6 +43,17 @@ describe("PartOffers", () => {
     expect(screen.getAllByText("Price of 2026-12-25")).toHaveLength(2);
   });
 
+  it("names the shops we follow, with a link to their page", async () => {
+    show(<PartOffers partId="a" />, { a: [offer(1500000, "hacom"), offer(2000000, "one")] });
+
+    expect(await screen.findByRole("link", { name: "Hacom" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "All parts at Hacom" })).toHaveAttribute(
+      "href",
+      "/shop/hacom"
+    );
+    expect(screen.getAllByRole("link", { name: /^All parts at/ })).toHaveLength(1);
+  });
+
   it("tells when nobody sells the part, and when the prices cannot be read", async () => {
     show(<PartOffers partId="a" />, {});
     expect(await screen.findByText(/No shop has a price/)).toBeInTheDocument();

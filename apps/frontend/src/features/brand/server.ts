@@ -1,5 +1,5 @@
 import * as API from "@pc-builder/shared/API";
-import Part, { Products } from "@pc-builder/shared/part";
+import Part, { generateSlug, Products } from "@pc-builder/shared/part";
 import { BrandDetail, BrandSummary, KindCount, SeriesDetail } from "@pc-builder/shared/part/brand";
 import { RetailOffer, RetailOffers } from "@pc-builder/shared/retailer/Product";
 import { cache } from "react";
@@ -47,6 +47,23 @@ export const getSeries = cache((slug: string, series: string) =>
     `${BRANDS}/${encodeURIComponent(slug)}/series/${encodeURIComponent(series)}`
   )
 );
+
+/** The addresses of the brand and of the series of a part. Without an answer there are none. */
+export async function getBrandLinks(
+  name?: string | null,
+  series?: string | null
+): Promise<{ brand?: string; series?: string }> {
+  if (!name) return {};
+  const brand = await getBrand(generateSlug(name)).catch(() => null);
+  // Another brand can have the slug: see withSlugs.
+  if (brand?.name !== name) return {};
+
+  const found = brand.series.find((row) => row.name === series);
+  return {
+    brand: brandHref(brand.slug),
+    ...(found && { series: seriesHref(brand.slug, found.slug) }),
+  };
+}
 
 export type PricedPart = { part: Part.Summary; offer: RetailOffer };
 

@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 
 import Link from "next/link";
 
-import { getShops, shopHref, siteOf } from "@/features/shop/server";
+import { getShops } from "@/features/shop/server";
+import { shopHref, siteOf } from "@/features/shop/utils";
 import { getLocale, getT } from "@/i18n/server";
 import { PageHeader } from "@/layout/Page";
 import { Surface } from "@/ui/Surface";

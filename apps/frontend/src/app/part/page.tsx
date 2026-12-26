@@ -9,6 +9,7 @@ import { DatedProducts } from "@/features/part/components/utils/dated";
 import { getLabels, getLocale, getT } from "@/i18n/server";
 import { PageHeader } from "@/layout/Page";
 import { SearchBar } from "@/layout/SearchBar";
+import { RedirectButton } from "@/ui/Button";
 import { getBackendUrl } from "@/utils/api";
 import { getAvailableProducts } from "@/utils/catalog";
 
@@ -34,7 +35,13 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function DirectoryPage() {
-  const [t, label, locale] = await Promise.all([getT("catalog"), getLabels(), getLocale()]);
+  const [t, label, locale, brandText, shopText] = await Promise.all([
+    getT("catalog"),
+    getLabels(),
+    getLocale(),
+    getT("brand"),
+    getT("shop"),
+  ]);
   const products = await getAvailableProducts();
   const previews = (await Promise.all(products.map(getPreview))).filter(({ total }) => total > 0);
   const total = previews.reduce((sum, preview) => sum + preview.total, 0);
@@ -44,6 +51,12 @@ export default async function DirectoryPage() {
       <PageHeader
         title={t("directory")}
         description={t("directoryText", { total, categories: previews.length })}
+        actions={
+          <div className="flex gap-3">
+            <RedirectButton href="/brand">{brandText("brands")}</RedirectButton>
+            <RedirectButton href="/shop">{shopText("shops")}</RedirectButton>
+          </div>
+        }
       />
 
       <div className="max-w-2xl">

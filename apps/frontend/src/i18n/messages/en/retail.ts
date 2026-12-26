@@ -23,6 +23,7 @@ export default {
   pricesLoading: "Loading the prices...",
   noShop: "No shop has a price for this part yet.",
   priceOf: "Price of {date}",
+  moreAtShop: "All parts at {shop}",
   inStock: "In stock",
   outOfStock: "Out of stock",
 

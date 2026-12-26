@@ -2,7 +2,8 @@
 
 import Part, { Infos, Product } from "@pc-builder/shared/part";
 import { Roles } from "@pc-builder/shared/user";
-import { ReactNode } from "react";
+import Link from "next/link";
+import { createContext, ReactNode, useContext } from "react";
 
 import { Guard } from "@/features/auth";
 import AddToBuildButton from "@/features/build/components/AddToBuildButton";
@@ -22,12 +23,27 @@ function LaunchDate({ defaultValue }: { defaultValue?: string | Date }) {
   return defaultValue ? formatLaunchDate(defaultValue, locale) : null;
 }
 
+type NameLinks = { brand?: string; series?: string };
+
+const LinksContext = createContext<NameLinks>({});
+
+function LinkedName({ of, children }: { of: keyof NameLinks; children?: ReactNode }) {
+  const href = useContext(LinksContext)[of];
+  if (!href || !children) return children;
+
+  return (
+    <Link href={href} className="font-semibold text-accent-link hover:underline">
+      {children}
+    </Link>
+  );
+}
+
 const Components: InfoComponentObject<
   Omit<Part.DTO, "id" | "part" | "name" | "slug" | "url" | "image_url" | Infos>
 > = {
   code_name: ({ defaultValue: value }) => value,
-  brand: ({ defaultValue: value }) => value,
-  series: ({ defaultValue: value }) => value,
+  brand: ({ defaultValue: value }) => <LinkedName of="brand">{value}</LinkedName>,
+  series: ({ defaultValue: value }) => <LinkedName of="series">{value}</LinkedName>,
   launch_date: LaunchDate,
 };
 
@@ -38,6 +54,7 @@ export function PartTable({
   className,
   hideName,
   actions,
+  links = {},
 }: {
   defaultValue: Part.Model;
   className?: string;
@@ -45,6 +62,8 @@ export function PartTable({
   hideName?: boolean;
   /** More buttons, below the one of the build. */
   actions?: ReactNode;
+  /** The pages of the brand and of the series. */
+  links?: NameLinks;
 }) {
   const t = useT("part");
   const { slug, part, url } = defaultValue;
@@ -74,7 +93,9 @@ export function PartTable({
 
       {/* Specifications Summary */}
       <div className="w-full text-left">
-        <PartInfo defaultValue={defaultValue} />
+        <LinksContext value={links}>
+          <PartInfo defaultValue={defaultValue} />
+        </LinksContext>
       </div>
 
       {/* Action Buttons */}

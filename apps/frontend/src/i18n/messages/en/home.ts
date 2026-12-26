@@ -19,6 +19,11 @@ export default {
   categoriesText: "Select a component class to inspect details and specifications",
   allParts: "All Parts",
 
+  brands: "Browse by Brand",
+  brandsText: "See the parts of one brand, its series and what is in stock",
+  allBrands: "All Brands",
+  shops: "Shops",
+
   cpu: "Processors",
   cpuText: "Intel Core & AMD Ryzen CPUs",
   graphicCard: "Graphics Cards",

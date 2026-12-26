@@ -5,7 +5,8 @@ import { notFound, redirect } from "next/navigation";
 
 import { ServerTablePagination } from "@/components/ui/Table";
 import OfferRows from "@/features/retail/components/OfferRows";
-import { getShop, getShopParts, shopHref, siteOf } from "@/features/shop/server";
+import { getShop, getShopParts } from "@/features/shop/server";
+import { shopHref, siteOf } from "@/features/shop/utils";
 import { getLabels, getLocale, getT } from "@/i18n/server";
 import { PageHeader } from "@/layout/Page";
 import { RedirectButton } from "@/ui/Button";

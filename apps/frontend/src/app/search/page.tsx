@@ -6,9 +6,11 @@ import { notFound, redirect } from "next/navigation";
 import { ServerTablePagination } from "@/components/ui/Table";
 import { NoResults } from "@/features/part/components/catalog/NoResults";
 import PartPanel from "@/features/part/components/catalog/PartPanel";
+import { findPages } from "@/features/search/server";
 import { getT } from "@/i18n/server";
 import { PageHeader } from "@/layout/Page";
 import { SearchBar } from "@/layout/SearchBar";
+import { SurfaceLink } from "@/ui/Surface";
 import { getBackendUrl } from "@/utils/api";
 import {
   countPages,
@@ -44,7 +46,10 @@ export default async function Page({
   params.delete("limit");
   const query = params.toString();
 
-  const response = await fetch(getBackendUrl(`/api/part?${query}&page=${page}&limit=${limit}`));
+  const [response, pages] = await Promise.all([
+    fetch(getBackendUrl(`/api/part?${query}&page=${page}&limit=${limit}`)),
+    page === 1 ? findPages(search) : [],
+  ]);
 
   if (!response.ok) return notFound();
 
@@ -65,7 +70,25 @@ export default async function Page({
       <div className="max-w-2xl">
         <SearchBar key={search} q={search} />
       </div>
-      {data.total === 0 && <NoResults search={search} />}
+      {pages.length > 0 && (
+        <ul className="flex flex-wrap gap-4">
+          {pages.map((found) => (
+            <li key={found.href}>
+              <SurfaceLink href={found.href} className="block px-5 py-3">
+                <span className="block font-bold group-hover:text-accent-link">
+                  {found.name} &rarr;
+                </span>
+                <span className="text-sm text-text/70">
+                  {found.kind === "series"
+                    ? t("seriesPage", { brand: found.brand })
+                    : t(found.kind === "brand" ? "brandPage" : "shopPage")}
+                </span>
+              </SurfaceLink>
+            </li>
+          ))}
+        </ul>
+      )}
+      {data.total === 0 && pages.length === 0 && <NoResults search={search} />}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-5">
         {data.list.map((item) => (
           <PartPanel item={item} key={item.id} />

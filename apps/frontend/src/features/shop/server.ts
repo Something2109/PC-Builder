@@ -6,11 +6,6 @@ import { loadKept } from "@/utils/load";
 
 const SHOPS = "/api/retail/shops";
 
-export const shopHref = (id: string) => `/shop/${id}`;
-
-/** The address of a shop, as people write it. */
-export const siteOf = ({ website }: Shop) => new URL(website).hostname.replace(/^www\./, "");
-
 export type ShopInStock = Shop & ShopSummary & { total: number };
 
 /** The shops with what they have in stock. */

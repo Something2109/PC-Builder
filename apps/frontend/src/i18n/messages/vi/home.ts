@@ -21,6 +21,11 @@ const home: TextsOf<typeof en> = {
   categoriesText: "Chọn một loại linh kiện để xem chi tiết và thông số",
   allParts: "Tất cả linh kiện",
 
+  brands: "Chọn theo hãng",
+  brandsText: "Xem linh kiện của từng hãng, các dòng sản phẩm và mẫu đang còn hàng",
+  allBrands: "Tất cả hãng",
+  shops: "Cửa hàng",
+
   cpu: "CPU",
   cpuText: "CPU Intel Core và AMD Ryzen",
   graphicCard: "Card đồ họa",

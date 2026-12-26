@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import React from "react";
 
+import { brandHref, getBrands } from "@/features/brand/server";
 import { getT } from "@/i18n/server";
 import { SearchBar } from "@/layout/SearchBar";
 import { SurfaceLink } from "@/ui/Surface";
@@ -25,11 +26,13 @@ const categories = [
 ] as const;
 
 export default async function Page() {
-  const [t, products, topics, hasSamples] = await Promise.all([
+  const [t, products, topics, hasSamples, brands] = await Promise.all([
     getT("home"),
     getAvailableProducts(),
     getTopicsWithArticles(),
     hasSampleBuilds(),
+    // The rest of the page is still useful without them.
+    getBrands().catch(() => []),
   ]);
   const hasGuides = topics.includes("guide");
 
@@ -124,6 +127,35 @@ export default async function Page() {
             ))}
         </div>
       </section>
+
+      {brands.length > 0 && (
+        <section className="space-y-6 max-w-6xl mx-auto px-4">
+          <div className="flex flex-wrap justify-between items-end gap-x-6 gap-y-2">
+            <div>
+              <h2 className="text-2xl md:text-3xl font-bold tracking-tight">{t("brands")}</h2>
+              <p className="text-sm text-text/70 mt-1">{t("brandsText")}</p>
+            </div>
+            <div className="flex gap-6 text-sm font-semibold text-accent-link">
+              <Link href="/brand" className="hover:underline">
+                {t("allBrands")} &rarr;
+              </Link>
+              <Link href="/shop" className="hover:underline">
+                {t("shops")} &rarr;
+              </Link>
+            </div>
+          </div>
+
+          <ul className="flex flex-wrap gap-3">
+            {brands.map(({ id, slug, name }) => (
+              <li key={id}>
+                <SurfaceLink href={brandHref(slug)} className="block px-5 py-3 font-semibold">
+                  {name}
+                </SurfaceLink>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </div>
   );
 }

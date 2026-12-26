@@ -40,6 +40,18 @@ export default async function Footer({ topics }: Readonly<{ topics: string[] }>)
               {t("partsDirectory")}
             </Link>
             <Link
+              href="/brand"
+              className="text-sm text-text/70 hover:text-accent-link transition-colors"
+            >
+              {t("brands")}
+            </Link>
+            <Link
+              href="/shop"
+              className="text-sm text-text/70 hover:text-accent-link transition-colors"
+            >
+              {t("shops")}
+            </Link>
+            <Link
               href="/build"
               className="text-sm text-text/70 hover:text-accent-link transition-colors"
             >
