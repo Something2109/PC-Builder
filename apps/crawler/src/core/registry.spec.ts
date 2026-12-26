@@ -12,6 +12,14 @@ describe("ScraperRegistry", () => {
     expect(list.filter(({ supportedProducts }) => !supportedProducts.length)).toEqual([]);
   });
 
+  it("asks for another page of every shop", () => {
+    for (const { config, type } of list) {
+      if (type !== ScraperType.SELLERS) continue;
+      const [first, second] = [1, 2].map((page) => config.path!(Products.CPU, page)!.request);
+      expect(JSON.stringify(first)).not.toBe(JSON.stringify(second));
+    }
+  });
+
   it("offers only the products with a page", () => {
     for (const { config, supportedProducts } of list) {
       for (const product of supportedProducts) expect(config.path!(product, 1)).toBeTruthy();

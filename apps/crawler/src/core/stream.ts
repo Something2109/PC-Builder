@@ -35,12 +35,14 @@ const DEFAULT_RETRIES = 3;
 function isFirstPage(
   api: Pick<APIWebsiteInfo<unknown>, "path">,
   product: CrawlInfo<InternalStage>["product"],
-  url: URL
+  { url, body }: RequestObject
 ): boolean {
   const request = api.path?.(product, 1)?.request;
   if (!request) return false;
-  const first = typeof request === "string" || request instanceof URL ? request : request.url;
-  return new URL(first).href === url.href;
+  const first: { url: string | URL; body?: unknown } =
+    typeof request === "string" || request instanceof URL ? { url: request } : request;
+  // The page of some websites is in the body.
+  return new URL(first.url).href === new URL(url).href && first.body === body;
 }
 
 /**
@@ -387,7 +389,11 @@ class CrawlStream<Raw, Final = Raw, Fetched = Response> extends Duplex {
         const nextRequests = (next ?? []).filter((item): item is RequestOptions => Boolean(item));
 
         // A website which changed often has an empty list, and no error.
-        if (!raw.length && !nextRequests.length && isFirstPage(api, info.product, url)) {
+        if (
+          !raw.length &&
+          !nextRequests.length &&
+          isFirstPage(api, info.product, info.data[InternalStage.Init])
+        ) {
           throw new Error(`Nothing found on the first page ${url}: the website may have changed`);
         }
 
