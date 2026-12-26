@@ -1,8 +1,8 @@
 import { ExternalPorts } from "@pc-builder/shared/interface";
 import { Infos } from "@pc-builder/shared/part";
 
-import { MapContext, PartDraft } from "../core/types";
-import { usbGeneration } from "../core/values";
+import { MapContext, PartDraft } from "./types";
+import { usbGeneration } from "./values";
 
 type Ports = NonNullable<PartDraft[Infos.EXTERNAL_PORTS]>;
 

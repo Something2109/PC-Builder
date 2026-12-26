@@ -1,11 +1,11 @@
 import { Infos, Products } from "@pc-builder/shared/part";
 
+import { fans, radiators } from "../core/case-places";
+import { frontPorts } from "../core/case-ports";
 import { psuFormFactor } from "../core/names";
 import { RecordReader } from "../core/reader";
 import { MapContext, MapperSource, PartDraft } from "../core/types";
 import { caseFormFactor, mainboardFormFactors, number, numbers } from "../core/values";
-import { fans, radiators } from "./case-places";
-import { frontPorts } from "./case-ports";
 import { basics, read, readTags, size } from "./common";
 
 type Drives = NonNullable<PartDraft[Infos.CASE_HARD_DRIVE]>;

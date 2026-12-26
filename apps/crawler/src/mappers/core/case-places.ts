@@ -1,7 +1,7 @@
 import { Case, FormFactor } from "@pc-builder/shared/interface";
 import { Infos } from "@pc-builder/shared/part";
 
-import { MapContext, PartDraft } from "../core/types";
+import { MapContext, PartDraft } from "./types";
 
 type Fans = NonNullable<PartDraft[Infos.CASE_FAN]>;
 type Radiators = NonNullable<PartDraft[Infos.CASE_RADIATOR]>;

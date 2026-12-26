@@ -10,6 +10,7 @@ import Kingston from "./kingston";
 import Lexar from "./lexar";
 import MSI from "./msi";
 import NVIDIA from "./nvidia";
+import Thermalright from "./thermalright";
 
 /** The mapping of the crawled data of every brand. */
 export const BrandMappers: Record<string, BrandMapper> = {
@@ -24,4 +25,5 @@ export const BrandMappers: Record<string, BrandMapper> = {
   lexar: Lexar,
   msi: MSI,
   nvidia: NVIDIA,
+  thermalright: Thermalright,
 };
