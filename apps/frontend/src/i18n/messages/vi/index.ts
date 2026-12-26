@@ -1,0 +1,22 @@
+import type { Messages } from "..";
+
+import home from "./home";
+import layout from "./layout";
+import ui from "./ui";
+
+/*
+ * The words to keep the same everywhere:
+ *   build = cấu hình              part, component = linh kiện
+ *   planner = Xây dựng cấu hình   compatible = tương thích
+ *   shop = cửa hàng               in stock = còn hàng, out of stock = hết hàng
+ *   graphics card = card đồ họa   power supply = nguồn
+ *   case = vỏ case                cooler = tản nhiệt khí, AIO = tản nhiệt nước AIO
+ *   fan = quạt                    hard drive = ổ cứng HDD
+ *   compare = so sánh             specifications = thông số kỹ thuật
+ *   sign in = đăng nhập           sign up = đăng ký
+ *   visitor = bạn
+ * CPU, GPU, RAM, SSD, mainboard, socket, chipset, TDP, PCIe... stay in English, as in the shops.
+ */
+const vi: Messages = { home, layout, ui };
+
+export default vi;

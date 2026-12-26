@@ -52,6 +52,15 @@
 - API base is provided via `BACKEND_HOST` (in Docker env). Nginx proxies `/api` to NestJS, so the UI can call relative `/api/*` in containerized environments.
 - Auth flows use JWT (via cookies/headers) and server/client components as needed.
 
+### Languages
+
+- The interface is in English and Vietnamese: [apps/frontend/src/i18n/](./apps/frontend/src/i18n/). The addresses are the same in both.
+- The language comes from the `locale` cookie, set by the switch in the header, else from the `Accept-Language` header (`i18n/locale.ts`).
+- The texts are in `i18n/messages/<language>/<feature>.ts`. English is the source: a key missing in Vietnamese is a type error. The words to use in Vietnamese are listed in `i18n/messages/vi/index.ts`.
+- Read them with `await getT("home")` (`i18n/server`) in a server component, and `useT("ui")` (`i18n/client`) in a client one. `t("page", { page })` fills `{page}`; `t.rich` accepts elements; a text `{ one, other }` follows its `count`.
+- Only the texts of the current language are sent to the browser, without the features read on the server alone (`ServerName` in `i18n/messages/index.ts`).
+- The admin pages, and what comes from the database, are not translated.
+
 ### Images
 
 - External domains whitelisted in `next.config.js` to allow product images (retailer CDNs, etc.).

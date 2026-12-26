@@ -3,6 +3,8 @@
 import { UnitInterface } from "@pc-builder/shared/Units";
 import { useState } from "react";
 
+import { useT } from "@/i18n/client";
+
 import { OptionSelect } from "./Input";
 import { RowWrapper } from "./Layout/FlexWrapper";
 
@@ -27,6 +29,7 @@ export function UnitDisplay<T extends string>({
   defaultUnit: NoInfer<T>;
   displayUnit?: NoInfer<T>[];
 }>) {
+  const t = useT("ui");
   const [unitName, setUnit] = useState<T>(defaultUnit);
 
   if (!defaultValue) return undefined;
@@ -39,7 +42,7 @@ export function UnitDisplay<T extends string>({
       <p>{value}</p>
       <OptionSelect
         className="disabled:text-muted"
-        title="Unit Change"
+        title={t("unitChange")}
         onChange={(e) => setUnit(e.currentTarget.value as T)}
         value={unitName}
         options={displayUnit}

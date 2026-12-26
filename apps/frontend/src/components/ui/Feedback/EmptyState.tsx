@@ -3,8 +3,8 @@ import React from "react";
 
 interface EmptyStateProps {
   icon?: string;
-  title?: string;
-  description?: string;
+  title: string;
+  description: string;
   actionLabel?: string;
   actionHref?: string;
   showAction?: boolean;
@@ -12,9 +12,9 @@ interface EmptyStateProps {
 
 export function EmptyState({
   icon = "📖",
-  title = "There are no articles in this topic yet",
-  description = "Please come back later or contribute a new article.",
-  actionLabel = "Write the first article",
+  title,
+  description,
+  actionLabel,
   actionHref,
   showAction = false,
 }: EmptyStateProps) {

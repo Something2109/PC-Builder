@@ -4,8 +4,10 @@ import { Products } from "@pc-builder/shared/part";
 import Link from "next/link";
 
 import useSearchAction from "@/hooks/useSearchAction";
+import { useT } from "@/i18n/client";
 
 export function SearchBar({ q, part }: { q?: string; part?: Products }) {
+  const t = useT("layout");
   const [input, result, pending, onChange, onBlur, onEnter] = useSearchAction(part);
 
   return (
@@ -31,7 +33,7 @@ export function SearchBar({ q, part }: { q?: string; part?: Products }) {
           ref={input}
           defaultValue={q}
           type="text"
-          placeholder="Search components (e.g. RTX 4070, Ryzen 7)..."
+          placeholder={t("searchPlaceholder")}
           className="focus:outline-none w-full bg-transparent text-text placeholder-text/40 text-base"
           onFocus={onChange}
           onBlur={onBlur}
@@ -41,7 +43,7 @@ export function SearchBar({ q, part }: { q?: string; part?: Products }) {
           }}
         />
         <button type="button" onClick={onEnter} className="btn-primary shrink-0">
-          Search
+          {t("search")}
         </button>
       </div>
 
@@ -69,7 +71,7 @@ export function SearchBar({ q, part }: { q?: string; part?: Products }) {
                 d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
               />
             </svg>
-            Searching Database...
+            {t("searching")}
           </div>
         )}
         {!pending &&

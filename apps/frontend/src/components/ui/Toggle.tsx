@@ -2,6 +2,8 @@
 
 import { HTMLAttributes, useState } from "react";
 
+import { useT } from "@/i18n/client";
+
 import { Button } from "./Button";
 import { mergeClass } from "./mergeClass";
 
@@ -14,6 +16,7 @@ export function Toggler({
   label?: string;
   defaultToggle?: boolean;
 } & HTMLAttributes<HTMLDivElement>) {
+  const t = useT("ui");
   const [toggle, setToggle] = useState(Boolean(defaultToggle));
 
   if (!toggle) {
@@ -23,7 +26,7 @@ export function Toggler({
         onClick={() => setToggle(true)}
         className="text-sm px-2.5 py-1.5 hover:text-accent-link rounded-xl bg-well transition-all shrink-0 whitespace-nowrap"
       >
-        {label ?? "Add"}
+        {label ?? t("add")}
       </button>
     );
   }
@@ -37,7 +40,7 @@ export function Toggler({
           onClick={() => setToggle(false)}
           className="text-xs font-semibold py-1 px-2 border border-danger/20 bg-danger/5 hover:bg-danger/10 text-danger rounded-md transition-colors"
         >
-          Remove Filter
+          {t("removeFilter")}
         </button>
       </div>
     </div>
@@ -53,12 +56,13 @@ export function ToggleButton({
   defaultToggle?: boolean;
   children: React.ReactNode;
 }) {
+  const t = useT("ui");
   const [toggle, setToggle] = useState(Boolean(defaultToggle));
 
   return (
     <>
       <Button type="button" onClick={() => setToggle((prev) => !prev)}>
-        {toggle ? "Close" : label}
+        {toggle ? t("close") : label}
       </Button>
       {toggle && children}
     </>

@@ -18,7 +18,11 @@ export function ArticleIndex({
   articles,
   drafts = [],
   newHref,
-  empty,
+  empty = {
+    title: "There are no articles in this topic yet",
+    description: "Please come back later or contribute a new article.",
+    actionLabel: "Write the first article",
+  },
 }: Readonly<{
   title: ReactNode;
   description: ReactNode;

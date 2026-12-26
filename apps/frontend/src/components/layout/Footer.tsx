@@ -1,6 +1,10 @@
 import Link from "next/link";
 
-export default function Footer({ topics }: Readonly<{ topics: string[] }>) {
+import { getT } from "@/i18n/server";
+
+export default async function Footer({ topics }: Readonly<{ topics: string[] }>) {
+  const t = await getT("layout");
+
   return (
     <footer className="w-full mt-auto bg-card shadow-soft py-12 px-6">
       <div className="container mx-auto grid grid-cols-1 md:grid-cols-4 gap-8">
@@ -8,19 +12,17 @@ export default function Footer({ topics }: Readonly<{ topics: string[] }>) {
           <Link className="font-bold text-lg md:text-xl text-accent-link" href={"/"}>
             PC BUILDER
           </Link>
-          <p className="text-sm text-text/70 leading-relaxed">
-            Build your dream rig with real-time compatibility checking and performance insights.
-          </p>
+          <p className="text-sm text-text/70 leading-relaxed">{t("footerText")}</p>
         </div>
         <div>
-          <h4 className="font-semibold text-sm text-accent-link mb-3">Platform</h4>
+          <h4 className="font-semibold text-sm text-accent-link mb-3">{t("platform")}</h4>
           <div className="flex flex-col gap-2">
             {topics.includes("introduction") && (
               <Link
                 href="/introduction"
                 className="text-sm text-text/70 hover:text-accent-link transition-colors"
               >
-                Introduction
+                {t("introduction")}
               </Link>
             )}
             {topics.includes("guide") && (
@@ -28,25 +30,25 @@ export default function Footer({ topics }: Readonly<{ topics: string[] }>) {
                 href="/guide"
                 className="text-sm text-text/70 hover:text-accent-link transition-colors"
               >
-                Builder Guide
+                {t("builderGuide")}
               </Link>
             )}
             <Link
               href="/part"
               className="text-sm text-text/70 hover:text-accent-link transition-colors"
             >
-              Parts Directory
+              {t("partsDirectory")}
             </Link>
             <Link
               href="/build"
               className="text-sm text-text/70 hover:text-accent-link transition-colors"
             >
-              System Builder
+              {t("systemBuilder")}
             </Link>
           </div>
         </div>
         <div>
-          <h4 className="font-semibold text-sm text-accent-link mb-3">Categories</h4>
+          <h4 className="font-semibold text-sm text-accent-link mb-3">{t("categories")}</h4>
           <div className="grid grid-cols-2 gap-2">
             <Link
               href="/part/cpu"
@@ -58,13 +60,13 @@ export default function Footer({ topics }: Readonly<{ topics: string[] }>) {
               href="/part/graphic_card"
               className="text-sm text-text/70 hover:text-accent-link transition-colors"
             >
-              GPU
+              {t("gpu")}
             </Link>
             <Link
               href="/part/mainboard"
               className="text-sm text-text/70 hover:text-accent-link transition-colors"
             >
-              Motherboard
+              {t("motherboard")}
             </Link>
             <Link
               href="/part/ram"
@@ -82,15 +84,13 @@ export default function Footer({ topics }: Readonly<{ topics: string[] }>) {
               href="/part/case"
               className="text-sm text-text/70 hover:text-accent-link transition-colors"
             >
-              Case
+              {t("case")}
             </Link>
           </div>
         </div>
         <div>
-          <h4 className="font-semibold text-sm text-accent-link mb-3">System</h4>
-          <p className="text-sm text-text/70 mb-4 leading-relaxed">
-            Crafted with modern tools for custom hardware planners.
-          </p>
+          <h4 className="font-semibold text-sm text-accent-link mb-3">{t("system")}</h4>
+          <p className="text-sm text-text/70 mb-4 leading-relaxed">{t("systemText")}</p>
           <span className="text-sm text-text/65 block">
             © {new Date().getFullYear()} PC Builder.
           </span>
