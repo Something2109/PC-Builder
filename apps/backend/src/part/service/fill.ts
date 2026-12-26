@@ -55,11 +55,24 @@ function fillRow(
   }
 }
 
+/** Whether each given row is stored, whatever their order. A column that is not given is not compared. */
+const sameRows = (stored: Model[], given: Record<string, unknown>[]) =>
+  stored.length === given.length &&
+  given.every((row) =>
+    stored.some((item) =>
+      Object.entries(row).every(
+        ([key, value]) => isEmpty(value) || isSame((item as any)[key], value)
+      )
+    )
+  );
+
 /**
  * Add what a stored part misses, without changing any value it has. A table with several rows for
  * a part (slots, ports...) is only filled when it has none: rows of two sources would add up.
+ * To correct them, all its rows are replaced when `overwrite` has the name of the table.
  * @param save Without it, only tell what would be filled.
- * @param overwrite The columns, as `cpu_spec.socket`, whose different values are replaced.
+ * @param overwrite The columns, as `cpu_spec.socket`, whose different values are replaced, and the
+ * tables with several rows, as `cpu_memory`.
  */
 export async function fillPart(
   id: string,
@@ -92,7 +105,15 @@ export async function fillPart(
       if (save) for (const row of rows) await target.build({ id, ...row }).save({ transaction });
       continue;
     }
-    if (isMultiAssociation) continue;
+    if (isMultiAssociation) {
+      if (!overwrite.includes(info) || rows.length === 0 || sameRows(stored, rows)) continue;
+      result.replaced.push({ field: info, stored: stored.map((row) => row.toJSON()), given: rows });
+      if (save) {
+        await target.destroy({ where: { id }, transaction });
+        for (const row of rows) await target.build({ id, ...row }).save({ transaction });
+      }
+      continue;
+    }
 
     fillRow(stored[0], rows[0], Object.keys(rows[0]), `${info}.`, result, overwrite);
     if (save && stored[0].changed()) await stored[0].save({ transaction });
