@@ -1,6 +1,7 @@
 import { BadRequestException, NotFoundException } from "@nestjs/common";
 import { Products } from "@pc-builder/shared/part";
-import { MatchStatus } from "@pc-builder/shared/retailer/Product";
+import { MatchStatus, RetailOffersQuerySchema } from "@pc-builder/shared/retailer/Product";
+import { Op } from "sequelize";
 
 import PartInformation from "@/models/parts/PartInformation.entity";
 import RetailProduct from "@/models/sellers/SellerProduct.entity";
@@ -77,6 +78,40 @@ describe("RetailService", () => {
 
     expect(saved()).toMatchObject([{ retailer: "shop", partId: "i5-12400F" }]);
     expect(retail.bulkCreate.mock.calls[0][1].updateOnDuplicate).not.toContain("img");
+  });
+
+  it("gives the offers by part, from the sure links with a price only", async () => {
+    const row = (partId: string, link: string) => ({
+      ...item("CPU", link),
+      ...{ partId, status: MatchStatus.MATCHED, updatedAt: new Date(0) },
+    });
+    retail.findAll.mockResolvedValue([row("a", "1"), row("b", "2"), row("a", "3")]);
+
+    const offers = await service.offers(["a", "b", "c"]);
+
+    expect(Object.keys(offers)).toEqual(["a", "b"]);
+    expect(offers.a.map(({ link }) => link)).toEqual(["1", "3"]);
+    // Nothing about the review gets out.
+    expect(offers.b).toEqual([
+      {
+        ...{ name: "CPU", price: 1000, link: "2", availability: true, retailer: "shop" },
+        updatedAt: "1970-01-01T00:00:00.000Z",
+      },
+    ]);
+    expect(retail.findAll.mock.calls[0][0].where).toEqual({
+      partId: ["a", "b", "c"],
+      status: [MatchStatus.MATCHED, MatchStatus.APPROVED],
+      price: { [Op.gt]: 0 },
+    });
+  });
+
+  it("reads the parts of the query once each, and refuses what is not an id", () => {
+    const id = "0b0f1c1e-7f0a-4b6e-9d53-0d6c2f1f0a01";
+
+    expect(RetailOffersQuerySchema.parse({ parts: `${id},${id}` })).toEqual({ parts: [id] });
+    for (const parts of [undefined, "", "abc"]) {
+      expect(RetailOffersQuerySchema.safeParse({ parts }).success).toBe(false);
+    }
   });
 
   it("tries again after the catalog could not be read", async () => {

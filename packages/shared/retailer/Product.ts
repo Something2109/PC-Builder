@@ -28,6 +28,20 @@ export enum MatchStatus {
 /** The answers of a person, which the matcher never changes. */
 export const DECIDED_STATUSES = [MatchStatus.APPROVED, MatchStatus.REJECTED];
 
+/** The links sure enough to be shown to everyone. */
+export const PUBLIC_STATUSES = [MatchStatus.MATCHED, MatchStatus.APPROVED];
+
+/** The most parts one request can ask the prices of: as many as a saved build has. */
+export const MAX_OFFER_PARTS = 100;
+
+/** `?parts=<id>,<id>` */
+export const RetailOffersQuerySchema = z.object({
+  parts: z
+    .string()
+    .transform((ids) => [...new Set(ids.split(","))])
+    .pipe(z.array(z.uuid()).min(1).max(MAX_OFFER_PARTS)),
+});
+
 export const RetailQuerySchema = z.object({
   status: z.enum(MatchStatus).optional(),
   product: z.enum(Products).optional(),
@@ -67,6 +81,17 @@ export type RetailImportResult = Record<MatchStatus, number>;
 
 export type RetailQuery = z.infer<typeof RetailQuerySchema>;
 export type RetailDecision = z.infer<typeof RetailDecisionSchema>;
+
+export type RetailOffersQuery = z.infer<typeof RetailOffersQuerySchema>;
+
+/** Where a part is sold. `updatedAt` is the date of the price. */
+export type RetailOffer = Pick<
+  z.infer<typeof RetailProductSchema>,
+  "name" | "price" | "link" | "availability"
+> & { retailer: string; updatedAt: string };
+
+/** By the id of the part. A part nobody sells is left out. */
+export type RetailOffers = Record<string, RetailOffer[]>;
 
 export type RetailPart = { id: string; name: string; slug: string };
 
