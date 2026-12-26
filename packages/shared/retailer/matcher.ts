@@ -43,11 +43,14 @@ const VARIANT = words(`
   reverse wood oc ti super xt xtx gre pro plus max lite evo mini slim extreme elite edition limited
   ii iii iv v2 v3 v4 v5 wifi ax argb rgb lcd d4 d5
   csm oem mobile
+  gundam
   cu used renew refurbished second 2nd combo laptop notebook sodimm
 `);
 
 /** Generic for a fan, but `3 fan` tells one graphic card from another. */
 const FAN_WORDS = words("quat fan uni blade canh single");
+/** The name and the code of these tell different things, as `Edge Platinum` and `EG1000`. */
+const SPLIT_NAMES = new Set<string>([Products.PSU, Products.CASE]);
 const PSU_WORDS = words("80plus full modular");
 const GRADES = words("bronze silver gold platinum titanium");
 
@@ -79,7 +82,11 @@ function clean(text: string): string {
       .toLowerCase()
       .replace(/đ/g, "d")
       .replace(/\bg\.\s?skill\b/g, "gskill")
-      .replace(/\blian[\s-]li\b/g, "lianli")
+      // Also when it is glued to the word before: `NguồnLIAN LI`
+      .replace(/lian[\s-]li\b/g, " lianli")
+      .replace(/\bgalahad\b/g, "ga")
+      .replace(/\bgaii\b/g, "ga ii")
+      .replace(/\binfinity\b/g, "inf")
       .replace(/\bwi-fi/g, "wifi")
       .replace(/\bm\.2\b/g, "nvme")
       .replace(/\bmau (trang|den)\b/g, "$1")
@@ -99,6 +106,17 @@ function clean(text: string): string {
   );
 }
 
+/** The size of the tower is no part of the name, and the shops have their own names for some. */
+const cleanCase = (text: string) =>
+  text
+    .replace(/\b(?:mini|mid|full)[\s-]?tower\b/g, "tower")
+    .replace(/\bo11d\b/g, "o11 dynamic")
+    .replace(/\bo11 dynamic vision\b/g, "o11 vision")
+    .replace(/\blan(?=\d{3})/g, "lancool ")
+    .replace(/\blancool 3(?= rgb| mesh)/g, "lancool iii")
+    // These two only exist with the mesh
+    .replace(/\blancool (iii|216)( rgb)? mesh\b/g, "lancool $1$2");
+
 /** What only the names of one product need. */
 function cleanFor(product: string, text: string): string {
   if (product === Products.FAN) {
@@ -107,11 +125,20 @@ function cleanFor(product: string, text: string): string {
       text
         .replace(/\bx([2-9])\b|\b([2-9])\s*(?:fans?|quạt)\b/gi, "$1$2 pack")
         .replace(/\b(?:pack|bộ)\s(\d)c\b/gi, "$1 pack")
-        .replace(/\btriple(?:\s*pack)?\b/gi, "3 pack")
+        // The boxes of three have one
+        .replace(/triple(?:\s*pack)?(?:\s*with controller)?\b/gi, " 3 pack")
         .replace(/\bsingle\s*pack\b/gi, "single")
         .replace(/\breversed\b|ngược|đảo chiều/gi, "reverse")
     );
   }
+  if (product === Products.AIO) {
+    // The letters of the fans of the HydroShift
+    return clean(text)
+      .replace(/\b(360)\s?s?\s?non[\s-]rgb\b/g, "$1s")
+      .replace(/\b(360)\s?rgb\b/g, "$1r")
+      .replace(/\b(360)\stl\b/g, "$1tl");
+  }
+  if (product === Products.CASE) return cleanCase(clean(text));
   if (product !== Products.PSU) return clean(text);
   return (
     clean(text)
@@ -122,6 +149,9 @@ function cleanFor(product: string, text: string): string {
       )
       // Not the W of the white ones, as in `TP-850-W`
       .replace(/(\d{3,4})\s?w\b/g, "$1watt")
+      .replace(/\bl-shape\b/g, " ")
+      // Not the third version of the part
+      .replace(/\batx v(?=\d)/g, "atx ")
       // Some shops put it before the models of Thermalright
       .replace(/\btr-/g, "")
   );
@@ -252,6 +282,8 @@ export class PartMatcher<P extends CatalogPart = CatalogPart> {
     }
 
     const sure: P[] = [];
+    /** The parts whose code is in the name. */
+    const coded: P[] = [];
     const candidates: MatchCandidate<P>[] = [];
     for (const id of possible) {
       const entry = this.entries[id];
@@ -263,6 +295,8 @@ export class PartMatcher<P extends CatalogPart = CatalogPart> {
       const score = this.score(entry, listing);
       if (score < MIN_SCORE) continue;
       candidates.push({ part: entry.part, score });
+      const code = entry.code ?? entry.names[1];
+      if (code?.every((key) => listing.runs.has(key))) coded.push(entry.part);
       if (score === 1 && this.isSure(entry, listing, brands)) sure.push(entry.part);
     }
 
@@ -272,7 +306,13 @@ export class PartMatcher<P extends CatalogPart = CatalogPart> {
         a.part.name.length - b.part.name.length ||
         a.part.name.localeCompare(b.part.name, "en", { numeric: true })
     );
-    const only = sure.length === 1 ? sure[0] : null;
+    // `Reverse (12TLLCD3W)` has the name of one part and the code of another
+    const isContradicted =
+      this.product === Products.FAN &&
+      sure.length === 1 &&
+      coded.length > 0 &&
+      !coded.includes(sure[0]);
+    const only = sure.length === 1 && !isContradicted ? sure[0] : null;
     if (sure.length > 1) {
       // The choice is between these ones, the others are only close.
       const kept = new Set(sure);
@@ -312,6 +352,8 @@ export class PartMatcher<P extends CatalogPart = CatalogPart> {
     // A graphic card with a slot for an SSD is another one.
     if (this.product === Products.SSD && word === "ssd") return true;
     if (this.product === Products.FAN && FAN_WORDS.has(word)) return true;
+    if (this.product === Products.AIO && word === "fan") return true;
+    if (this.product === Products.PSU && word === "series") return true;
     return GENERIC.has(word) || this.brands.has(word);
   }
 
@@ -359,7 +401,11 @@ export class PartMatcher<P extends CatalogPart = CatalogPart> {
       );
     }
 
-    if (!brands.size) return false;
+    if (!brands.size || this.hasOtherGrade(entry, listing)) return false;
+    // The code and the name explain each other
+    const own = new Set(entry.names.flat().flatMap((key) => key.split(" ")));
+    const isOwn = (word: string) =>
+      SPLIT_NAMES.has(this.product) && toPieces(word).every((piece) => own.has(piece));
     return entry.names.some((keys) => {
       if (!isNamed(keys)) return false;
       const claimed = this.claim([keys], listing);
@@ -372,10 +418,19 @@ export class PartMatcher<P extends CatalogPart = CatalogPart> {
       return listing.words.every(
         (word, i) =>
           claimed[i] === "all" ||
+          isOwn(word) ||
           isPower(word) ||
           (claimed[i] === "none" && !this.isTelling(i, listing))
       );
     });
+  }
+
+  /** `EDGE1000 Platinum` is not the one of a shop with `80 Plus Gold`. */
+  private hasOtherGrade({ names }: Entry<P>, { words: found }: Listing): boolean {
+    if (this.product !== Products.PSU) return false;
+    const own = names.flat().filter((key) => GRADES.has(key));
+    const listed = found.filter((word) => GRADES.has(word));
+    return own.length > 0 && listed.length > 0 && !listed.some((word) => own.includes(word));
   }
 
   /** How much of each word of the listing the keys explain. */
