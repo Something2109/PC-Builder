@@ -2,6 +2,7 @@ import { ConflictException, UnauthorizedException } from "@nestjs/common";
 import { JwtService } from "@nestjs/jwt";
 import { Test, TestingModule } from "@nestjs/testing";
 import { Tokens } from "@pc-builder/shared/API";
+import { Sequelize } from "sequelize-typescript";
 import { UserService } from "src/user/user.service";
 
 import { AuthService } from "./auth.service";
@@ -23,11 +24,22 @@ describe("AuthService", () => {
             create: jest.fn(),
             verify: jest.fn(),
             getIdentity: jest.fn(),
+            changePassword: jest.fn(),
           },
         },
         {
           provide: SessionService,
-          useValue: { open: jest.fn(), rotate: jest.fn(), close: jest.fn() },
+          useValue: {
+            open: jest.fn(),
+            rotate: jest.fn(),
+            close: jest.fn(),
+            isOpen: jest.fn(),
+            closeOthers: jest.fn(),
+          },
+        },
+        {
+          provide: Sequelize,
+          useValue: { transaction: (run: (transaction: string) => unknown) => run("transaction") },
         },
         {
           provide: JwtService,
@@ -185,6 +197,47 @@ describe("AuthService", () => {
       sessionService.rotate.mockRejectedValue(new Error("connection lost"));
 
       await expect(service.refresh("Bearer old")).rejects.toThrow("connection lost");
+    });
+  });
+
+  describe("changePassword", () => {
+    const options = { currentPassword: "current password", newPassword: "another password" };
+    const change = () => service.changePassword("u1", "Bearer token", options);
+    const tokenOf = (id: string) => ({ type: Tokens.REFRESH, sid: "s1", sub: { id } });
+
+    beforeEach(() => {
+      jwtService.verifyAsync.mockResolvedValue(tokenOf("u1"));
+      sessionService.isOpen.mockResolvedValue(true);
+    });
+
+    it("closes the other sessions with the change, and keeps the current one", async () => {
+      await change();
+
+      expect(sessionService.isOpen).toHaveBeenCalledWith("s1", "u1");
+      expect(userService.changePassword).toHaveBeenCalledWith("u1", options, "transaction");
+      expect(sessionService.closeOthers).toHaveBeenCalledWith("s1", "u1", "transaction");
+      expect(sessionService.close).not.toHaveBeenCalled();
+    });
+
+    it("keeps every session when the password is refused", async () => {
+      userService.changePassword.mockRejectedValue(new Error("wrong"));
+
+      await expect(change()).rejects.toThrow("wrong");
+      expect(sessionService.closeOthers).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ["a closed session", () => sessionService.isOpen.mockResolvedValue(false)],
+      [
+        "the session of another user",
+        () => jwtService.verifyAsync.mockResolvedValue(tokenOf("u2")),
+      ],
+      ["an invalid refresh token", () => jwtService.verifyAsync.mockRejectedValue(new Error())],
+    ])("refuses %s", async (_, prepare) => {
+      prepare();
+
+      await expect(change()).rejects.toThrow(UnauthorizedException);
+      expect(userService.changePassword).not.toHaveBeenCalled();
     });
   });
 

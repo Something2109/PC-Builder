@@ -1,5 +1,6 @@
 export * from "./components/provider/AuthContext";
 export * from "./components/provider/Guard";
+export * from "./components/ChangePasswordForm";
 export * from "./components/CredentialsForm";
 export * from "./components/UserPanel";
 export * from "./hooks/useAuth";

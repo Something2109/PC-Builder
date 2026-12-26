@@ -28,7 +28,8 @@
   - `/part` → list, with dynamic segments `app/part/[part]/[id]/` and `new/`
   - `/article` → article list and `[id]/` with `edit/`
   - `/[topic]/[part]` → topic/part content and `edit/`
-  - `/auth/login` and `/auth/refresh`
+  - `/auth/login`, `/auth/signup` and `/auth/refresh`
+  - `/account` → the account of the signed in user: change the password
   - `/search`, error and not-found boundaries
 
 ### Features & Components Overview

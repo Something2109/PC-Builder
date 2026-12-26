@@ -19,6 +19,7 @@ describe("skipCsrfProtection", () => {
   it("skips the auth routes only", () => {
     expect(skips("/api/auth/login")).toBe(true);
     expect(skips("/api/authors")).toBe(false);
+    expect(skips("/api/account/password")).toBe(false);
     expect(skips("/api/article")).toBe(false);
     expect(skips("/api/mapper/map/cpu")).toBe(false);
     expect(skips("/api/part/cpu/bulk")).toBe(false);
