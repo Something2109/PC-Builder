@@ -3,8 +3,8 @@ import { Infos } from "@pc-builder/shared/part";
 
 import { RecordReader } from "../core/reader";
 import { MapContext, PartDraft } from "../core/types";
-import { bearing, dimensions, number } from "../core/values";
-import { highest, lights, size } from "./common";
+import { bearing, dimensions, highest, number } from "../core/values";
+import { lights, size } from "./common";
 
 export type FanSpec = NonNullable<PartDraft[Infos.FAN_SPEC]>;
 

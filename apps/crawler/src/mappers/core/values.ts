@@ -21,6 +21,19 @@ export function numbers(text?: string): number[] {
   return [...(text ?? "").matchAll(new RegExp(NUMBER, "g"))].map(([match]) => toNumber(match));
 }
 
+/** The highest number of `600~1800RPM`, `2400 RPM±10% (MAX)` or `71.5*3 CFM`. */
+export function highest(text?: string): number | undefined {
+  const values = numbers(
+    text
+      ?.normalize("NFKC")
+      .replace(/±\s*\d+\s*(?:%|RPM)?/gi, " ")
+      .replace(/\d*%.*$/, " ")
+      .replace(/[*x×]\s*\d+(?=\D*$)/i, " ")
+      .replace(/H\s*2\s*[O0]/gi, " ")
+  );
+  return values.length > 0 ? Math.max(...values) : undefined;
+}
+
 /** The first number of the text, or the first one followed by the unit when given. */
 export function number(text?: string, unit?: RegExp): number | undefined {
   if (!text) return undefined;
