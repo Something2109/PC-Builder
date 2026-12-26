@@ -8,6 +8,38 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./article": {
+      "types": "./dist/article/index.d.ts",
+      "default": "./dist/article/index.js"
+    },
+    "./build": {
+      "types": "./dist/build/index.d.ts",
+      "default": "./dist/build/index.js"
+    },
+    "./build/issue": {
+      "types": "./dist/build/issue/index.d.ts",
+      "default": "./dist/build/issue/index.js"
+    },
+    "./interface": {
+      "types": "./dist/interface/index.d.ts",
+      "default": "./dist/interface/index.js"
+    },
+    "./part": {
+      "types": "./dist/part/index.d.ts",
+      "default": "./dist/part/index.js"
+    },
+    "./part/info": {
+      "types": "./dist/part/info/index.d.ts",
+      "default": "./dist/part/info/index.js"
+    },
+    "./retailer": {
+      "types": "./dist/retailer/index.d.ts",
+      "default": "./dist/retailer/index.js"
+    },
+    "./user": {
+      "types": "./dist/user/index.d.ts",
+      "default": "./dist/user/index.js"
+    },
     "./*": {
       "types": "./dist/*.d.ts",
       "default": "./dist/*.js"
