@@ -18,6 +18,20 @@ export const LogInOptions = z.object({
 
 export type LogInOptions = z.infer<typeof LogInOptions>;
 
+/** A new account. The accounts made before these limits can still sign in. */
+export const SignUpOptions = z.object({
+  username: Primitive.String.min(8, "Username must be at least 8 characters long.")
+    .max(255, "Username must be at most 255 characters long.")
+    .regex(/^\S*$/, "Username cannot have spaces."),
+  password: Primitive.String.min(8, "Password must be at least 8 characters long.").refine(
+    // bcrypt ignores the rest.
+    (password) => new TextEncoder().encode(password).length <= 72,
+    "Password is too long."
+  ),
+});
+
+export type SignUpOptions = z.infer<typeof SignUpOptions>;
+
 export const Information = z.object({
   name: Primitive.String.nullable(),
   email: Primitive.String.email().nullable(),

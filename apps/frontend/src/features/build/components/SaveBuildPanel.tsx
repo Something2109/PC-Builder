@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { FormEvent, useState } from "react";
 
 import { useAuth } from "@/features/auth/hooks/useAuth";
@@ -8,7 +9,7 @@ import { Button, PrimaryButton, PrimaryLink } from "@/ui/Button";
 import { NoticeBanner } from "@/ui/Feedback/NoticeBanner";
 import { Input } from "@/ui/Input";
 import { Surface } from "@/ui/Surface";
-import { loginHref } from "@/utils/redirect";
+import { loginHref, signUpHref } from "@/utils/redirect";
 
 import { useBuildContext } from "../hooks/BuildContext";
 import { getActionError, isNotFound, useSaveBuild } from "../hooks/useSavedBuilds";
@@ -31,6 +32,15 @@ export default function SaveBuildPanel() {
           <PrimaryLink href={loginHref("/build")} className="w-full text-center">
             Sign in to save
           </PrimaryLink>
+          <p className="text-sm text-text/70 text-center">
+            No account yet?{" "}
+            <Link
+              href={signUpHref("/build")}
+              className="font-semibold text-accent-link hover:underline"
+            >
+              Create one
+            </Link>
+          </p>
         </>
       )}
     </Surface>
