@@ -28,7 +28,7 @@ async function validateAccessToken(request: NextRequest) {
   }
 }
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
 
   const accessToken = request.cookies.get(Tokens.ACCESS);
