@@ -937,6 +937,38 @@ describe("Gigabyte power supplies", () => {
     expect(issues).toEqual([]);
     expect(unread).toEqual([]);
   });
+
+  it("counts the connectors on the cables when the page only gives their lengths", () => {
+    const { parts, issues } = map(PSU, {
+      Model: "GP-P750B-PG5",
+      Connectors:
+        "CPU/EPS 4+4 Pin x 2 : 650+150mm*1<br>\nPCI-e 6+2 Pin x 2 : 600+150mm*1<br>\n" +
+        "PCI-e 6+2 Pin x 1 : 600mm*1<br>\nSATA : 500mm+120mm+120mm*2, 500mm*1<br>\n" +
+        "Peripheral : 500mm+120mm+120mm*1",
+    });
+
+    expect(parts[0].psu_connector).toEqual([
+      { type: "ATX 12V 4 + 4 pin", count: 2 },
+      { type: "PCIe 6 + 2 pin", count: 3 },
+      { type: "SATA", count: 7 },
+      { type: "Molex 4 pin", count: 3 },
+    ]);
+    expect(issues).toEqual([]);
+  });
+
+  it("reads the size under the label of the specification pages", () => {
+    const { parts, issues, unread } = map(PSU, {
+      Model: "GP-UD850GM PG5W",
+      Type: "Intel Form Factor ATX 12V v3.0",
+      "Output Capacity": "850W",
+      Dimensions: "150 x 140 x 86 mm",
+      Protections: "OVP/OPP/SCP/UVP/OCP/OTP",
+    });
+
+    expect(parts).toMatchObject([{ psu_spec: { width: 150, length: 140, height: 86 } }]);
+    expect(issues).toEqual([]);
+    expect(unread).toEqual([]);
+  });
 });
 
 describe("Gigabyte coolers and fans", () => {

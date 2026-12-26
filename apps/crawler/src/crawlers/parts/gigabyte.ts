@@ -1,7 +1,7 @@
 import { JSDOM } from "jsdom";
 
 import { Products } from "../../types/Enum";
-import { APIWebsiteInfo } from "../../types/interface";
+import { APIWebsiteInfo, RequestObject, RequestOptions } from "../../types/interface";
 
 const domain = "https://www.gigabyte.com";
 const mapping: { [key in Products]?: string } = {
@@ -14,23 +14,35 @@ const mapping: { [key in Products]?: string } = {
   [Products.AIO]: "40",
 };
 
-const CrawlInfo: APIWebsiteInfo<any, Record<string, string>> = {
+const PAGE_SIZE = 500;
+
+/** The address of a request: a page extracted by hand comes without the rest. */
+const requestUrl = (request: RequestOptions["request"]) =>
+  new URL(typeof request === "string" || request instanceof URL ? request : request.url);
+
+const CrawlInfo: APIWebsiteInfo<Element, Record<string, string>> = {
   domain,
 
-  path(product: Products, page: number = 1) {
+  // The Crawl-delay of its robots.txt, there for a single robot only
+  delayMs: 5000,
+
+  path(product: Products, page = 1) {
     if (mapping[product]) {
       const url = new URL(`${domain}/Ajax/Product/GetConsumerListPageInfo`);
 
-      const formBody = new FormData();
-      formBody.set("ClassKey", mapping[product]);
-      formBody.set("PageSize", "500");
-      formBody.set("PageNumber", page.toString());
+      // As text: the crawler compares it to tell the pages apart
+      const body = new URLSearchParams({
+        ClassKey: mapping[product],
+        PageSize: PAGE_SIZE.toString(),
+        PageNumber: page.toString(),
+      }).toString();
 
       return {
         request: {
           url,
           method: "POST",
-          body: formBody,
+          headers: { "Content-Type": "application/x-www-form-urlencoded" },
+          body,
         },
         product,
       };
@@ -40,68 +52,70 @@ const CrawlInfo: APIWebsiteInfo<any, Record<string, string>> = {
   },
 
   async extract(response, info) {
-    const requestUrl = new URL(
-      typeof info.request === "string" ? info.request : (info.request as any).url || info.request
-    );
+    const url = requestUrl(info.request);
+    const dom = new JSDOM(await response.text()).window.document;
 
-    if (requestUrl.pathname.includes("GetConsumerListPageInfo")) {
-      const data = await response.text();
-      const dom = new JSDOM(data).window.document;
+    if (url.pathname.includes("GetConsumerListPageInfo")) {
+      const items = [...dom.querySelectorAll(".product_list_box")];
+      const total = Number(dom.querySelector("#TotalDataCount")?.getAttribute("value"));
+      if (!items.length || !total) {
+        throw new Error(`There's possibly a change in the product list of ${domain}`);
+      }
 
-      let next = [...dom.querySelectorAll(".product_list_box")].map((raw) => {
-        const productId = raw.querySelector(".WTB_button")!.getAttribute("data-ProductId");
-        const nextUrl = new URL(`${domain}/api/ProductSpec/${productId}`);
-
+      const next: RequestOptions[] = items.map((raw) => {
         const productUrl = `${domain}${raw
           .querySelector(".product_list_box_info_ImageLink")!
           .getAttribute("href")}`;
-        const img = `https${raw
-          .querySelector(".js-rwdWebp_Item-Image.css-Item-ImagePicture img")!
-          .getAttribute("data-src")}`;
+        // Without a protocol: `//static.gigabyte.com/...`
+        const img = raw
+          .querySelector(".js-rwdWebp_Item-Image.css-Item-ImagePicture img")
+          ?.getAttribute("data-src");
+        const model = raw.querySelector(".product_info_Name")?.textContent?.trim();
 
-        nextUrl.searchParams.set("productUrl", productUrl);
-        nextUrl.searchParams.set("img", img);
+        const nextUrl = new URL(`${productUrl}/sp`);
+        if (img) nextUrl.searchParams.set("img", new URL(img, domain).href);
+        if (model) nextUrl.searchParams.set("model", model);
 
         return {
           request: {
             url: nextUrl,
           },
-          product: info.product, // propagate product type
+          product: info.product,
         };
       });
 
+      const { body } = info.request as RequestObject;
+      const page = Number(new URLSearchParams(body as string).get("PageNumber"));
+      if (page * PAGE_SIZE < total) next.push(this.path!(info.product, page + 1)!);
       return { raw: [], next };
     }
 
-    const list = [];
-    const data = await response.json();
-    if (!data || !Array.isArray(data.ProductSpecList) || !data.ProductSpecList[0]) {
-      throw new Error(`There's possibly a change in the API of ${domain}`);
+    // The desktop version of the page has the same list again
+    const list = dom.querySelector(".mobile-content-spec-list");
+    if (!list?.querySelector(".spec-item-list")) {
+      throw new Error(`There's possibly a change in the specification page ${url.href}`);
     }
 
-    list.push({
-      raw: data.ProductSpecList[0],
-      requestUrl: requestUrl, // pass url for parse to read params
-    });
-
-    return { raw: list, next: [] };
+    return { raw: [list], next: [] };
   },
 
-  async parse(raw) {
-    const result: Record<string, string> = {};
-    if (raw.requestUrl) {
-      const url = new URL(raw.requestUrl);
-      result["url"] = url.searchParams.get("productUrl") || "";
-      result["img"] = url.searchParams.get("img") || "";
-    }
-    const productSpec = raw.raw || raw; // Handle wrapper or direct
+  async parse(raw, info) {
+    const { origin, pathname, searchParams } = requestUrl(info.request);
+    const result: Record<string, string> = { url: origin + pathname.replace(/\/sp$/, "") };
 
-    result["Model"] = productSpec["Name"];
-    if (productSpec.ProductSpecData) {
-      productSpec.ProductSpecData.forEach((row: any) => {
-        result[row["Name"]] = row["Description"];
-      });
-    }
+    const img = searchParams.get("img");
+    if (img) result["img"] = img;
+    const model =
+      searchParams.get("model") ??
+      raw.ownerDocument.querySelector(".model-base-info-title")?.textContent?.trim();
+    if (model) result["Model"] = model;
+
+    raw.querySelectorAll(".spec-item-list").forEach((row) => {
+      const title = row.querySelector(".spec-title > div")?.textContent?.trim();
+      const content = row.querySelector(".spec-desc > div");
+      // As HTML: the mapper splits the values at the line breaks
+      if (title && content) result[title] = content.innerHTML;
+    });
 
     return result;
   },
