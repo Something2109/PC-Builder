@@ -268,6 +268,11 @@ describe("G.Skill case", () => {
     ]);
     expect(issues).toEqual([
       {
+        field: "case_spec.max_graphic_card_length",
+        reason: "shorter with other parts installed",
+        value: "330mm230mm (w/ HDD installed)",
+      },
+      {
         field: "external_ports",
         reason: "USB port without its speed",
         value: "1x USB Type-C",

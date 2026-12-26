@@ -452,6 +452,23 @@ describe("Gigabyte cases", () => {
     expect(unread).toEqual([]);
   });
 
+  it("reads the graphic card length named VGA on some pages, and leaves out a missing one", () => {
+    const spec = (compatibility: string) =>
+      map(Case, {
+        url: "https://www.gigabyte.com/PC-Case/GB-AC500G",
+        Model: "AORUS C500 GLASS",
+        "Maximum Compatibility": compatibility,
+      }).parts[0].case_spec;
+
+    expect(
+      spec("CPU Height : 170mm\u000b<br>\nVGA Length : 430mm<br>\u000b\nPSU Length : 220mm<br>")
+    ).toEqual({ max_cooler_height: 170, max_graphic_card_length: 430, max_psu_length: 220 });
+    expect(spec("CPU Height : 170mm<br>\nPSU Length : 220mm")).toEqual({
+      max_cooler_height: 170,
+      max_psu_length: 220,
+    });
+  });
+
   it("reports the sizes and positions without a final name", () => {
     const { parts, issues, unread } = map(Case, {
       url: "https://www.gigabyte.com/PC-Case/GIGABYTE-HORUS-AX1",

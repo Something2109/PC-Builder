@@ -382,6 +382,18 @@ describe("MSI cases", () => {
   });
 });
 
+describe("MSI case clearance", () => {
+  it("reads the length of the graphic card in millimeters, without the note below", () => {
+    const { parts, unread } = chassis({
+      Model: "MAG PANO",
+      "Maximum GPU Length": "390 mm / 15.35 inches\n*Support horizontal installation only.",
+      "Maximum GPU Height": "150 mm / 5.91 inches",
+    });
+    expect(parts[0].case_spec).toEqual({ max_graphic_card_length: 390 });
+    expect(unread).toEqual([]);
+  });
+});
+
 describe("MSI graphic cards", () => {
   it("takes the highest clock of the modes", () => {
     const { parts, issues, unread } = graphicCard({

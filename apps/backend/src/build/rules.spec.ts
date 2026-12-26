@@ -79,6 +79,12 @@ describe("Build rules", () => {
     });
   });
 
+  it("checks the size of the cooler and of the graphic cards in every build", () => {
+    expect(Build.Rule.Attribute).toEqual(
+      expect.arrayContaining([CaseCoolerRule, CaseGraphicCardRule])
+    );
+  });
+
   describe("CaseCoolerRule", () => {
     const validate = (build: object) => CaseCoolerRule.validate(asAny(build));
 
