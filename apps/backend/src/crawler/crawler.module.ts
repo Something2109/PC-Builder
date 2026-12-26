@@ -1,9 +1,7 @@
 import { Module } from "@nestjs/common";
 import { ConfigModule } from "@nestjs/config";
 import { MongooseModule } from "@nestjs/mongoose";
-import { SequelizeModule } from "@nestjs/sequelize";
-
-import RetailProduct from "@/models/sellers/SellerProduct.entity";
+import { RetailModule } from "src/retail/retail.module";
 
 import { CrawlerController } from "./crawler.controller";
 import { CrawlerService } from "./crawler.service";
@@ -11,7 +9,7 @@ import { CrawlProcessLogClass, CrawlProcessLogSchema } from "./entities/CrawlPro
 
 @Module({
   imports: [
-    SequelizeModule.forFeature([RetailProduct]),
+    RetailModule,
     MongooseModule.forFeature([{ name: CrawlProcessLogClass.name, schema: CrawlProcessLogSchema }]),
     ConfigModule,
   ],

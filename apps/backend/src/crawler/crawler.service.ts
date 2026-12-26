@@ -6,7 +6,6 @@ import {
 } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { InjectModel as InjectMongooseModel } from "@nestjs/mongoose";
-import { InjectModel } from "@nestjs/sequelize";
 import {
   CrawlIngestItem,
   ScraperInfo,
@@ -17,9 +16,8 @@ import {
 } from "@pc-builder/shared/crawler";
 import { normalizeDomain } from "@pc-builder/shared/part/mapper/utils";
 import { Model } from "mongoose";
+import { RetailService } from "src/retail/retail.service";
 import { CRAWLER_TOKEN_HEADER } from "src/utils/internal/internal.guard";
-
-import RetailProduct from "@/models/sellers/SellerProduct.entity";
 
 import { CrawlProcessLogClass } from "./entities/CrawlProcessLog.entity";
 
@@ -30,8 +28,7 @@ export class CrawlerService {
 
   constructor(
     private readonly configService: ConfigService,
-    @InjectModel(RetailProduct)
-    private readonly retailProductModel: typeof RetailProduct,
+    private readonly retailService: RetailService,
     @InjectMongooseModel(CrawlProcessLogClass.name)
     private readonly crawlLogModel: Model<CrawlProcessLogClass>
   ) {
@@ -62,20 +59,18 @@ export class CrawlerService {
       }
 
       return {
-        link: result.link,
+        link: result.link as string,
         retailer,
-        name: result.name,
-        price: result.price || 0,
+        product: info.product,
+        name: result.name as string,
+        price: Number(result.price) || 0,
         img: result.img || null,
-        availability: result.availability || false,
+        availability: Boolean(result.availability),
       };
     });
 
     try {
-      // Sequelize bulkCreate with updateOnDuplicate maps to INSERT ... ON DUPLICATE KEY UPDATE in MySQL
-      await this.retailProductModel.bulkCreate(records, {
-        updateOnDuplicate: ["name", "price", "img", "availability"],
-      });
+      await this.retailService.save(records);
       return { count: records.length };
     } catch (err: any) {
       this.logger.error(`Failed to bulk upsert crawled products: ${err.message}`, err.stack);
