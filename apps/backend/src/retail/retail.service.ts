@@ -18,10 +18,13 @@ import {
   RetailProductType,
   RetailQuery,
 } from "@pc-builder/shared/retailer/Product";
-import { Op, WhereOptions } from "sequelize";
+import { findShop, ShopPart, SHOPS, ShopSummary } from "@pc-builder/shared/retailer/shops";
+import { Op, QueryTypes, WhereOptions } from "sequelize";
 
+import { Tables } from "@/models/interface";
 import BrandModel from "@/models/parts/Brand.entity";
 import PartInformation from "@/models/parts/PartInformation.entity";
+import { isLive } from "@/models/sellers/live";
 import RetailPrice from "@/models/sellers/RetailPrice.entity";
 import RetailProduct from "@/models/sellers/SellerProduct.entity";
 
@@ -37,6 +40,14 @@ export type CrawledProduct = Omit<RetailProductType, "img"> & {
 /** A crawl sends many batches: the catalog is read once for them all. */
 const CATALOG_AGE = 5 * 60 * 1000;
 const REMATCH_BATCH = 500;
+/** The most parts of a shop in one answer. */
+const MAX_SHOP_PARTS = 100;
+
+/** The sure prices in stock, read lately. */
+const LIVE = `SELECT * FROM \`${Tables.RETAIL_PRODUCT}\` WHERE \`part_id\` IS NOT NULL AND ${isLive()}`;
+
+type ShopRow = Omit<ShopPart, "part" | "updatedAt" | "cheapest"> &
+  ShopPart["part"] & { title: string; updatedAt: Date; lowest: number };
 
 /** Keeps the products of the shops, and links them to the parts of the catalog. */
 @Injectable()
@@ -181,6 +192,80 @@ export class RetailService {
       list.sort((a, b) => Number(b.availability) - Number(a.availability));
     }
     return offers;
+  }
+
+  /** What each shop has in stock, by kind of part. */
+  async shops(): Promise<ShopSummary[]> {
+    const rows = await this.retailModel.sequelize!.query<{
+      retailer: string;
+      part: Products;
+      total: number;
+      updatedAt: Date;
+    }>(
+      "SELECT `live`.`retailer`, `p`.`part`, COUNT(DISTINCT `p`.`id`) AS `total`, " +
+        "MAX(`live`.`updated_at`) AS `updatedAt` " +
+        `FROM (${LIVE}) AS \`live\` JOIN \`${Tables.PART}\` AS \`p\` ON \`p\`.\`id\` = \`live\`.\`part_id\` ` +
+        "GROUP BY `live`.`retailer`, `p`.`part`",
+      { type: QueryTypes.SELECT }
+    );
+
+    return SHOPS.map(({ id }) => {
+      const own = rows.filter(({ retailer }) => retailer === id);
+      const newest = Math.max(...own.map(({ updatedAt }) => new Date(updatedAt).getTime()));
+      return {
+        id,
+        updatedAt: own.length ? new Date(newest).toISOString() : null,
+        kinds: own
+          .map(({ part, total }) => ({ part, total: Number(total) }))
+          .sort((a, b) => b.total - a.total || a.part.localeCompare(b.part)),
+      };
+    });
+  }
+
+  /** The parts a shop has in stock, the cheapest first: one product for each part. */
+  async shopParts(
+    shop: string,
+    params: Record<string, string | string[]>,
+    part?: Products
+  ): Promise<API.TablePage<ShopPart>> {
+    if (!findShop(shop)) throw new NotFoundException("Shop not found");
+
+    const { page, limit: asked } = API.toPageOptions(params);
+    const limit = Math.min(asked, MAX_SHOP_PARTS);
+
+    const [shops, rows] = await Promise.all([
+      this.shops(),
+      this.retailModel.sequelize!.query<ShopRow>(
+        `WITH \`live\` AS (${LIVE}), \`own\` AS (` +
+          "SELECT *, ROW_NUMBER() OVER (PARTITION BY `part_id` ORDER BY `price`, `link`) AS `place` " +
+          "FROM `live` WHERE `retailer` = :shop) " +
+          "SELECT `p`.`id`, `p`.`name`, `p`.`slug`, `p`.`part`, `own`.`name` AS `title`, " +
+          "`own`.`price`, `own`.`link`, `own`.`updated_at` AS `updatedAt`, " +
+          "(SELECT COUNT(DISTINCT `retailer`) FROM `live` WHERE `part_id` = `p`.`id`) AS `shops`, " +
+          "(SELECT MIN(`price`) FROM `live` WHERE `part_id` = `p`.`id`) AS `lowest` " +
+          `FROM \`own\` JOIN \`${Tables.PART}\` AS \`p\` ON \`p\`.\`id\` = \`own\`.\`part_id\` ` +
+          `WHERE \`own\`.\`place\` = 1${part ? " AND `p`.`part` = :part" : ""} ` +
+          "ORDER BY `own`.`price`, `p`.`name`, `p`.`id` LIMIT :limit OFFSET :offset",
+        {
+          type: QueryTypes.SELECT,
+          replacements: { shop, part, limit, offset: (page - 1) * limit },
+        }
+      ),
+    ]);
+    const total = shops
+      .find(({ id }) => id === shop)!
+      .kinds.reduce((sum, kind) => (!part || kind.part === part ? sum + kind.total : sum), 0);
+
+    return {
+      data: rows.map(({ id, name, slug, part, title, price, link, updatedAt, shops, lowest }) => ({
+        part: { id, name, slug, part },
+        ...{ name: title, price, link },
+        updatedAt: new Date(updatedAt).toISOString(),
+        shops: Number(shops),
+        cheapest: price <= lowest,
+      })),
+      ...{ total, page, limit, totalPages: Math.ceil(total / limit) },
+    };
   }
 
   /** The cheapest price in stock of a part, day by day. */

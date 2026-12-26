@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Post, Query } from "@nestjs/common";
+import { Body, Controller, Get, HttpCode, Param, Post, Query } from "@nestjs/common";
 import {
   RetailDecision,
   RetailDecisionSchema,
@@ -11,6 +11,7 @@ import {
   RetailQuery,
   RetailQuerySchema,
 } from "@pc-builder/shared/retailer/Product";
+import { ShopPartsQuery, ShopPartsQuerySchema } from "@pc-builder/shared/retailer/shops";
 import { Roles } from "@pc-builder/shared/user";
 import { Role } from "src/utils/role/role.decorator";
 import { ZodValidationPipe } from "src/utils/utils.modules";
@@ -34,6 +35,20 @@ export class RetailController {
     @Query(new ZodValidationPipe(RetailHistoryQuerySchema)) { part }: RetailHistoryQuery
   ) {
     return this.service.history(part);
+  }
+
+  @Get("shops")
+  async shops() {
+    return this.service.shops();
+  }
+
+  @Get("shops/:shop")
+  async shopParts(
+    @Param("shop") shop: string,
+    @Query(new ZodValidationPipe(ShopPartsQuerySchema)) { part }: ShopPartsQuery,
+    @Query() params: Record<string, string | string[]>
+  ) {
+    return this.service.shopParts(shop, params, part);
   }
 
   @Role(Roles.ADMIN)
