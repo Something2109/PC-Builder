@@ -6,14 +6,14 @@ import { megabytes } from "../core/values";
  * L2: the last level of the FSB era and of the Atom cores. The source writes "L2 Cache" for other
  * products of the same code name or with the same cores (Bay Trail for Avoton, Rangeley,
  * Moorefield and Merrifield; Cedarview for Centerton; Apollo Lake for Denverton; Snow Ridge for
- * Parker Ridge).
+ * Parker Ridge), or the same amount as "Total L2 Cache" (Grand Ridge).
  */
 const L2_CODE_NAMES =
-  /^(?:Tualatin|Presler|Penryn|Wolfdale|Lincroft|Penwell|Cloverview|Cedarview|Centerton|Bay Trail|Braswell|Cherry Trail|Avoton|Rangeley|Moorefield|Merrifield|SoFIA (?:3G R|LTE)|Apollo Lake|Denverton|Gemini Lake(?: Refresh)?|Elkhart Lake|Snow Ridge|Parker Ridge)$/i;
+  /^(?:Tualatin|Presler|Penryn|Wolfdale|Lincroft|Penwell|Cloverview|Cedarview|Centerton|Bay Trail|Braswell|Cherry Trail|Avoton|Rangeley|Moorefield|Merrifield|SoFIA (?:3G R|LTE)|Apollo Lake|Denverton|Gemini Lake(?: Refresh)?|Elkhart Lake|Snow Ridge|Parker Ridge|Grand Ridge)$/i;
 
 /** L3: the processors since Nehalem and the Itaniums. */
 const L3_CODE_NAMES =
-  /^(?:Nehalem|Westmere|Bloomfield|Lynnfield|Clarksfield|Clarkdale|Arrandale|Gulftown|Jasper Forest|Sandy Bridge|Ivy Bridge|Gladden|Haswell|Crystal Well|Devil's Canyon|Broadwell|Hewitt Lake|Skylake|Kaby Lake|Amber Lake|Coffee Lake|Whiskey Lake|Comet Lake|Cascade Lake|Cooper Lake|Ice Lake|Tiger Lake|Rocket Lake|Jasper Lake|Lakefield|Alder Lake|Raptor Lake|Amston Lake|Meteor Lake|Sapphire Rapids|Emerald Rapids|Sierra Forest|Poulson|Kittson)\b/i;
+  /^(?:Nehalem|Westmere|Bloomfield|Lynnfield|Clarksfield|Clarkdale|Arrandale|Gulftown|Jasper Forest|Sandy Bridge|Ivy Bridge|Gladden|Haswell|Crystal Well|Devil's Canyon|Broadwell|Hewitt Lake|Skylake|Kaby Lake|Amber Lake|Coffee Lake|Whiskey Lake|Comet Lake|Cascade Lake|Cooper Lake|Ice Lake|Tiger Lake|Rocket Lake|Jasper Lake|Lakefield|Alder Lake|Raptor Lake|Amston Lake|Meteor Lake|Arrow Lake|Lunar Lake|Panther Lake|Wildcat Lake|Bartlett Lake|Sapphire Rapids|Emerald Rapids|Granite Rapids|Sierra Forest|Clearwater Forest|Poulson|Kittson)\b/i;
 
 /**
  * Processors whose "L2 Cache" is their last level: other records of the code name (Skylake,

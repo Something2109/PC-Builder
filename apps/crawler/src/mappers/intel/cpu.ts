@@ -14,7 +14,7 @@ const NOT_A_CPU = /Movidius|Storage Processor|Microcontroller|Coprocessor/;
 /** Processor numbers used by different products, told apart by the rest of the model name. */
 const SHARED_NUMBERS = new Set(
   (
-    "326 330 335 440 520 530 540 550 570 840 925 4410Y E6700 E6600 E6540 E6300 SU3500 " +
+    "315 320 325 326 330 335 350 355 360 365 440 520 530 540 550 570 840 925 4410Y E6700 E6600 E6540 E6300 SU3500 " +
     "i5-8305G i7-8706G"
   )
     .toLowerCase()
@@ -23,6 +23,8 @@ const SHARED_NUMBERS = new Set(
 
 /** Sold as a BGA and as a PGA processor, which the source lists in two records. */
 const LISTED_PER_SOCKET = new Set(["i5-3230M", "i7-3632QM", "i5-3210M", "i7-3612QM"]);
+/** What the names of these records end with: `(6M Cache, up to 3.20 GHz) BGA`. */
+const PACKAGE_SUFFIX = / \([^()]*Cache[^()]*\) r?[BP]GA$/;
 
 /** Join the two records, which only differ in the socket, as the source does for the others. */
 export function joinSockets(records: Record<string, unknown>[]) {
@@ -46,7 +48,7 @@ export function joinSockets(records: Record<string, unknown>[]) {
 const IGNORED: (string | RegExp)[] = [
   // Yes/no and named technologies; the Intel keys with a column are read by their exact name
   /^Intel/,
-  /^(?:Marketing|Servicing|Supply) Status/,
+  /^(?:Marketing|Servicing|Supply) Status|^Recommended Customer Price/,
   /^End of (?:Servicing Updates|Interactive Support) Date/,
   /^(?:Expected Discontinuance|Warranty Period|Description|Datasheet|Product Brief)/,
   /^(?:Additional Information|Included Items|Use Conditions|Vertical Segment|Embedded Options)/,
@@ -61,15 +63,16 @@ const IGNORED: (string | RegExp)[] = [
   /^(?:Max CPU Configuration|Scalability|eDRAM|Maximum High Bandwidth Memory|High Priority)/,
   /^Low Priority Core/,
   /PCI(?:e| Express| Support)/,
-  /^(?:USB|# of USB|UART|General Purpose IO|Interfaces Supported|MIPI)/,
+  /^(?:USB|# of USB|UART|General Purpose IO|Interfaces Supported|MIPI|# of MIPI|Mobile Industry)/,
   /^(?:Integrated (?:LAN|IDE|Wireless|Intel)|Total # of SATA|Max # of SATA|4G WiMAX)/,
   /^(?:Baseband Functions|RF Transceiver|Protocol Stack)/,
   // Power and clocks of the other operating points
-  /^(?:Configurable TDP|M(?:in|ax)imum Assured|Maximum Turbo Power|Scenario Design Power)/,
+  /^(?:Configurable TDP|M(?:in|ax)imum Assured|Maximum Turbo Power|Scenario Design Power|All Core Turbo)/,
   // Video engines, screens and the NPU
   /^(?:Max Resolution|Max Refresh Rate|# of Displays|Graphics Output|4K Support|Device ID)/,
   /^(?:Graphics Video Max Memory|Graphics Memory|Multi-Format Codec|H\.26|AV1|VP9|Ray Tracing)/,
   /^(?:AI |NPU Name|Max Frequency|Sparsity Support|Windows Studio)/,
+  /^(?:(?:Overall|GPU|NPU) Peak TOPS|GPU Lithography)/,
 ];
 
 const frequency = (text?: string) => gigahertz(text)[0];
@@ -191,7 +194,7 @@ const CPU: MapperSource = {
 
   map(record, context) {
     const collection = plainName(record.text("Product Collection"));
-    const model = plainName(record.text("Model"));
+    const model = plainName(record.text("Model"))?.replace(PACKAGE_SUFFIX, "");
     if (!model || NOT_A_CPU.test(`${collection} ${model}`)) {
       record.ignore(/./);
       return null;
@@ -221,6 +224,7 @@ const CPU: MapperSource = {
       code_name: codeName(record.text("Processor Number"), model),
       series: seriesName(collection),
       launch_date,
+      url: record.text("url"),
       [Infos.CPU_SPEC]: {
         family: familyName(model),
         socket: socketName,
@@ -228,7 +232,8 @@ const CPU: MapperSource = {
           number(record.text("Total Cores", "Physical Core Count")) ??
           (cores.reduce((sum, { count }) => sum + (count ?? 0), 0) || undefined),
         total_threads: number(record.text("Total Threads")),
-        lithography: record.text("Lithography"),
+        // The newest processors have one for each tile
+        lithography: record.text("Lithography", "CPU Lithography"),
       },
       [Infos.CPU_PERF]: {
         ...clocks,
