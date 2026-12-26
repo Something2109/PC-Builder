@@ -73,7 +73,6 @@ const Case: MapperSource = {
     record.ignore(
       "Model Number",
       "Max GPU Slot Size",
-      "Max GPU Length",
       "Side Panel",
       "Case Lighting",
       "Weight, Product",
@@ -90,6 +89,8 @@ const Case: MapperSource = {
         length,
         height,
         max_cooler_height: number(record.text("Max CPU Cooler Height")),
+        // `330mm230mm (w/ HDD installed)`: the drive can be left out
+        max_graphic_card_length: number(record.text("Max GPU Length"), /mm/),
       },
       [Infos.CASE_MAIN]: mainboardFormFactors(record.text("Motherboard Compatibility")).map(
         (mainboard) => ({ form_factor: mainboard })

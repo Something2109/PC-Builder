@@ -128,7 +128,7 @@ const source: MapperSource = {
     const boards = record.text("Motherboard Form Factor Support");
 
     record.ignore(
-      /^(?:pre-installed|net weight|gross weight|maximum gpu)/i,
+      /^(?:pre-installed|net weight|gross weight|maximum gpu height)/i,
       "Product Name",
       "Note"
     );
@@ -143,6 +143,7 @@ const source: MapperSource = {
         expansion_slot: number(record.text("Expansion Slots")),
         max_cooler_height: number(record.text("Maximum CPU Cooler Height"), /mm/),
         max_psu_length: psuLength(record, context),
+        max_graphic_card_length: number(record.text("Maximum GPU Length"), /mm/),
       },
       [Infos.CASE_MAIN]: mainboardFormFactors(boards).map((form_factor) => ({ form_factor })),
       [Infos.CASE_PSU]: [{ psu_support: psuFormFactor(supply ?? "") }],

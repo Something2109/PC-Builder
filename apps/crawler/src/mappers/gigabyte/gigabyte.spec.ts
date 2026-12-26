@@ -412,6 +412,7 @@ describe("Gigabyte cases", () => {
           expansion_slot: 7,
           max_cooler_height: 170,
           max_psu_length: 180,
+          max_graphic_card_length: 400,
         },
         case_mainboard_support: [
           { form_factor: "Mini-ITX" },

@@ -65,4 +65,7 @@ export default class CaseSpecModel extends Model implements CaseSpec.Model {
 
   @Column(DataType.FLOAT)
   declare max_psu_length: number | null;
+
+  @Column(DataType.FLOAT)
+  declare max_graphic_card_length: number | null;
 }

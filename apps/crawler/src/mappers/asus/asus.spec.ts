@@ -940,6 +940,7 @@ describe("ASUS records", () => {
           expansion_slot: 8,
           max_cooler_height: 165,
           max_psu_length: 220,
+          max_graphic_card_length: 407,
         },
         case_mainboard_support: [
           { form_factor: "EATX" },

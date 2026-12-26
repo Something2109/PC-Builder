@@ -370,7 +370,8 @@
       "height": [],
       "expansion_slot": ["expansionslots", "pcieslots"],
       "max_cooler_height": ["coolerheight", "cpucoolerheight", "maxcoolerheight"],
-      "max_psu_length": ["maxpsulength", "psulength"]
+      "max_psu_length": ["maxpsulength", "psulength"],
+      "max_graphic_card_length": ["gpulength", "maxgpulength", "vgalength"]
     },
     "case_mainboard_support": {
       "_self": ["mainboardsupport", "motherboardsupport", "supportedmotherboards"],

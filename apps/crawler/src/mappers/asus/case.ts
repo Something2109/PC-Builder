@@ -134,7 +134,7 @@ const Case: MapperSource = {
       return null;
     }
     record.ignore(
-      /^(?:Tempered Glass|Pre-installed Fans|Removable Dust Filters|Maximum GPU Length|Weight)/,
+      /^(?:Tempered Glass|Pre-installed Fans|Removable Dust Filters|Weight)/,
       /^(?:Maximum Cable Management Space|AURA Sync|Note|Color|Materials?|Accessor(?:y|ies))/i
     );
 
@@ -153,6 +153,7 @@ const Case: MapperSource = {
         max_cooler_height: number(record.text("Maximum CPU Cooler Height")),
         // `140-180 mm`
         max_psu_length: psu ? Math.max(...numbers(psu)) : undefined,
+        max_graphic_card_length: number(record.text("Maximum GPU Length"), /mm/),
       },
       [Infos.CASE_MAIN]: mainboardFormFactors(boards).map((form_factor) => ({ form_factor })),
       [Infos.CASE_FAN]: fans(record, context),

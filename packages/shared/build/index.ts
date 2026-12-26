@@ -5,6 +5,8 @@ import CPUMainboardSocketRule from "./rule/socket/CPUMainboardSocketRule";
 import MainboardAIOSocketRule from "./rule/socket/MainboardAIOSocketRule";
 import MainboardCPUBlockSocketRule from "./rule/socket/MainboardCPUBlockSocketRule";
 import MainboardCoolerSocketRule from "./rule/socket/MainboardCoolerSocketRule";
+import CaseCoolerRule from "./rule/CaseCoolerRule";
+import CaseGraphicCardRule from "./rule/CaseGraphicCardRule";
 import CaseMainboardRule from "./rule/CaseMainboardRule";
 import CasePSURule from "./rule/CasePSURule";
 import CaseRadiatorRule from "./rule/CaseRadiatorRule";
@@ -63,6 +65,8 @@ const ProductRuleList: AttributeRule<BuildAttributeMapping>[] = [
   MainboardCoolerSocketRule,
   CaseMainboardRule,
   CasePSURule,
+  CaseCoolerRule,
+  CaseGraphicCardRule,
   CaseRadiatorRule,
   PCIeRule,
   RAMRule,

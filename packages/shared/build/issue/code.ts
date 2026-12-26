@@ -72,6 +72,8 @@ export type IssueParams = {
   CASE_MAINBOARD_FORM_FACTOR_UNSUPPORTED: { formFactor: string };
   CASE_PSU_FORM_FACTOR_UNSUPPORTED: { formFactor: string };
   PSU_TOO_LONG: { length: number; maxLength: number };
+  COOLER_TOO_TALL: { height: number; maxHeight: number };
+  GRAPHIC_CARD_TOO_LONG: { length: number; maxLength: number };
   CASE_RADIATOR_UNSUPPORTED: { formFactor: string };
 
   // CAPACITY_EXCEEDED
@@ -109,6 +111,8 @@ export const CodeCategory: { readonly [code in IssueCode]: IssueCategory } = {
   CASE_MAINBOARD_FORM_FACTOR_UNSUPPORTED: IssueCategory.SIZE_NOT_FIT,
   CASE_PSU_FORM_FACTOR_UNSUPPORTED: IssueCategory.SIZE_NOT_FIT,
   PSU_TOO_LONG: IssueCategory.SIZE_NOT_FIT,
+  COOLER_TOO_TALL: IssueCategory.SIZE_NOT_FIT,
+  GRAPHIC_CARD_TOO_LONG: IssueCategory.SIZE_NOT_FIT,
   CASE_RADIATOR_UNSUPPORTED: IssueCategory.SIZE_NOT_FIT,
 
   RAM_SLOT_EXCEEDED: IssueCategory.CAPACITY_EXCEEDED,
