@@ -1,11 +1,9 @@
 import type { Metadata } from "next";
 
-import { Summary } from "@pc-builder/shared/article";
 import { notFound } from "next/navigation";
 
 import { ArticleIndex } from "@/features/article/components/ArticleIndex";
-import { verifyToken } from "@/features/auth/server";
-import { getBackendUrl } from "@/utils/api";
+import { getArticleLists } from "@/features/article/server";
 
 export const metadata: Metadata = {
   title: "Introductions & Guides",
@@ -13,23 +11,16 @@ export const metadata: Metadata = {
 };
 
 export default async function ArticleIndexPage() {
-  const response = await fetch(getBackendUrl("/api/article"), {
-    cache: "no-store",
-  });
-
-  if (!response.ok) return notFound();
-
-  const articleSummaries = (await response.json()) as Summary[];
-
-  // Only the signed in users can write.
-  const user = await verifyToken();
+  const lists = await getArticleLists();
+  if (!lists) return notFound();
 
   return (
     <ArticleIndex
       title="Introductions & Guides"
       description="PC build guides, hardware reviews and shared experience."
-      articles={articleSummaries}
-      newHref={user ? "/article/new" : undefined}
+      articles={lists.articles}
+      drafts={lists.drafts}
+      newHref={lists.isEditor ? "/article/new" : undefined}
       empty={{
         title: "No articles yet",
         description: "New articles will appear here when published.",

@@ -22,6 +22,8 @@ export function useCrawlerScrapers() {
       const response = await axiosInstance.get<ScraperInfo[]>("/crawler/scrapers");
       return response.data;
     },
+    // Say at once that the crawler is down: the page has a button to try again.
+    retry: false,
   });
 }
 

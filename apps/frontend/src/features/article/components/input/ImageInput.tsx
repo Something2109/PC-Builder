@@ -38,7 +38,7 @@ export function ImageInput({ content, onChange }: ImageInputProps) {
           <button
             type="button"
             onClick={() => onChange({ src: "", caption: content.caption })}
-            className="absolute top-2 right-2 bg-card text-white hover:bg-danger-solid rounded-xl px-3 py-1.5 text-sm font-semibold backdrop-blur-sm transition-colors"
+            className="absolute top-2 right-2 bg-card text-text hover:bg-danger-solid hover:text-on-accent rounded-xl px-3 py-1.5 text-sm font-semibold backdrop-blur-sm transition-colors"
           >
             Remove Image
           </button>

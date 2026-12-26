@@ -6,6 +6,7 @@ import React from "react";
 
 import { NewArticleClient } from "@/features/article/components/editor/NewArticleClient";
 import { AuthRole } from "@/features/auth";
+import { isTopic } from "@/utils/topics";
 
 export const metadata: Metadata = {
   title: "New article",
@@ -27,7 +28,7 @@ export default async function NewArticlePage({
     createdAt: new Date(),
     content: [],
     status: ArticleStatus.Draft,
-    topic: topic ? [topic] : [],
+    topic: topic && isTopic(topic) ? [topic] : [],
     part: part ? [part] : [],
     views: 0,
   };

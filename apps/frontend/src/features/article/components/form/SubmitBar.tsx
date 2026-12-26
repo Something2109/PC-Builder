@@ -8,28 +8,31 @@ import { RowWrapper } from "@/ui/Layout/FlexWrapper";
 
 interface SubmitBarProps {
   title: string;
-  isNew: boolean;
+  /** The saved status, none for a new article. */
+  status?: ArticleStatus;
   isSaving: boolean;
   onDelete?: () => void;
   onSubmit: (status: ArticleStatus) => void;
 }
 
-export function SubmitBar({ title, isNew, isSaving, onDelete, onSubmit }: SubmitBarProps) {
+export function SubmitBar({ title, status, isSaving, onDelete, onSubmit }: SubmitBarProps) {
   const router = useRouter();
+  // Each label says what happens to the visibility of the article.
+  const isPublished = status === ArticleStatus.Published;
 
   return (
     <div className="fixed bottom-6 left-0 right-0 z-40 px-4">
-      <div className="max-w-xl mx-auto bg-card backdrop-blur-md border border-border rounded-2xl shadow-xl px-5 py-3.5 flex items-center justify-between gap-4 text-text">
+      <div className="max-w-xl mx-auto bg-card backdrop-blur-md border border-border rounded-2xl shadow-xl px-5 py-3.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-text">
         <div className="flex flex-col">
           <span className="text-xs font-bold text-muted">
-            {isNew ? "Create mode" : "Edit mode"}
+            {!status ? "New article" : isPublished ? "Published" : "Draft"}
           </span>
           <span className="text-sm font-semibold text-text max-w-30 truncate">
             {title || "Untitled"}
           </span>
         </div>
 
-        <RowWrapper className="items-center gap-2">
+        <RowWrapper className="flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => router.back()}
@@ -38,7 +41,7 @@ export function SubmitBar({ title, isNew, isSaving, onDelete, onSubmit }: Submit
             Cancel
           </button>
 
-          {!isNew && onDelete && (
+          {status && onDelete && (
             <button
               type="button"
               onClick={onDelete}
@@ -53,18 +56,18 @@ export function SubmitBar({ title, isNew, isSaving, onDelete, onSubmit }: Submit
             type="button"
             onClick={() => onSubmit(ArticleStatus.Draft)}
             disabled={isSaving}
-            className="py-1.5 px-4 bg-warning-solid hover:bg-warning-solid text-sm font-bold rounded-xl transition-colors disabled:opacity-50"
+            className="py-1.5 px-4 bg-warning-solid hover:bg-warning-solid text-on-accent text-sm font-bold rounded-xl transition-colors disabled:opacity-50"
           >
-            {isSaving ? "Saving..." : "Save Draft"}
+            {isPublished ? "Move to Drafts" : "Save Draft"}
           </button>
 
           <button
             type="button"
             onClick={() => onSubmit(ArticleStatus.Published)}
             disabled={isSaving}
-            className="py-1.5 px-4 bg-accent hover:bg-accent-hover text-sm font-bold rounded-xl transition-colors disabled:opacity-50"
+            className="py-1.5 px-4 bg-accent hover:bg-accent-hover text-on-accent text-sm font-bold rounded-xl transition-colors disabled:opacity-50"
           >
-            {isSaving ? "Publishing..." : isNew ? "Publish" : "Update"}
+            {isSaving ? "Saving..." : isPublished ? "Update" : "Publish"}
           </button>
         </RowWrapper>
       </div>

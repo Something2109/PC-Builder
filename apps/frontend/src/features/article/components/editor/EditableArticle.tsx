@@ -11,7 +11,7 @@ import { Name as ProductName, Label as ProductLabel } from "@pc-builder/shared/p
 import { useForm } from "@tanstack/react-form";
 import { useRef, useMemo } from "react";
 
-import { AutoGrowingTextArea, Input, OptionSelect } from "@/ui/Input";
+import { AutoGrowingTextArea, OptionSelect } from "@/ui/Input";
 import { GenericItemTreeStore } from "@/utils/tree";
 
 import {
@@ -19,7 +19,7 @@ import {
   mapContentToTreeNodes,
   mapTreeNodesToContent,
 } from "../../utils/articleTreeMapper";
-import { CoverInput, EmojiInput, SubmitBar } from "../form/";
+import { CoverInput, EmojiInput, SubmitBar, TopicInput } from "../form/";
 import { ContentListInput } from "../input";
 
 const extractArticleBasicInfo = (article: Article) => {
@@ -113,19 +113,7 @@ function EditableArticle({
             <form.Field name="topic">
               {(field) => (
                 <div>
-                  <Input
-                    name={field.name}
-                    value={field.state.value ? field.state.value.join(", ") : ""}
-                    onBlur={field.handleBlur}
-                    onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                      field.handleChange(
-                        e.target.value ? e.target.value.split(", ").map((s) => s.trim()) : []
-                      )
-                    }
-                    type="text"
-                    placeholder="e.g. introduction, guide"
-                    className="bg-card border border-border rounded px-2.5 py-1 text-text focus:outline-none placeholder-muted font-medium"
-                  />
+                  <TopicInput value={field.state.value ?? []} onChange={field.handleChange} />
                   {field.state.meta.errors.length > 0 && (
                     <div className="text-danger text-xs font-semibold mt-1">
                       {field.state.meta.errors.join(", ")}
@@ -149,7 +137,7 @@ function EditableArticle({
                     }
                     options={PRODUCT_OPTIONS}
                     placeholder="Select a part category"
-                    className="min-w-45"
+                    className="min-w-0 sm:min-w-45"
                   />
                   {field.state.meta.errors.length > 0 && (
                     <div className="text-danger text-xs font-semibold mt-1">
@@ -217,7 +205,7 @@ function EditableArticle({
         {(title) => (
           <SubmitBar
             title={title}
-            isNew={isNew}
+            status={isNew ? undefined : article.status}
             isSaving={isSaving}
             onDelete={onDelete}
             onSubmit={(status) => {

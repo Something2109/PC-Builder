@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { Inter, Outfit } from "next/font/google";
+import { Inter, Lora, Outfit } from "next/font/google";
 
 import { AuthWrapper } from "@/features/auth";
 import { verifyToken } from "@/features/auth/server";
@@ -27,6 +27,15 @@ const outfit = Outfit({
   display: "swap",
 });
 
+// The text of the articles. The serif fonts of the systems can lack the Vietnamese letters.
+const lora = Lora({
+  subsets: ["latin", "vietnamese"],
+  style: ["normal", "italic"],
+  variable: "--font-lora",
+  display: "swap",
+  preload: false,
+});
+
 export async function generateMetadata(): Promise<Metadata> {
   return {
     metadataBase: new URL(await getSiteUrl()),
@@ -45,7 +54,11 @@ export default async function RootLayout({
 
   return (
     // The theme script adds the class before React hydrates.
-    <html lang="en" className={`${inter.variable} ${outfit.variable}`} suppressHydrationWarning>
+    <html
+      lang="en"
+      className={`${inter.variable} ${outfit.variable} ${lora.variable}`}
+      suppressHydrationWarning
+    >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
