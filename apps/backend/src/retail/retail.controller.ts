@@ -1,0 +1,41 @@
+import { Body, Controller, Get, HttpCode, Post, Query } from "@nestjs/common";
+import {
+  RetailDecision,
+  RetailDecisionSchema,
+  RetailQuery,
+  RetailQuerySchema,
+} from "@pc-builder/shared/retailer/Product";
+import { Roles } from "@pc-builder/shared/user";
+import { Role } from "src/utils/role/role.decorator";
+import { ZodValidationPipe } from "src/utils/utils.modules";
+
+import { RetailService } from "./retail.service";
+
+/** The review of the products of the shops. */
+@Controller("retail")
+export class RetailController {
+  constructor(private readonly service: RetailService) {}
+
+  @Role(Roles.ADMIN)
+  @Get()
+  async list(
+    @Query(new ZodValidationPipe(RetailQuerySchema)) query: RetailQuery,
+    @Query() params: Record<string, string | string[]>
+  ) {
+    return this.service.list(query, params);
+  }
+
+  @Role(Roles.ADMIN)
+  @Post("decision")
+  @HttpCode(204)
+  async decide(@Body(new ZodValidationPipe(RetailDecisionSchema)) body: RetailDecision) {
+    await this.service.decide(body);
+  }
+
+  @Role(Roles.ADMIN)
+  @Post("rematch")
+  @HttpCode(200)
+  async rematch() {
+    return this.service.rematch();
+  }
+}

@@ -1,0 +1,126 @@
+import { BadRequestException, NotFoundException } from "@nestjs/common";
+import { Products } from "@pc-builder/shared/part";
+import { MatchStatus } from "@pc-builder/shared/retailer/Product";
+
+import PartInformation from "@/models/parts/PartInformation.entity";
+import RetailProduct from "@/models/sellers/SellerProduct.entity";
+
+import { CrawledProduct, RetailService } from "./retail.service";
+
+const PARTS = ["i5-12400", "i5-12400F"].map((code) => ({
+  id: code,
+  part: "cpu",
+  name: `Intel Core ${code} Processor`,
+  code_name: code,
+  slug: code.toLowerCase(),
+  brandRelation: { name: "Intel" },
+}));
+
+const item = (name: string, link = "https://shop.example/a"): CrawledProduct => ({
+  ...{ link, name, price: 1000, img: null, availability: true },
+  retailer: "shop",
+  product: Products.CPU,
+});
+
+describe("RetailService", () => {
+  const retail = { findAll: jest.fn(), findByPk: jest.fn(), bulkCreate: jest.fn() };
+  const parts = { findAll: jest.fn(), findByPk: jest.fn() };
+  let service: RetailService;
+
+  const saved = () => retail.bulkCreate.mock.calls[0][0];
+
+  beforeEach(() => {
+    jest.resetAllMocks();
+    retail.findAll.mockResolvedValue([]);
+    parts.findAll.mockResolvedValue(PARTS);
+    service = new RetailService(
+      retail as unknown as typeof RetailProduct,
+      { unscoped: () => parts } as unknown as typeof PartInformation
+    );
+  });
+
+  it("matches the crawled products, and reads the catalog once", async () => {
+    await service.save([
+      item("CPU Intel Core i5-12400F"),
+      item("CPU Intel Core i5-12400 Combo", "https://shop.example/b"),
+      item("Bàn phím", "https://shop.example/c"),
+    ]);
+
+    expect(saved()).toMatchObject([
+      { status: MatchStatus.MATCHED, partId: "i5-12400F" },
+      { status: MatchStatus.REVIEW, partId: null },
+      { status: MatchStatus.UNMATCHED, partId: null },
+    ]);
+    expect(parts.findAll).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    [MatchStatus.APPROVED, "i5-12400"],
+    [MatchStatus.REJECTED, null],
+  ])("keeps an answer: %s", async (status, partId) => {
+    const { link } = item("");
+    retail.findAll.mockResolvedValue([{ link, status, partId }]);
+
+    await service.save([item("CPU Intel Core i5-12400F")]);
+
+    expect(saved()).toMatchObject([{ price: 1000, status, partId }]);
+  });
+
+  it("tries again after the catalog could not be read", async () => {
+    parts.findAll.mockRejectedValueOnce(new Error("down"));
+
+    await expect(service.save([item("CPU Intel Core i5-12400F")])).rejects.toThrow("down");
+    await service.save([item("CPU Intel Core i5-12400F")]);
+
+    expect(saved()).toMatchObject([{ status: MatchStatus.MATCHED }]);
+  });
+
+  describe("decide", () => {
+    const { link } = item("");
+    const update = jest.fn();
+
+    beforeEach(() => retail.findByPk.mockResolvedValue({ product: Products.CPU, update }));
+
+    it("links the chosen part, or none", async () => {
+      parts.findByPk.mockResolvedValue({ id: "x", part: "cpu" });
+
+      await service.decide({ link, partId: "x" });
+      await service.decide({ link, partId: null });
+
+      expect(update.mock.calls.map(([values]) => values)).toEqual([
+        { partId: "x", status: MatchStatus.APPROVED },
+        { partId: null, status: MatchStatus.REJECTED },
+      ]);
+    });
+
+    it("refuses a part of another product", async () => {
+      parts.findByPk.mockResolvedValue({ id: "x", part: "ram" });
+
+      await expect(service.decide({ link, partId: "x" })).rejects.toThrow(BadRequestException);
+    });
+
+    it("refuses an unknown product", async () => {
+      retail.findByPk.mockResolvedValue(null);
+
+      await expect(service.decide({ link, partId: null })).rejects.toThrow(NotFoundException);
+    });
+  });
+
+  it("matches again only what changed", async () => {
+    const row = (name: string, status: MatchStatus, partId: string | null) => ({
+      ...{ link: name, name, product: Products.CPU, status, partId },
+      update: jest.fn(),
+    });
+    const added = row("CPU Intel Core i5-12400F", MatchStatus.UNMATCHED, null);
+    const same = row("CPU Intel Core i5-12400", MatchStatus.MATCHED, "i5-12400");
+    retail.findAll.mockResolvedValueOnce([added, same]).mockResolvedValue([]);
+
+    await expect(service.rematch()).resolves.toEqual({ checked: 2, changed: 1 });
+
+    expect(added.update).toHaveBeenCalledWith(
+      { status: MatchStatus.MATCHED, partId: "i5-12400F" },
+      { silent: true }
+    );
+    expect(same.update).not.toHaveBeenCalled();
+  });
+});

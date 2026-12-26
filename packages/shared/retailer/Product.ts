@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { Primitive } from "../interface";
+import { Name as Products } from "../part/product";
 
 export const RetailProductSchema = z.object({
   name: Primitive.String,
@@ -9,5 +10,48 @@ export const RetailProductSchema = z.object({
   img: Primitive.String.url().nullish(),
   availability: z.boolean(),
 });
+
+/** How the product of a shop was linked to a part of the catalog. */
+export enum MatchStatus {
+  /** Linked by the matcher, which had no doubt. */
+  MATCHED = "matched",
+  /** Some parts are close: a person has to choose. */
+  REVIEW = "review",
+  /** No part is close. */
+  UNMATCHED = "unmatched",
+  /** Linked by a person. */
+  APPROVED = "approved",
+  /** A person said that no part is the right one. */
+  REJECTED = "rejected",
+}
+
+/** The answers of a person, which the matcher never changes. */
+export const DECIDED_STATUSES = [MatchStatus.APPROVED, MatchStatus.REJECTED];
+
+export const RetailQuerySchema = z.object({
+  status: z.enum(MatchStatus).optional(),
+  product: z.enum(Products).optional(),
+  name: z.string().trim().max(100).optional(),
+});
+
+export const RetailDecisionSchema = z.object({
+  link: z.url().max(255),
+  /** The part, or null when none is the right one. */
+  partId: z.uuid().nullable(),
+});
+
+export type RetailQuery = z.infer<typeof RetailQuerySchema>;
+export type RetailDecision = z.infer<typeof RetailDecisionSchema>;
+
+export type RetailPart = { id: string; name: string; slug: string };
+
+/** A product of a shop, with the parts it may be. */
+export type RetailProductRecord = RetailProductType & {
+  retailer: string;
+  product: Products | null;
+  status: MatchStatus;
+  part: RetailPart | null;
+  candidates: (RetailPart & { score: number })[];
+};
 
 export type RetailProductType = z.infer<typeof RetailProductSchema>;
