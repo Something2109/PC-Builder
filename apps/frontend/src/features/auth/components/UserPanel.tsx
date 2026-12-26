@@ -4,11 +4,13 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { useState } from "react";
 
 import { useAuth, useLogoutAction } from "@/features/auth";
+import { useT } from "@/i18n/client";
 import { Button, RedirectButton } from "@/ui/Button";
 import { ColumnWrapper } from "@/ui/Layout/FlexWrapper";
 import { isAuthForm, loginHref } from "@/utils/redirect";
 
 export function UserPanel() {
+  const t = useT("layout");
   const user = useAuth();
   const [isLogginOut, logout] = useLogoutAction();
   const [display, setDisplay] = useState(false);
@@ -17,7 +19,8 @@ export function UserPanel() {
 
   if (isAuthForm(pathname)) return;
 
-  if (!user) return <RedirectButton href={loginHref(pathname, search)}>Log in</RedirectButton>;
+  if (!user)
+    return <RedirectButton href={loginHref(pathname, search)}>{t("logIn")}</RedirectButton>;
 
   return (
     <div className="relative text-center">
@@ -38,7 +41,7 @@ export function UserPanel() {
           onClick={() => setDisplay(false)}
           className="px-2 py-1 border-0 rounded hover:bg-well "
         >
-          Account
+          {t("account")}
         </RedirectButton>
         <Button
           type="button"
@@ -46,7 +49,7 @@ export function UserPanel() {
           className="px-2 py-1 border-0 rounded hover:bg-well "
           disabled={isLogginOut}
         >
-          Log Out
+          {t("logOut")}
         </Button>
       </ColumnWrapper>
     </div>

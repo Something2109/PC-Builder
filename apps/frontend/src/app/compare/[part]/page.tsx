@@ -7,6 +7,7 @@ import CompareView from "@/features/compare/components/CompareView";
 import { MAX_COMPARED, MIN_COMPARED, parseSlugs } from "@/features/compare/utils/address";
 import { compareParts } from "@/features/compare/utils/comparison";
 import { getPart } from "@/features/part/server";
+import { getLabels, getLocale, getT } from "@/i18n/server";
 import { PageHeader } from "@/layout/Page";
 import { Surface } from "@/ui/Surface";
 
@@ -34,13 +35,13 @@ async function load({ params, searchParams }: Props) {
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const { product, parts } = await load(props);
-  const label = Product.Label[product];
-  if (!label) return { title: "Page not found" };
+  const [t, label] = await Promise.all([getT("catalog"), getLabels()]);
+  if (!Product.Label[product]) return { title: t("pageNotFound") };
 
   return {
     title:
       parts.length < MIN_COMPARED
-        ? `Compare ${label}s`
+        ? t("compare", { products: label.plural(Product.Label[product]) })
         : parts.map(({ name }) => name).join(" vs "),
     // There are far too many pairs for the search engines.
     robots: { index: false },
@@ -56,18 +57,20 @@ export default async function ComparePage(props: Props) {
     slug: slug ?? id,
     image_url,
   }));
-  const label = Product.Label[product];
+  const [t, label, locale] = await Promise.all([getT("catalog"), getLabels(), getLocale()]);
+  const words = { t: await getT("compare"), label, locale };
+  const name = label.inline(Product.Label[product]);
 
   return (
     <div className="w-full space-y-6">
       <PageHeader
-        back={{ href: `/part/${product}`, label: `Back to ${label} Directory` }}
-        title={`Compare ${label}s`}
+        back={{ href: `/part/${product}`, label: t("backToList", { product: name }) }}
+        title={t("compare", { products: label.plural(Product.Label[product]) })}
         actions={
           parts.length >= MIN_COMPARED &&
           parts.length < MAX_COMPARED && (
             <AddPartLink product={product} parts={columns}>
-              + Add another
+              {t("addAnother")}
             </AddPartLink>
           )
         }
@@ -77,29 +80,33 @@ export default async function ComparePage(props: Props) {
         <Surface role="status" className="space-y-1 text-sm">
           {unknown.length > 0 && (
             <p className="wrap-anywhere">
-              No {label} has this address, so it is left out: {unknown.join(", ")}
+              {t("leftOut", { product: name, parts: unknown.join(", ") })}
             </p>
           )}
-          {tooMany && <p>Only the first {MAX_COMPARED} parts are compared.</p>}
+          {tooMany && <p>{t("tooMany", { max: MAX_COMPARED })}</p>}
         </Surface>
       )}
 
       {parts.length >= MIN_COMPARED ? (
-        <CompareView product={product} parts={columns} groups={compareParts(product, parts)} />
+        <CompareView
+          product={product}
+          parts={columns}
+          groups={compareParts(product, parts, words)}
+        />
       ) : (
         <Surface className="space-y-4 py-12 text-center">
           <div>
             <h2 className="text-xl font-bold">
-              {parts.length === 0 ? "Nothing to compare yet" : "One more part is needed"}
+              {parts.length === 0 ? t("nothingToCompare") : t("oneMore")}
             </h2>
             <p className="mt-2 text-muted">
               {parts.length === 0
-                ? `Tick ${MIN_COMPARED} to ${MAX_COMPARED} parts in the list, then press Compare.`
-                : `${parts[0].name} is alone here. Tick another part in the list to compare them.`}
+                ? t("nothingToCompareText", { min: MIN_COMPARED, max: MAX_COMPARED })
+                : t("oneMoreText", { name: parts[0].name })}
             </p>
           </div>
           <AddPartLink product={product} parts={columns}>
-            Choose parts
+            {t("chooseParts")}
           </AddPartLink>
         </Surface>
       )}

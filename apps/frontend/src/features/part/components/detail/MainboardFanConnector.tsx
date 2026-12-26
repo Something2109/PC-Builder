@@ -1,5 +1,7 @@
 import * as MainboardFanConnector from "@pc-builder/shared/part/info/MainboardFanConnector";
 
+import { Label } from "@/i18n/Label";
+
 import { Table } from "../utils/Table";
 
 const MainboardFanConnectorTable = ({
@@ -10,9 +12,15 @@ const MainboardFanConnectorTable = ({
   <Table.Component>
     <Table.Head>
       <Table.Row>
-        <Table.Cell>{MainboardFanConnector.Label.type}</Table.Cell>
-        <Table.Cell>{MainboardFanConnector.Label.connector}</Table.Cell>
-        <Table.Cell>{MainboardFanConnector.Label.count}</Table.Cell>
+        <Table.Cell>
+          <Label of={MainboardFanConnector.Label.type} />
+        </Table.Cell>
+        <Table.Cell>
+          <Label of={MainboardFanConnector.Label.connector} />
+        </Table.Cell>
+        <Table.Cell>
+          <Label of={MainboardFanConnector.Label.count} />
+        </Table.Cell>
       </Table.Row>
     </Table.Head>
     <tbody>

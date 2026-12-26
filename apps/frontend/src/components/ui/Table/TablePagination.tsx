@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { ReactNode } from "react";
 
+import { useLocale, useT } from "@/i18n/client";
+
 interface TablePaginationProps {
   total: number;
   page: number;
@@ -104,8 +106,11 @@ export function TablePagination({
   onPageSizeChange,
   getHref,
   onPageChange,
-  entryLabel = "entries",
+  entryLabel,
 }: TablePaginationProps) {
+  const t = useT("ui");
+  const locale = useLocale();
+
   if (total === 0) return null;
 
   const link = { getHref, onPageChange };
@@ -116,13 +121,16 @@ export function TablePagination({
     <div className="flex flex-col sm:flex-row gap-4 justify-between items-center text-sm text-text/65 mt-4">
       <div className="flex flex-col sm:flex-row items-center gap-2 sm:gap-4">
         <div>
-          Showing page <span className="text-text font-bold">{page}</span> of{" "}
-          <span className="text-text font-bold">{totalPages || 1}</span> (
-          <span className="text-text font-bold">{total}</span> total {entryLabel})
+          {t.rich("pageStatus", {
+            page: <span className="text-text font-bold">{page}</span>,
+            pages: <span className="text-text font-bold">{totalPages || 1}</span>,
+            total: <span className="text-text font-bold">{total.toLocaleString(locale)}</span>,
+            entries: entryLabel ?? t("entries"),
+          })}
         </div>
         {showLimitSelect && (
           <div className="flex items-center gap-1.5">
-            <span>Show</span>
+            <span>{t("show")}</span>
             <select
               value={pageSize}
               onChange={(e) => {
@@ -136,13 +144,13 @@ export function TablePagination({
                 </option>
               ))}
             </select>
-            <span>entries</span>
+            <span>{t("entries")}</span>
           </div>
         )}
       </div>
-      <nav aria-label="Pages" className="flex flex-wrap gap-1.5 items-center select-none">
-        <PageItem page={page - 1} disabled={page <= 1} label="Previous page" {...link}>
-          &larr; Prev
+      <nav aria-label={t("pages")} className="flex flex-wrap gap-1.5 items-center select-none">
+        <PageItem page={page - 1} disabled={page <= 1} label={t("previousPage")} {...link}>
+          &larr; {t("previous")}
         </PageItem>
         {getPageNumbers(page, totalPages).map((p, idx) =>
           typeof p === "string" ? (
@@ -150,13 +158,19 @@ export function TablePagination({
               {p}
             </span>
           ) : (
-            <PageItem key={p} page={p} current={p === page} label={`Page ${p}`} {...link}>
+            <PageItem
+              key={p}
+              page={p}
+              current={p === page}
+              label={t("page", { page: String(p) })}
+              {...link}
+            >
               {p}
             </PageItem>
           )
         )}
-        <PageItem page={page + 1} disabled={page >= totalPages} label="Next page" {...link}>
-          Next &rarr;
+        <PageItem page={page + 1} disabled={page >= totalPages} label={t("nextPage")} {...link}>
+          {t("next")} &rarr;
         </PageItem>
       </nav>
     </div>

@@ -2,6 +2,8 @@
 
 import { useRef, useState } from "react";
 
+import { useT } from "@/i18n/client";
+
 import { mergeClass } from "../mergeClass";
 import DropdownWrapper from "./DropdownWrapper";
 
@@ -40,14 +42,15 @@ export default function SearchSelect({
   defaultValue = "",
   value: controlledValue,
   onChange,
-  placeholder = "Select...",
+  placeholder,
   allowCustom = false,
   clearable = true,
   className,
   inputClassName,
   renderOption,
-  emptyMessage = "No options found",
+  emptyMessage,
 }: Readonly<SearchSelectProps>) {
+  const t = useT("ui");
   const isControlled = controlledValue !== undefined;
 
   const normalizedDefault = defaultValue ?? "";
@@ -102,7 +105,7 @@ export default function SearchSelect({
             id={inputId}
             type="text"
             value={value}
-            placeholder={placeholder}
+            placeholder={placeholder ?? t("select")}
             autoComplete="off"
             onChange={(e) => {
               if (!isControlled) setInternalValue(e.target.value);
@@ -122,7 +125,7 @@ export default function SearchSelect({
               type="button"
               onClick={handleClear}
               className="absolute right-3 top-1/2 -translate-y-1/2 text-text/65 hover:text-text/80 text-lg font-bold"
-              aria-label="Clear selection"
+              aria-label={t("clearSelection")}
             >
               ×
             </button>
@@ -160,13 +163,15 @@ export default function SearchSelect({
           onClick={() => commit(value)}
           className="w-full px-3 py-2 rounded-lg text-left text-sm text-accent-link font-semibold hover:bg-card/5 transition"
         >
-          + Add: &quot;{value}&quot;
+          {t("addCustom", { value })}
         </button>
       )}
 
       {/* Empty state (always show panel when open so user sees the message) */}
       {filtered.length === 0 && !showCustom && isOpen && (
-        <div className="px-3 py-2 text-sm text-text/65 italic">{emptyMessage}</div>
+        <div className="px-3 py-2 text-sm text-text/65 italic">
+          {emptyMessage ?? t("noOptions")}
+        </div>
       )}
     </DropdownWrapper>
   );

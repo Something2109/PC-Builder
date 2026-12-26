@@ -6,30 +6,33 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 
 import { UserPanel, Guard, useAuth } from "@/features/auth";
+import { useT } from "@/i18n/client";
 import { RowWrapper } from "@/ui/Layout/FlexWrapper";
 import { isTopic } from "@/utils/topics";
 
 import { DarkModeButton } from "./Body";
+import { LanguageSwitch } from "./LanguageSwitch";
 
 /** @param topics The topics with articles. The others only show to signed in users, who can write one. */
 export default function Header({ topics }: Readonly<{ topics: string[] }>) {
+  const t = useT("layout");
   const user = useAuth();
   const [navbar, setNavbar] = useState(false);
   const pathname = usePathname();
 
   const navItems = [
-    { title: "Introduction", link: "/introduction" },
-    { title: "Guide", link: "/guide" },
-    { title: "Parts", link: "/part" },
-    { title: "Build PC", link: "/build" },
+    { title: t("introduction"), link: "/introduction" },
+    { title: t("guide"), link: "/guide" },
+    { title: t("parts"), link: "/part" },
+    { title: t("build"), link: "/build" },
   ].filter(({ link }) => !isTopic(link.slice(1)) || user || topics.includes(link.slice(1)));
 
   return (
     <>
       <header className="sticky top-0 z-50 w-full site-header transition-all duration-300">
-        <div className="container mx-auto px-6 h-16 md:h-20 flex flex-row items-center justify-between">
+        <div className="container mx-auto px-4 sm:px-6 h-16 md:h-20 flex flex-row items-center justify-between">
           <Link
-            className="font-bold text-xl md:text-2xl text-accent-link hover:opacity-85 transition-opacity"
+            className="font-bold whitespace-nowrap text-xl md:text-2xl text-accent-link hover:opacity-85 transition-opacity"
             href={"/"}
           >
             PC BUILDER
@@ -64,7 +67,8 @@ export default function Header({ topics }: Readonly<{ topics: string[] }>) {
             </Guard>
           </nav>
 
-          <RowWrapper className="gap-3 items-center">
+          <RowWrapper className="gap-2 sm:gap-3 items-center">
+            <LanguageSwitch />
             <DarkModeButton />
             <div className="hidden sm:block">
               <UserPanel />
@@ -74,7 +78,7 @@ export default function Header({ topics }: Readonly<{ topics: string[] }>) {
               className="button md:hidden! text-sm"
               onClick={() => setNavbar(!navbar)}
             >
-              Menu
+              {t("menu")}
             </button>
           </RowWrapper>
         </div>
@@ -133,7 +137,7 @@ function NavigationButton({
   return (
     <Link
       href={link}
-      className={`px-4 py-2 rounded-xl text-sm font-semibold transition-all duration-200 hover:text-accent-link ${
+      className={`px-2 lg:px-4 py-2 rounded-xl text-sm whitespace-nowrap font-semibold transition-all duration-200 hover:text-accent-link ${
         active ? "bg-accent/10 text-accent-link" : "text-text hover:bg-well"
       }`}
     >

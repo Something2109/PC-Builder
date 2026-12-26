@@ -1,0 +1,45 @@
+/** The pages of the catalog and of the comparison, drawn by the server. */
+export default {
+  directory: "Hardware Directory",
+  directoryMeta: "Browse PC parts by category, with their full specifications.",
+  directoryText: "{total} components in {categories} categories.",
+  seeAll: "See all",
+  backToDirectory: "Back to Hardware Directory",
+
+  list: "{product} Directory",
+  listMeta: "Compare every {product} by its specifications, and add one to your PC build.",
+  listText: "Explore the specifications of every {product}.",
+  filters: "Filters",
+  showing: { one: "Showing {count} item", other: "Showing {count} items" },
+  items: "items",
+  backToList: "Back to {product} Directory",
+
+  pageNotFound: "Page not found",
+  partNotFound: "Part not found",
+  partNotFoundText: "No part has this address. Search for its name, or pick a category above.",
+  partMeta: "Specifications of the {name} {product}. Check that it fits your PC build.",
+  specifications: "Detailed Technical Specifications",
+
+  search: "Search",
+  resultsFor: "Results for “{search}”",
+  resultCount: { one: "{count} result", other: "{count} results" },
+  results: "results",
+  noMatch: "No part matches “{search}”",
+  noMatchEmpty: "No part matches this search",
+  tipSpelling: "Check the spelling, or use fewer words.",
+  tipModel: "Search for the model alone, as “5600X” or “B550”.",
+  tipCategory: "Or browse a category and filter it by brand, socket and more.",
+
+  brand: "Brand: {brand}",
+  details: "Details",
+
+  compare: "Compare {products}",
+  addAnother: "+ Add another",
+  leftOut: "No {product} has this address, so it is left out: {parts}",
+  tooMany: "Only the first {max} parts are compared.",
+  nothingToCompare: "Nothing to compare yet",
+  nothingToCompareText: "Tick {min} to {max} parts in the list, then press Compare.",
+  oneMore: "One more part is needed",
+  oneMoreText: "{name} is alone here. Tick another part in the list to compare them.",
+  chooseParts: "Choose parts",
+} as const;

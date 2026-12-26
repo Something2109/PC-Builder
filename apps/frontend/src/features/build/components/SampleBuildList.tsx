@@ -1,22 +1,27 @@
+"use client";
+
 import { SampleBuild } from "@pc-builder/shared/build/saved";
 
 import BuildTotal from "@/features/retail/components/BuildTotal";
+import { useT } from "@/i18n/client";
 import { EmptyState } from "@/ui/Feedback/EmptyState";
 import { SurfaceLink } from "@/ui/Surface";
 
-import { SAMPLE_USES, groupSamples } from "../utils/samples";
+import { groupSamples } from "../utils/samples";
 
 /** The builds the admins show to everybody, by use. */
 export default function SampleBuildList({ samples }: { samples: SampleBuild[] }) {
+  const t = useT("build");
+
   if (samples.length === 0)
     return (
       <EmptyState
         icon="🖥️"
-        title="There are no sample builds yet"
-        description="You can choose the parts yourself in the planner."
+        title={t("noSamples")}
+        description={t("noSamplesText")}
         showAction
         actionHref="/build"
-        actionLabel="Open the planner"
+        actionLabel={t("openPlanner")}
       />
     );
 
@@ -24,7 +29,7 @@ export default function SampleBuildList({ samples }: { samples: SampleBuild[] })
     <div className="space-y-10">
       {groupSamples(samples).map(({ use, builds }) => (
         <section key={use} className="space-y-4">
-          <h2 className="text-xl font-bold tracking-tight">{SAMPLE_USES[use]}</h2>
+          <h2 className="text-xl font-bold tracking-tight">{t(use)}</h2>
           <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {builds.map(({ name, shareId, partIds }) => (
               <li key={shareId}>
@@ -35,9 +40,7 @@ export default function SampleBuildList({ samples }: { samples: SampleBuild[] })
                   <h3 className="text-lg font-bold wrap-anywhere group-hover:text-accent-link">
                     {name}
                   </h3>
-                  <p className="text-sm text-muted">
-                    {partIds.length} {partIds.length === 1 ? "part" : "parts"}
-                  </p>
+                  <p className="text-sm text-muted">{t("parts", { count: partIds.length })}</p>
                   <div className="mt-auto text-sm">
                     <BuildTotal partIds={partIds} />
                   </div>

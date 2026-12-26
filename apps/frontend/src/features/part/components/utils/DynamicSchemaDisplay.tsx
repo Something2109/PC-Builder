@@ -1,5 +1,10 @@
+"use client";
+
 import React from "react";
 import { z } from "zod";
+
+import { useT } from "@/i18n/client";
+import { Label } from "@/i18n/Label";
 
 import { DynamicFieldDisplay } from "./DynamicFieldDisplay";
 import { Table } from "./Table";
@@ -11,10 +16,11 @@ interface DynamicSchemaDisplayProps {
 }
 
 export function DynamicSchemaDisplay({ schema, labels, defaultValue }: DynamicSchemaDisplayProps) {
+  const t = useT("part");
   const schemaName = schema?.constructor?.name;
 
   if (!defaultValue || (Array.isArray(defaultValue) && defaultValue.length === 0)) {
-    return <span className="text-text/65">No specifications provided.</span>;
+    return <span className="text-text/65">{t("noSpecifications")}</span>;
   }
 
   // ZodObject layout (vertical table)
@@ -33,7 +39,9 @@ export function DynamicSchemaDisplay({ schema, labels, defaultValue }: DynamicSc
 
             return (
               <Table.Row key={key}>
-                <Table.Cell className="font-bold w-1/3">{labels[key] || key}</Table.Cell>
+                <Table.Cell className="font-bold w-1/3">
+                  <Label of={labels[key] || key} />
+                </Table.Cell>
                 <Table.Cell>
                   <DynamicFieldDisplay
                     schema={shape[key] as unknown as z.ZodTypeAny}

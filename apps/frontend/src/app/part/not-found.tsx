@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 
+import { getT } from "@/i18n/server";
 import { NotFoundPanel } from "@/ui/Feedback/NotFoundPanel";
 
-export const metadata: Metadata = { title: "Part not found" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getT("catalog"))("partNotFound") };
+}
 
-export default function NotFound() {
-  return (
-    <NotFoundPanel
-      title="Part not found"
-      description="No part has this address. Search for its name, or pick a category above."
-    />
-  );
+export default async function NotFound() {
+  const t = await getT("catalog");
+
+  return <NotFoundPanel title={t("partNotFound")} description={t("partNotFoundText")} />;
 }

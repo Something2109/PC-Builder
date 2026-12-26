@@ -3,19 +3,21 @@
 import { Products } from "@pc-builder/shared/part";
 import { useRouter } from "next/navigation";
 
+import { useT } from "@/i18n/client";
+
 import { DatedProducts } from "../utils/dated";
 
 const CommonOptions = {
-  "name:asc": "Name (A–Z)",
-  "name:desc": "Name (Z–A)",
-  "price:asc": "Price (low to high)",
-  "price:desc": "Price (high to low)",
-};
+  "name:asc": "sortNameUp",
+  "name:desc": "sortNameDown",
+  "price:asc": "sortPriceUp",
+  "price:desc": "sortPriceDown",
+} as const;
 
 const DateOptions = {
-  "launch_date:desc": "Newest first",
-  "launch_date:asc": "Oldest first",
-};
+  "launch_date:desc": "sortNewest",
+  "launch_date:asc": "sortOldest",
+} as const;
 
 const DEFAULT_SORT = "name:asc";
 
@@ -29,12 +31,13 @@ export function SortSelect({
   params: URLSearchParams;
   onChange: (params: URLSearchParams) => void;
 }) {
+  const t = useT("part");
   const options = DatedProducts.has(part) ? { ...CommonOptions, ...DateOptions } : CommonOptions;
   const current = `${params.get("sort_key")}:${params.get("sort_order") ?? "asc"}`;
 
   return (
     <label className="flex items-center gap-2 text-sm text-text/70">
-      <span>Sort by</span>
+      <span>{t("sortBy")}</span>
       <select
         value={current in options ? current : DEFAULT_SORT}
         onChange={(event) => {
@@ -47,9 +50,9 @@ export function SortSelect({
         }}
         className="bg-well border border-transparent rounded-xl px-3 py-2.5 text-sm font-semibold text-text focus:outline-none focus:border-accent transition-colors cursor-pointer"
       >
-        {Object.entries(options).map(([value, label]) => (
+        {Object.entries(options).map(([value, text]) => (
           <option key={value} value={value}>
-            {label}
+            {t(text)}
           </option>
         ))}
       </select>

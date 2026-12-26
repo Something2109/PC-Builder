@@ -1,5 +1,7 @@
 import * as CaseHardDriveSupport from "@pc-builder/shared/part/info/CaseHardDriveSupport";
 
+import { Label } from "@/i18n/Label";
+
 import { Table } from "../utils/Table";
 
 const CaseHardDriveSupportDisplay = ({
@@ -13,9 +15,15 @@ const CaseHardDriveSupportDisplay = ({
     <Table.Component>
       <Table.Head>
         <Table.Row>
-          <Table.Cell>{CaseHardDriveSupport.Label.place}</Table.Cell>
-          <Table.Cell>{CaseHardDriveSupport.Label.form_factor}</Table.Cell>
-          <Table.Cell>{CaseHardDriveSupport.Label.count}</Table.Cell>
+          <Table.Cell>
+            <Label of={CaseHardDriveSupport.Label.place} />
+          </Table.Cell>
+          <Table.Cell>
+            <Label of={CaseHardDriveSupport.Label.form_factor} />
+          </Table.Cell>
+          <Table.Cell>
+            <Label of={CaseHardDriveSupport.Label.count} />
+          </Table.Cell>
         </Table.Row>
       </Table.Head>
       <tbody>
@@ -24,7 +32,7 @@ const CaseHardDriveSupportDisplay = ({
             <Table.Row key={`drive-${side}-${form_factor}`}>
               {index === 0 && (
                 <Table.Cell className="font-bold" rowSpan={fans.length}>
-                  {side}
+                  <Label of={side} />
                 </Table.Cell>
               )}
               <Table.Cell>{form_factor}</Table.Cell>

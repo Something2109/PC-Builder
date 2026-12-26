@@ -3,6 +3,8 @@
 import { Table, flexRender } from "@tanstack/react-table";
 import React from "react";
 
+import { useT } from "@/i18n/client";
+
 interface DataTableProps<TData> {
   table: Table<TData>;
   isLoading?: boolean;
@@ -25,23 +27,25 @@ declare module "@tanstack/react-table" {
 export function DataTable<TData>({
   table,
   isLoading,
-  loadingMessage = "Loading data...",
-  emptyMessage = "No records found.",
+  loadingMessage,
+  emptyMessage,
   className = "surface overflow-hidden",
   tableClassName = "w-full border-collapse text-left text-sm",
   theadClassName = "bg-background/40 border-b border-border text-text/65 font-bold",
   rowClassName = "hover:bg-accent/5 transition-colors border-b border-border/50",
   onRowClick,
 }: DataTableProps<TData>) {
+  const t = useT("ui");
+
   return (
     <div className={className}>
       {isLoading ? (
         <div className="flex flex-col items-center justify-center py-20 text-muted gap-2">
           <div className="w-6 h-6 border-2 border-accent border-t-transparent rounded-full animate-spin" />
-          <span>{loadingMessage}</span>
+          <span>{loadingMessage ?? t("loadingData")}</span>
         </div>
       ) : table.getRowModel().rows.length === 0 ? (
-        <div className="text-center py-20 text-muted italic">{emptyMessage}</div>
+        <div className="text-center py-20 text-muted italic">{emptyMessage ?? t("noRecords")}</div>
       ) : (
         <div className="overflow-x-auto">
           <table className={tableClassName}>

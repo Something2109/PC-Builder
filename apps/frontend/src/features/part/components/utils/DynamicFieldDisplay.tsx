@@ -1,6 +1,9 @@
+"use client";
+
 import React from "react";
 import { z } from "zod";
 
+import { useT } from "@/i18n/client";
 import { SuffixDisplay, UnitDisplay } from "@/ui/Display";
 
 import { inspectFieldSchema } from "./schemaInspector";
@@ -11,6 +14,8 @@ interface DynamicFieldDisplayProps {
 }
 
 export function DynamicFieldDisplay({ schema, value }: DynamicFieldDisplayProps) {
+  const t = useT("part");
+
   if (value === undefined || value === null) {
     return <span className="text-text/65">-</span>;
   }
@@ -44,7 +49,7 @@ export function DynamicFieldDisplay({ schema, value }: DynamicFieldDisplayProps)
             value ? "bg-success/10 text-success" : "bg-danger/10 text-danger"
           }`}
         >
-          {value ? "Yes" : "No"}
+          {value ? t("yes") : t("no")}
         </span>
       );
 

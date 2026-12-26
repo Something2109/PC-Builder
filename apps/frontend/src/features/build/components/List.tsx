@@ -6,11 +6,13 @@ import { ProductHeading } from "@/features/build/components/ProductHeading";
 import { useBuildContext } from "@/features/build/hooks/BuildContext";
 import { splitIssues } from "@/features/build/utils/status";
 import { partIds } from "@pc-builder/shared/build/saved";
-import { IssueSeverity, filterIssues, formatIssue } from "@pc-builder/shared/build/issue";
+import { IssueSeverity, filterIssues } from "@pc-builder/shared/build/issue";
+import { useIssueText } from "@/features/build/hooks/useIssueText";
 import { useValidation } from "@/features/build/hooks/Validation";
 import { PRICE_COLUMN_CLASS, PartPrice } from "@/features/retail/components/priceColumn";
 import { useOffers } from "@/features/retail/hooks/useOffers";
 import SummaryTable from "@/features/part/components/summary/SummaryTable";
+import { useLabels, useT } from "@/i18n/client";
 import Part, { Product, Products } from "@pc-builder/shared/part";
 import { ColumnDef } from "@tanstack/react-table";
 
@@ -28,6 +30,10 @@ function ProductTypeComponent({ product }: { product: Products }) {
   const { details: context, list, remove: removeProduct } = useBuildContext();
   // The prices of the whole build: one request for every table and the total.
   const offers = useOffers(partIds(list));
+  const { issueText } = useIssueText();
+  const label = useLabels();
+  const t = useT("build");
+  const tRetail = useT("retail");
   const {
     result: { issues },
   } = useValidation();
@@ -40,7 +46,7 @@ function ProductTypeComponent({ product }: { product: Products }) {
   const errorMessages = [
     ...new Set(
       filterIssues(splitIssues(issues).others, { product, severity: IssueSeverity.ERROR }).map(
-        (issue) => formatIssue(issue.code, issue.params as never)
+        issueText
       )
     ),
   ];
@@ -52,7 +58,7 @@ function ProductTypeComponent({ product }: { product: Products }) {
   // One column for both: the widest tables have no room for two.
   const actionColumn: ColumnDef<Part.Summary> = {
     id: "price-and-remove",
-    header: () => "Price",
+    header: () => tRetail("price"),
     cell: ({ row }) => {
       const defaultValue = row.original;
       if (!defaultValue) return null;
@@ -64,7 +70,7 @@ function ProductTypeComponent({ product }: { product: Products }) {
             onClick={() => removeProduct(defaultValue)}
             className="px-3 py-1.5 rounded-lg text-sm font-semibold bg-danger/10 text-danger hover:bg-danger-solid hover:text-on-accent transition-all duration-200 cursor-pointer"
           >
-            Remove
+            {t("remove")}
           </button>
         </div>
       );
@@ -89,7 +95,7 @@ function ProductTypeComponent({ product }: { product: Products }) {
             <span className="text-base group-hover:scale-120 transition-transform duration-250">
               +
             </span>{" "}
-            Choose {Product.Label[product]}
+            {t("choose", { product: label.inline(Product.Label[product]) })}
           </Link>
         ) : (
           <SummaryTable
@@ -119,7 +125,7 @@ function ProductTypeComponent({ product }: { product: Products }) {
               href={`/build/${product}`}
               className="button inline-flex! items-center gap-1.5 text-sm"
             >
-              + Add another {Product.Label[product]}
+              {t("addAnother", { product: label.inline(Product.Label[product]) })}
             </Link>
           </div>
         )}

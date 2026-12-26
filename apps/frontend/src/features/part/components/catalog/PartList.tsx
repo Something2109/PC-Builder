@@ -1,9 +1,11 @@
 import { Products } from "@pc-builder/shared/part";
 
+import { getLabels } from "@/i18n/server";
 import { getAvailableProducts } from "@/utils/catalog";
 
 import { CategoryNav } from "./CategoryNav";
 
+/** In English, translated as the other names. */
 const title: { [key in Products]: string } = {
   [Products.CPU]: "CPU",
   [Products.GPU]: "GPU",
@@ -23,9 +25,12 @@ const title: { [key in Products]: string } = {
 };
 
 export default async function PartList({ path }: { path: string }) {
-  const products = await getAvailableProducts();
+  const [products, label] = await Promise.all([getAvailableProducts(), getLabels()]);
 
   return (
-    <CategoryNav path={path} categories={products.map((part) => ({ part, title: title[part] }))} />
+    <CategoryNav
+      path={path}
+      categories={products.map((part) => ({ part, title: label(title[part]) }))}
+    />
   );
 }

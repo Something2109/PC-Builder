@@ -1,5 +1,7 @@
 import * as MainboardStorageConnector from "@pc-builder/shared/part/info/MainboardStorageConnector";
 
+import { Label } from "@/i18n/Label";
+
 import { Table } from "../utils/Table";
 
 const MainboardStorageConnectorTable = ({
@@ -10,8 +12,12 @@ const MainboardStorageConnectorTable = ({
   <Table.Component>
     <Table.Head>
       <Table.Row>
-        <Table.Cell>{MainboardStorageConnector.Label.form_factor}</Table.Cell>
-        <Table.Cell>{MainboardStorageConnector.Label.count}</Table.Cell>
+        <Table.Cell>
+          <Label of={MainboardStorageConnector.Label.form_factor} />
+        </Table.Cell>
+        <Table.Cell>
+          <Label of={MainboardStorageConnector.Label.count} />
+        </Table.Cell>
       </Table.Row>
     </Table.Head>
     <tbody>

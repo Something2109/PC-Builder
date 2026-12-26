@@ -5,6 +5,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { redirect, usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Dispatch, SetStateAction, createContext, useContext, useEffect } from "react";
 
+import { useT } from "@/i18n/client";
 import axiosInstance from "@/lib/axios";
 import { loginHref } from "@/utils/redirect";
 
@@ -78,6 +79,7 @@ export function AuthRole({
   roles: Roles[];
   children: React.ReactNode;
 }>) {
+  const t = useT("auth");
   const context = useContext(AuthContext);
   const user = context?.user;
 
@@ -85,7 +87,7 @@ export function AuthRole({
 
   if (!user) return <RedirectToLogin />;
 
-  if (!roles.includes(user.role)) return <h1>You are not authorized to access this page</h1>;
+  if (!roles.includes(user.role)) return <h1>{t("notAuthorized")}</h1>;
 
   return children;
 }

@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { cache } from "react";
 
 import SharedBuildView from "@/features/build/components/SharedBuildView";
+import { getT } from "@/i18n/server";
 import { getBackendUrl } from "@/utils/api";
 
 /** The build, or null. The page and its title share one request. */
@@ -23,9 +24,9 @@ const getSharedBuild = cache(async (shareId: string): Promise<SharedBuild | null
 type Params = Promise<{ shareId: string }>;
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
-  const build = await getSharedBuild((await params).shareId);
+  const [build, t] = await Promise.all([getSharedBuild((await params).shareId), getT("ui")]);
   // Whoever has the link can read it, but search engines should not list it.
-  return { title: build?.name ?? "Page not found", robots: { index: false } };
+  return { title: build?.name ?? t("notFoundTitle"), robots: { index: false } };
 }
 
 export default async function SharedBuildPage({ params }: { params: Params }) {

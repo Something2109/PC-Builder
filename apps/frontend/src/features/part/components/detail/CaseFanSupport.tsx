@@ -1,5 +1,7 @@
 import * as CaseFanSupport from "@pc-builder/shared/part/info/CaseFanSupport";
 
+import { Label } from "@/i18n/Label";
+
 import { Table } from "../utils/Table";
 
 export default function CaseFanSupportDisplay({
@@ -13,9 +15,15 @@ export default function CaseFanSupportDisplay({
     <Table.Component>
       <Table.Head>
         <Table.Row>
-          <Table.Cell>{CaseFanSupport.Label.case_side}</Table.Cell>
-          <Table.Cell>{CaseFanSupport.Label.form_factor}</Table.Cell>
-          <Table.Cell>{CaseFanSupport.Label.count}</Table.Cell>
+          <Table.Cell>
+            <Label of={CaseFanSupport.Label.case_side} />
+          </Table.Cell>
+          <Table.Cell>
+            <Label of={CaseFanSupport.Label.form_factor} />
+          </Table.Cell>
+          <Table.Cell>
+            <Label of={CaseFanSupport.Label.count} />
+          </Table.Cell>
         </Table.Row>
       </Table.Head>
       <tbody>
@@ -24,7 +32,7 @@ export default function CaseFanSupportDisplay({
             <Table.Row key={`fan-${side}-${form_factor}`}>
               {index === 0 && (
                 <Table.Cell className="font-bold" rowSpan={fans.length}>
-                  {side}
+                  <Label of={side} />
                 </Table.Cell>
               )}
               <Table.Cell>{form_factor}</Table.Cell>

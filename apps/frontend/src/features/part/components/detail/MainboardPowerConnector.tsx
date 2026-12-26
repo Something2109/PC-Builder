@@ -1,5 +1,7 @@
 import * as MainboardPowerConnector from "@pc-builder/shared/part/info/MainboardPowerConnector";
 
+import { Label } from "@/i18n/Label";
+
 import { Table } from "../utils/Table";
 
 const MainboardPowerConnectorTable = ({
@@ -10,8 +12,12 @@ const MainboardPowerConnectorTable = ({
   <Table.Component>
     <Table.Head>
       <Table.Row>
-        <Table.Cell>{MainboardPowerConnector.Label.type}</Table.Cell>
-        <Table.Cell>{MainboardPowerConnector.Label.count}</Table.Cell>
+        <Table.Cell>
+          <Label of={MainboardPowerConnector.Label.type} />
+        </Table.Cell>
+        <Table.Cell>
+          <Label of={MainboardPowerConnector.Label.count} />
+        </Table.Cell>
       </Table.Row>
     </Table.Head>
     <tbody>

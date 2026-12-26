@@ -11,7 +11,7 @@ const Components: FilterMapping<Mainboard.Filter> = {
       product={product}
       context={context}
       defaultValue={defaultValue as string[]}
-      placeholder="Select Socket"
+      placeholder="selectSocket"
     />
   ),
   form_factor: ({ defaultValue, product, context }) => (
@@ -21,7 +21,7 @@ const Components: FilterMapping<Mainboard.Filter> = {
       product={product}
       context={context}
       defaultValue={defaultValue as string[]}
-      placeholder="Select Mainboard Form Factor"
+      placeholder="selectMainboardFormFactor"
     />
   ),
   ram_form_factor: ({ defaultValue, product, context }) => (
@@ -31,7 +31,7 @@ const Components: FilterMapping<Mainboard.Filter> = {
       product={product}
       context={context}
       defaultValue={defaultValue as string[]}
-      placeholder="Select RAM Form Factor"
+      placeholder="selectRAMFormFactor"
     />
   ),
   ram_interface: ({ defaultValue, product, context }) => (
@@ -41,7 +41,7 @@ const Components: FilterMapping<Mainboard.Filter> = {
       product={product}
       context={context}
       defaultValue={defaultValue as string[]}
-      placeholder="Select RAM Interface"
+      placeholder="selectRAMInterface"
     />
   ),
 };

@@ -2,6 +2,8 @@
 
 import { useId, useMemo, useState } from "react";
 
+import { useT } from "@/i18n/client";
+
 import { mergeClass } from "../mergeClass";
 import DropdownWrapper from "./DropdownWrapper";
 
@@ -70,6 +72,7 @@ export function OptionSelect({
   multiple,
   ...rest
 }: OptionSelectProps) {
+  const t = useT("ui");
   const uid = useId();
   const isControlled = controlledValue !== undefined;
 
@@ -135,16 +138,16 @@ export function OptionSelect({
       if (selectedLabels.length > 0) {
         return selectedLabels.join(", ");
       }
-      return placeholder || (required ? "Select..." : "None");
+      return placeholder || (required ? t("select") : t("none"));
     } else {
       return (
         flat.find((o) => o.value === value)?.label ||
         value ||
         placeholder ||
-        (required ? "Select..." : "None")
+        (required ? t("select") : t("none"))
       );
     }
-  }, [flat, value, placeholder, required]);
+  }, [flat, value, placeholder, required, t]);
 
   const inputId = id ?? labelHtmlFor ?? name ?? uid;
 
@@ -228,7 +231,7 @@ export function OptionSelect({
             className="sr-only"
             {...rest}
           >
-            {!multiple && !required && <option value="">None</option>}
+            {!multiple && !required && <option value="">{t("none")}</option>}
             {flat.map((o) => (
               <option key={o.value} value={o.value}>
                 {o.label}
@@ -284,7 +287,7 @@ export function OptionSelect({
             (Array.isArray(value) ? value.length === 0 : value === "") ? "bg-card/5 text-text" : ""
           )}
         >
-          {multiple ? "Clear All" : "None"}
+          {multiple ? t("clearAll") : t("none")}
         </button>
       )}
 
@@ -343,6 +346,7 @@ export function Select({
   id,
   children,
 }: SelectProps & { children?: React.ReactNode }) {
+  const t = useT("ui");
   const uid = useId();
   const isControlled = controlledValue !== undefined;
 
@@ -417,7 +421,7 @@ export function Select({
               }}
               className="sr-only"
             >
-              {!multiple && !required && <option value="">None</option>}
+              {!multiple && !required && <option value="">{t("none")}</option>}
             </select>
           )}
           <button
@@ -431,8 +435,8 @@ export function Select({
             )}
           >
             {Array.isArray(value)
-              ? value.join(", ") || placeholder || (required ? "Select..." : "None")
-              : value || placeholder || (required ? "Select..." : "None")}
+              ? value.join(", ") || placeholder || (required ? t("select") : t("none"))
+              : value || placeholder || (required ? t("select") : t("none"))}
           </button>
           <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-text/65">
             <svg

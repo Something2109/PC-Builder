@@ -3,10 +3,12 @@
 import { useBuildContext } from "@/features/build/hooks/BuildContext";
 import { useValidation } from "@/features/build/hooks/Validation";
 import { splitIssues } from "@/features/build/utils/status";
+import { useT } from "@/i18n/client";
 
 /** The compatibility at a glance, pinned to the bottom on the screens where its card is far below. */
 export default function MobileStatusBar({ target }: { target: string }) {
   const { list } = useBuildContext();
+  const t = useT("build");
   const { result, validated, pending, error } = useValidation();
 
   if (Object.keys(list).length === 0) return null;
@@ -14,17 +16,17 @@ export default function MobileStatusBar({ target }: { target: string }) {
   const { missing, errors, warnings } = splitIssues(result.issues);
 
   let color = "text-success";
-  let text = missing.length > 0 || warnings > 0 ? "No conflicts found" : "Fully compatible";
+  let text = missing.length > 0 || warnings > 0 ? t("barNoConflicts") : t("barCompatible");
 
   if (error) {
     color = "text-danger";
-    text = "Could not check compatibility";
+    text = t("checkFailed");
   } else if (!validated) {
     color = "text-text/70";
-    text = "Checking...";
+    text = t("checking");
   } else if (errors > 0) {
     color = "text-danger";
-    text = `${errors} issue${errors > 1 ? "s" : ""} found`;
+    text = t("barIssues", { count: errors });
   }
 
   return (
@@ -35,10 +37,13 @@ export default function MobileStatusBar({ target }: { target: string }) {
       <span role="status" className={`font-bold ${color} ${pending ? "opacity-60" : ""}`}>
         {text}
         {validated && !error && missing.length > 0 && (
-          <span className="font-normal text-text/70"> · {missing.length} still to choose</span>
+          <span className="font-normal text-text/70">
+            {" "}
+            · {t("barStillToChoose", { total: missing.length })}
+          </span>
         )}
       </span>
-      <span className="shrink-0 font-semibold text-accent-link">Details</span>
+      <span className="shrink-0 font-semibold text-accent-link">{t("details")}</span>
     </a>
   );
 }

@@ -5,6 +5,8 @@ import { lazy, LazyExoticComponent, Suspense } from "react";
 import { z } from "zod";
 
 import { VerticalCollapsible } from "@/components/ui/Layout/Collapsible";
+import { useT } from "@/i18n/client";
+import { Label } from "@/i18n/Label";
 import { LoadingSpinner } from "@/ui/Feedback/LoadingSpinner";
 
 import { DynamicSchemaDisplay } from "../utils/DynamicSchemaDisplay";
@@ -53,20 +55,24 @@ export function InfoTable<Info extends Infos>({
   info: Infos;
   defaultValue?: Part.Model[Info];
 }>) {
+  const t = useT("part");
+
   if (!defaultValue || (Array.isArray(defaultValue) && defaultValue.length === 0)) return undefined;
 
   const isMultiple = Information.DTO[info] instanceof z.ZodArray;
 
   return (
     <VerticalCollapsible className="surface gap-4 text-wrap p-6">
-      <h4 className="text-lg font-bold text-text/90 tracking-wide">{Information.Label[info]}</h4>
+      <h4 className="text-lg font-bold text-text/90 tracking-wide">
+        <Label of={Information.Label[info]} />
+      </h4>
       <div className="pt-3">
         {isMultiple ? (
           (() => {
             const Component = DetailTableComponent[info] as InfoTableComponent<Info>;
             if (!Component) return null;
             return (
-              <Suspense fallback={<LoadingSpinner text="loading specifications table..." />}>
+              <Suspense fallback={<LoadingSpinner text={t("loadingSpecifications")} />}>
                 <Component key={info} defaultValue={defaultValue} />
               </Suspense>
             );

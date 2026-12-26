@@ -7,6 +7,7 @@ import { useState } from "react";
 import PartPicture from "@/features/part/components/catalog/PartPicture";
 import { PartPrice } from "@/features/retail/components/priceColumn";
 import { useOffers } from "@/features/retail/hooks/useOffers";
+import { useT } from "@/i18n/client";
 import { ChoiceInput } from "@/ui/Input/ChoiceInput";
 import { Surface } from "@/ui/Surface";
 
@@ -20,26 +21,28 @@ export type CompareColumn = ComparedPart & Pick<Part.Model, "image_url">;
 const NAME_CLASS =
   "sticky left-0 z-10 w-32 min-w-32 border-r border-border bg-card p-3 text-left align-top sm:w-56 sm:min-w-56";
 
-const MARKS: Record<RowStatus, string | null> = {
+const MARKS = {
   same: null,
-  different: "≠ Differs",
-  unknown: "? Not known for all",
-};
+  different: { sign: "≠", text: "differs" },
+  unknown: { sign: "?", text: "notKnown" },
+} as const satisfies Record<RowStatus, unknown>;
 
 function SpecRow({ row: { label, cells, status } }: { row: ComparisonRow }) {
+  const t = useT("compare");
+  const mark = MARKS[status];
   const different = status === "different";
 
   return (
     <tr className="*:border-b *:border-border">
       <th scope="row" className={`${NAME_CLASS} font-semibold wrap-anywhere`}>
         {label}
-        {MARKS[status] && (
+        {mark && (
           <span
             className={`mt-0.5 block text-xs ${
               different ? "font-bold text-accent-link" : "font-normal text-muted"
             }`}
           >
-            {MARKS[status]}
+            {mark.sign} {t(mark.text)}
           </span>
         )}
       </th>
@@ -68,6 +71,7 @@ export default function CompareView({
   parts: CompareColumn[];
   groups: ComparisonGroup[];
 }) {
+  const t = useT("compare");
   const [onlyDifferences, setOnlyDifferences] = useState(false);
   const offers = useOffers(parts.map(({ id }) => id));
   const { remove } = useCompare(product);
@@ -85,7 +89,7 @@ export default function CompareView({
         <ChoiceInput
           type="checkbox"
           name="differences"
-          value="Only show differences"
+          value={t("onlyDifferences")}
           checked={onlyDifferences}
           onChange={() => setOnlyDifferences(!onlyDifferences)}
         />
@@ -95,16 +99,16 @@ export default function CompareView({
         {/* It can be focused, so the arrow keys scroll it. */}
         <div
           role="region"
-          aria-label="Comparison"
+          aria-label={t("comparison")}
           tabIndex={0}
           className="overflow-x-auto focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-accent-link"
         >
           <table className="w-full border-separate border-spacing-0 text-sm">
-            <caption className="sr-only">The specifications of the parts, side by side</caption>
+            <caption className="sr-only">{t("caption")}</caption>
             <thead>
               <tr className="*:border-b *:border-border">
                 <th scope="col" className={NAME_CLASS}>
-                  Part
+                  {t("part")}
                 </th>
                 {parts.map(({ id, name, slug, image_url }) => (
                   <th
@@ -126,10 +130,10 @@ export default function CompareView({
                       )}
                       scroll={false}
                       onClick={() => remove(id)}
-                      aria-label={`Remove ${name} from the comparison`}
+                      aria-label={t("removeName", { name })}
                       className="mt-1 inline-block py-2 text-muted hover:text-danger hover:underline"
                     >
-                      ✕ Remove
+                      ✕ {t("remove")}
                     </Link>
                   </th>
                 ))}
@@ -138,7 +142,7 @@ export default function CompareView({
             <tbody>
               <tr className="*:border-b *:border-border">
                 <th scope="row" className={`${NAME_CLASS} font-semibold`}>
-                  Cheapest in stock
+                  {t("cheapest")}
                 </th>
                 {parts.map(({ id }) => (
                   <td key={id} className="p-3 align-top">
@@ -167,9 +171,7 @@ export default function CompareView({
         </div>
         {shown.length === 0 && (
           <p role="status" className="p-6 text-center text-muted">
-            {groups.length === 0
-              ? "No specification of these parts is known yet."
-              : "Every known specification of these parts is the same."}
+            {groups.length === 0 ? t("nothingKnown") : t("allSame")}
           </p>
         )}
       </Surface>
