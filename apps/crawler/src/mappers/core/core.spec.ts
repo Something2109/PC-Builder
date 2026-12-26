@@ -61,6 +61,21 @@ describe("finalize", () => {
     ]);
   });
 
+  it("keeps a count as large as its column", () => {
+    const count = (table: string, row: object) => {
+      const { part } = finalize({
+        part: Products.CPU,
+        brand: "Intel",
+        name: "Xeon",
+        code_name: "6990E+",
+        [table]: [{ ...row, count: 288 }],
+      } as never);
+      return (part as any)[table][0].count;
+    };
+    expect(count(Infos.CPU_CORES, { name: "Efficient-core" })).toBe(288);
+    expect(count(Infos.PSU_CONNECTOR, { type: "SATA" })).toBeUndefined();
+  });
+
   it("refuses a part without a code name", () => {
     expect(finalize({ ...basic, code_name: undefined }).part).toBeNull();
   });
