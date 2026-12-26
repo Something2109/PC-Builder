@@ -2,11 +2,14 @@ import { BadRequestException, Injectable, NotFoundException } from "@nestjs/comm
 import { InjectModel } from "@nestjs/sequelize";
 import * as API from "@pc-builder/shared/API";
 import { Products } from "@pc-builder/shared/part";
+import { normalizeDomain } from "@pc-builder/shared/part/mapper/utils";
 import { CatalogPart, PartMatcher } from "@pc-builder/shared/retailer/matcher";
 import {
   DECIDED_STATUSES,
   MatchStatus,
   RetailDecision,
+  RetailImportItem,
+  RetailImportResult,
   RetailProductRecord,
   RetailProductType,
   RetailQuery,
@@ -45,8 +48,21 @@ export class RetailService {
     private readonly partModel: typeof PartInformation
   ) {}
 
-  /** Save crawled products. The answers of a person are kept. */
-  async save(items: CrawledProduct[]): Promise<void> {
+  /** Save a list of prices, as a crawl of the shops would. */
+  async import(items: RetailImportItem[]): Promise<RetailImportResult> {
+    return this.save(
+      items.map((item) => ({
+        ...item,
+        img: null,
+        retailer: normalizeDomain(new URL(item.link).hostname),
+      })),
+      // A list has no pictures: keep the ones of the crawler.
+      { keepImages: true }
+    );
+  }
+
+  /** Save the products of the shops. The answers of a person are kept. */
+  async save(items: CrawledProduct[], { keepImages = false } = {}): Promise<RetailImportResult> {
     const decided = await this.retailModel.findAll({
       where: { link: items.map(({ link }) => link), status: DECIDED_STATUSES },
     });
@@ -61,10 +77,17 @@ export class RetailService {
     // INSERT ... ON DUPLICATE KEY UPDATE in MySQL
     await this.retailModel.bulkCreate(records, {
       updateOnDuplicate: [
-        ...(["name", "price", "img", "availability"] as const),
+        ...(["name", "price", "availability"] as const),
+        ...(keepImages ? [] : (["img"] as const)),
         ...(["product", "status", "partId"] as const),
       ],
     });
+
+    const counts = Object.fromEntries(
+      Object.values(MatchStatus).map((status) => [status, 0])
+    ) as RetailImportResult;
+    records.forEach(({ status }) => counts[status]++);
+    return counts;
   }
 
   async list(
