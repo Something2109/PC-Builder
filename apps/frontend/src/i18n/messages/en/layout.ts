@@ -15,6 +15,8 @@ export default {
   platform: "Platform",
   builderGuide: "Builder Guide",
   partsDirectory: "Parts Directory",
+  brands: "Brands",
+  shops: "Shops",
   systemBuilder: "System Builder",
   categories: "Categories",
   gpu: "GPU",

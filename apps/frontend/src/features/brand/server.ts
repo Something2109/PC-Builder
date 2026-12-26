@@ -1,11 +1,11 @@
 import * as API from "@pc-builder/shared/API";
-import Part, { Products } from "@pc-builder/shared/part";
+import Part, { generateSlug, Products } from "@pc-builder/shared/part";
 import { BrandDetail, BrandSummary, KindCount, SeriesDetail } from "@pc-builder/shared/part/brand";
 import { RetailOffer, RetailOffers } from "@pc-builder/shared/retailer/Product";
 import { cache } from "react";
 
 import { bestOffer } from "@/features/retail/utils/price";
-import { loadKept } from "@/utils/load";
+import { loadFresh } from "@/utils/load";
 
 /** A series with fewer parts has a page, which the search engines are told to leave out. */
 export const MIN_INDEXED_PARTS = 5;
@@ -35,18 +35,35 @@ export const sumKinds = (kinds: KindCount[]) => ({
   inStock: kinds.reduce((sum, { inStock }) => sum + inStock, 0),
 });
 
-export const getBrands = async () => (await loadKept<BrandSummary[]>(BRANDS)) ?? [];
+export const getBrands = async () => (await loadFresh<BrandSummary[]>(BRANDS)) ?? [];
 
 /** A brand by its address, or null. The page and its title share one request. */
 export const getBrand = cache((slug: string) =>
-  loadKept<BrandDetail>(`${BRANDS}/${encodeURIComponent(slug)}`)
+  loadFresh<BrandDetail>(`${BRANDS}/${encodeURIComponent(slug)}`)
 );
 
 export const getSeries = cache((slug: string, series: string) =>
-  loadKept<SeriesDetail>(
+  loadFresh<SeriesDetail>(
     `${BRANDS}/${encodeURIComponent(slug)}/series/${encodeURIComponent(series)}`
   )
 );
+
+/** The addresses of the brand and of the series of a part. Without an answer there are none. */
+export async function getBrandLinks(
+  name?: string | null,
+  series?: string | null
+): Promise<{ brand?: string; series?: string }> {
+  if (!name) return {};
+  const brand = await getBrand(generateSlug(name)).catch(() => null);
+  // Another brand can have the slug: see withSlugs.
+  if (brand?.name !== name) return {};
+
+  const found = brand.series.find((row) => row.name === series);
+  return {
+    brand: brandHref(brand.slug),
+    ...(found && { series: seriesHref(brand.slug, found.slug) }),
+  };
+}
 
 export type PricedPart = { part: Part.Summary; offer: RetailOffer };
 
@@ -54,12 +71,12 @@ export type PricedPart = { part: Part.Summary; offer: RetailOffer };
 export async function getCheapest(brand: number, limit: number): Promise<PricedPart[] | null> {
   try {
     const query = `brand=${brand}&price_min=1&sort_key=price&sort_order=asc&limit=${limit}`;
-    const parts = await loadKept<API.Payload<Part.Summary>>(`/api/part?${query}`);
+    const parts = await loadFresh<API.Payload<Part.Summary>>(`/api/part?${query}`);
     if (!parts) return null;
     if (parts.list.length === 0) return [];
 
     const ids = parts.list.map(({ id }) => id).join(",");
-    const offers = await loadKept<RetailOffers>(`/api/retail/offers?parts=${ids}`);
+    const offers = await loadFresh<RetailOffers>(`/api/retail/offers?parts=${ids}`);
     if (!offers) return null;
 
     return parts.list.flatMap((part) => {

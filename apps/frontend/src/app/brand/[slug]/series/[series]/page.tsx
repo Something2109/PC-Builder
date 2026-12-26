@@ -19,7 +19,7 @@ import CompareTable from "@/features/compare/components/CompareTable";
 import { getLabels, getT } from "@/i18n/server";
 import { PageHeader } from "@/layout/Page";
 import { LinkTabs } from "@/ui/LinkTabs";
-import { loadKept } from "@/utils/load";
+import { loadFresh } from "@/utils/load";
 import {
   countPages,
   DEFAULT_PAGE_SIZE,
@@ -80,7 +80,7 @@ export default async function SeriesPage({
     ...{ page: String(page), limit: String(limit) },
     ...(onlyInStock && { price_min: "1", sort_key: "price", sort_order: "asc" }),
   });
-  const parts = await loadKept<API.Payload<Part.Summary>>(`/api/part/${kind.part}?${list}`);
+  const parts = await loadFresh<API.Payload<Part.Summary>>(`/api/part/${kind.part}?${list}`);
   if (!parts) return notFound();
 
   const lastPage = countPages(parts.total, limit);

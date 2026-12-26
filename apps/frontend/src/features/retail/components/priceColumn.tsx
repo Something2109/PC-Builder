@@ -1,4 +1,5 @@
 import Part from "@pc-builder/shared/part";
+import { shopName } from "@pc-builder/shared/retailer/shops";
 import { ColumnDef } from "@tanstack/react-table";
 
 import { useT } from "@/i18n/client";
@@ -24,7 +25,7 @@ export function PartPrice({
   return (
     <a
       href={offer.link}
-      title={`${offer.name} (${offer.retailer})`}
+      title={`${offer.name} (${shopName(offer.retailer)})`}
       target="_blank"
       rel="noopener noreferrer nofollow"
       className="font-semibold whitespace-nowrap text-accent-link hover:underline"

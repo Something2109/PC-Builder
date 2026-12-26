@@ -21,6 +21,7 @@ const retail: TextsOf<typeof en> = {
   pricesLoading: "Đang tải giá...",
   noShop: "Chưa có cửa hàng nào có giá cho linh kiện này.",
   priceOf: "Giá ngày {date}",
+  moreAtShop: "Linh kiện khác tại {shop}",
   inStock: "Còn hàng",
   outOfStock: "Hết hàng",
 

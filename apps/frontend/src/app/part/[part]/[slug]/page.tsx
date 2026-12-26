@@ -4,6 +4,7 @@ import { Products, Mapping, Product } from "@pc-builder/shared/part";
 import { notFound } from "next/navigation";
 import React from "react";
 
+import { getBrandLinks } from "@/features/brand/server";
 import CompareBar from "@/features/compare/components/CompareBar";
 import CompareButton from "@/features/compare/components/CompareButton";
 import { InfoTable } from "@/features/part/components/detail/InfoTable";
@@ -40,6 +41,7 @@ export default async function PartDetailPage({ params }: { params: Params }) {
 
   const data = await getPart(part, slug);
   if (!data) return notFound();
+  const links = await getBrandLinks(data.brand, data.series);
 
   const [t, label] = await Promise.all([getT("catalog"), getLabels()]);
 
@@ -60,6 +62,7 @@ export default async function PartDetailPage({ params }: { params: Params }) {
           <PartTable
             defaultValue={data}
             hideName
+            links={links}
             actions={<CompareButton part={{ id: data.id, name: data.name, slug, part }} />}
           />
         </div>

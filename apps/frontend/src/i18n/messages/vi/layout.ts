@@ -17,6 +17,8 @@ const layout: TextsOf<typeof en> = {
   platform: "Khám phá",
   builderGuide: "Hướng dẫn build PC",
   partsDirectory: "Danh mục linh kiện",
+  brands: "Hãng",
+  shops: "Cửa hàng",
   systemBuilder: "Xây dựng cấu hình",
   categories: "Linh kiện",
   gpu: "Card đồ họa",

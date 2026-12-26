@@ -43,7 +43,6 @@ beforeEach(() => {
   });
 });
 
-/** Another name for each test, as the answers are kept. */
 function give(slug: string, brand: Partial<BrandDetail>) {
   answers[`/api/brand/catalog/${slug}`] = {
     ...{ id: 1, name: "Gigabyte", slug, series: [] },

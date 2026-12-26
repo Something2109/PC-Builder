@@ -1,5 +1,9 @@
 "use client";
 
+import { findShop, shopName } from "@pc-builder/shared/retailer/shops";
+import Link from "next/link";
+
+import { shopHref } from "@/features/shop/utils";
 import { useLocale, useT } from "@/i18n/client";
 import { Surface } from "@/ui/Surface";
 import { formatDate } from "@/utils/date";
@@ -37,10 +41,21 @@ export default function PartOffers({ partId }: { partId: string }) {
                   rel="noopener noreferrer nofollow"
                   className="font-semibold text-accent-link hover:underline"
                 >
-                  {retailer}
+                  {shopName(retailer)}
                 </a>
                 <p className="text-sm text-text/65">
                   {t("priceOf", { date: formatDate(updatedAt, locale) })}
+                  {findShop(retailer) && (
+                    <>
+                      {" · "}
+                      <Link
+                        href={shopHref(retailer)}
+                        className="hover:text-accent-link hover:underline"
+                      >
+                        {t("moreAtShop", { shop: shopName(retailer) })}
+                      </Link>
+                    </>
+                  )}
                 </p>
               </div>
               <div className="text-right">

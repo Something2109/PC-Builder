@@ -1,7 +1,6 @@
 # Brand, series and shop pages
 
-**Status:** no product code yet. The work starts when `feat/vietnamese` is merged into
-`claude/wizardly-leavitt-08bb49`, on top of that branch.
+**Status:** built.
 
 **Why:** a visitor who thinks "I want a Gigabyte board" or "what does Hacom have?" has no page to
 start from. A brand is only a filter, and a shop is only a word next to a price.
@@ -135,13 +134,14 @@ them.
 The parts in stock of a brand need nothing new: `GET /api/part?brand=<id>&price_min=1&sort_key=price`
 for the parts, `GET /api/retail/offers` for the shop and the date.
 
-**One rule for "live":** it is written twice today (`RetailService.offers` and `CHEAPEST_PRICE`).
-Step 1 puts one `livePriceWhere()` next to the model for the new queries. The two old places stay,
-and a test checks that all agree on the edge cases.
+**One rule for "live":** `isLive()` in `apps/backend/models/sellers/live.ts`, used by the new queries and
+by the price filter of the lists. `RetailService.offers` does the same in code, as it also gives the
+offers out of stock.
 
 **Speed:** measured on the local data: the counts by brand 9 ms, the parts in stock of the largest
-brand 11 ms, the list of the largest shop 78 ms, as `retailer` has no index. The pages keep the
-answers for 5 minutes, so **no index and no migration for now**. If the shop query passes 200 ms, add
+brand 11 ms, the list of a shop about 120 ms, as `retailer` has no index. **No index
+and no migration for now**, and no cache either: Next gives an old answer to the first visitor after
+a quiet time, which is wrong for prices. If the shop query passes 200 ms, add
 `0008` with an index on (`retailer`, `status`, `availability`).
 
 ## Links
@@ -164,24 +164,24 @@ and Vietnamese from the start: new `brand.ts` and `shop.ts` in
 `apps/frontend/src/i18n/messages/{en,vi}`. Every step ends with type check, lint and the tests of the
 app it touches.
 
-- [ ] **1. API of the brands and series.** `apps/backend/src/brand/{brand.controller,brand.service,brand.module}.ts`,
+- [x] **1. API of the brands and series.** `apps/backend/src/brand/{brand.controller,brand.service,brand.module}.ts`,
       new `brand.service.spec.ts`, new `apps/backend/models/sellers/live.ts`, types in new
       `packages/shared/part/brand.ts`. Tests: counts, slugs (`G.Skill` is `g-skill`, ® and ™),
       equal slugs, unknown brand, series of another brand, series without parts, old price not
       counted.
-- [ ] **2. Brand pages.** New `apps/frontend/src/app/brand/page.tsx`, `app/brand/[slug]/page.tsx`,
+- [x] **2. Brand pages.** New `apps/frontend/src/app/brand/page.tsx`, `app/brand/[slug]/page.tsx`,
       `features/brand/`. Tests: with and without series, nothing in stock, prices which fail to load.
-- [ ] **3. Series pages.** New `app/brand/[slug]/series/[series]/page.tsx`, reusing `CompareTable`.
+- [x] **3. Series pages.** New `app/brand/[slug]/series/[series]/page.tsx`, reusing `CompareTable`.
       Tests: one and two kinds, in stock only, `noindex` below 5 parts, unknown series.
-- [ ] **4. Shops and their API.** New `packages/shared/retailer/shops.ts`,
+- [x] **4. Shops and their API.** New `packages/shared/retailer/shops.ts`,
       `apps/backend/src/retail/{retail.controller,retail.service}.ts` and its spec. Tests: one row
       per part, cheapest with 1, 2 and equal shops, old and out of stock left out, unknown shop. A
       test checks that each website gives its `id` through `normalizeDomain`.
-- [ ] **5. Shop pages.** New `app/shop/page.tsx`, `app/shop/[shop]/page.tsx`, `features/shop/`.
+- [x] **5. Shop pages.** New `app/shop/page.tsx`, `app/shop/[shop]/page.tsx`, `features/shop/`.
       Tests: the tabs of the kinds, pages, empty shop, badge.
-- [ ] **6. Links, sitemap, metadata.** `PartOffers.tsx`, `detail/Part.tsx`, `Footer.tsx`,
+- [x] **6. Links, sitemap, metadata.** `PartOffers.tsx`, `detail/Part.tsx`, `Footer.tsx`,
       `app/page.tsx`, `app/part/page.tsx`, `app/search/page.tsx`, `app/sitemap.ts`.
-- [ ] **7. End-to-end tests.** New `apps/e2e/tests/brands-and-shops.spec.ts`, and new rows in
+- [x] **7. End-to-end tests.** New `apps/e2e/tests/brands-and-shops.spec.ts`, and new rows in
       `apps/e2e/stack/seed.sql` (a brand, a series, a part, offers of `hacom` and `gearvn`), so the
       existing tests keep their prices.
 
