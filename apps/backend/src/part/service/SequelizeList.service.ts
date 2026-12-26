@@ -1,6 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import * as API from "@pc-builder/shared/API";
 import Part, { Infos } from "@pc-builder/shared/part";
+import { PUBLIC_STATUSES } from "@pc-builder/shared/retailer/Product";
 import {
   col,
   DataTypes,
@@ -15,7 +16,7 @@ import {
   where as sequelizeWhere,
 } from "sequelize";
 
-import { ModelScopes, defaultFilter } from "@/models/interface";
+import { ModelScopes, Tables, defaultFilter } from "@/models/interface";
 import { PartInformation } from "@/models/parts";
 
 import { DatabaseListInterface, ModelAttributeList } from "../interface/database.interface";
@@ -45,6 +46,15 @@ function idSubQuery(model: ModelStatic<Model>, where: WhereOptions) {
 
   return literal(`(${sql.replace(/;$/, "")})`);
 }
+
+/**
+ * What a part costs: the cheapest price in stock, as the web shows it (see RetailService.offers).
+ * NULL when no shop has it.
+ */
+const CHEAPEST_PRICE =
+  `(SELECT MIN(\`price\`) FROM \`${Tables.RETAIL_PRODUCT}\` ` +
+  "WHERE `part_id` = `part_information`.`id` AND `availability` = 1 AND `price` > 0 " +
+  `AND \`status\` IN (${PUBLIC_STATUSES.map((status) => `'${status}'`).join(", ")}))`;
 
 const filterToWhereMap: Record<string, ReturnType<typeof col>> = {
   brand: col("brandRelation.name"),
@@ -146,6 +156,7 @@ class SequelizeContext {
   private readonly q?: string;
   private readonly filter_q?: string;
   private readonly infoWhere: WhereOptions<PartInformation>[];
+  private readonly priceWhere: WhereOptions[];
 
   /**
    * Initializes a new instance of the SequelizeContext class.
@@ -167,6 +178,15 @@ class SequelizeContext {
     this.orderOptions = this.buildOrderOptions(options);
     this.InfoModels = this.initializeInfoModels(options, attrs);
     this.infoWhere = this.createInfoWhereOptions(options);
+    this.priceWhere = this.createPriceWhereOptions(options);
+  }
+
+  /** A part without a price is in no range. */
+  private createPriceWhereOptions({ price_min, price_max }: ListOptions): WhereOptions[] {
+    return [
+      ...(price_min === undefined ? [] : [{ [Op.gte]: price_min }]),
+      ...(price_max === undefined ? [] : [{ [Op.lte]: price_max }]),
+    ].map((limit) => sequelizeWhere(literal(CHEAPEST_PRICE), limit));
   }
 
   /**
@@ -208,6 +228,15 @@ class SequelizeContext {
    * @returns The Order array configuration.
    */
   private buildOrderOptions(options: ListOptions): Order {
+    if (options.sort_key === "price") {
+      return [
+        // The parts without a price stay last in both directions.
+        [literal(`${CHEAPEST_PRICE} IS NULL`), "asc"],
+        [literal(CHEAPEST_PRICE), options.sort_order || "asc"],
+        ["name", "asc"],
+        ["id", "asc"],
+      ];
+    }
     if (
       options.sort_key &&
       Part.BasicAttributes.options.includes(options.sort_key as Part.BasicAttributes)
@@ -280,7 +309,9 @@ class SequelizeContext {
     });
 
     const where: WhereOptions<PartInformation> = {
-      [Op.and]: [this.partWhere, ...this.infoWhere].filter(Boolean) as WhereOptions[],
+      [Op.and]: [this.partWhere, ...this.infoWhere, ...this.priceWhere].filter(
+        Boolean
+      ) as WhereOptions[],
     };
 
     const [count, rows] = await Promise.all([

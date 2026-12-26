@@ -20,7 +20,7 @@ const listParts = defineTool({
     product: ProductSchema.optional().describe("Product category; omit to search every category"),
     q: SearchSchema,
     filters: FiltersSchema,
-    sort_key: z.string().min(1).optional().describe("Attribute to sort by, such as name"),
+    sort_key: z.string().min(1).optional().describe("Attribute to sort by, such as name or price"),
     sort_order: z.enum(["asc", "desc"]).optional().describe("Sort direction (default: asc)"),
     ...PaginationShape,
   }),

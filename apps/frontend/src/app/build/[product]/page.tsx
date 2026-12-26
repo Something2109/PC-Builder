@@ -2,7 +2,7 @@
 
 import useProductSummary from "@/features/build/hooks/ProductSummary";
 import { useBuildContext } from "@/features/build/hooks/BuildContext";
-import SummaryTable from "@/features/part/components/summary/SummaryTable";
+import PricedTable from "@/features/retail/components/PricedTable";
 import { SortSelect } from "@/features/part/components/filter/SortSelect";
 import { FilterBar } from "@/features/part/components/filter/FilterBar";
 import Part, { Product } from "@pc-builder/shared/part";
@@ -130,7 +130,7 @@ export default function BuildProductSummary({
         </div>
 
         {/* Product Table */}
-        <SummaryTable part={product} data={data.list} columns={selectColumn} />
+        <PricedTable part={product} data={data.list} columns={selectColumn} />
 
         {/* Pagination */}
         <TablePagination

@@ -5,9 +5,11 @@ import { useRouter } from "next/navigation";
 
 import { DatedProducts } from "../utils/dated";
 
-const NameOptions = {
+const CommonOptions = {
   "name:asc": "Name (A–Z)",
   "name:desc": "Name (Z–A)",
+  "price:asc": "Price (low to high)",
+  "price:desc": "Price (high to low)",
 };
 
 const DateOptions = {
@@ -27,7 +29,7 @@ export function SortSelect({
   params: URLSearchParams;
   onChange: (params: URLSearchParams) => void;
 }) {
-  const options = DatedProducts.has(part) ? { ...NameOptions, ...DateOptions } : NameOptions;
+  const options = DatedProducts.has(part) ? { ...CommonOptions, ...DateOptions } : CommonOptions;
   const current = `${params.get("sort_key")}:${params.get("sort_order") ?? "asc"}`;
 
   return (

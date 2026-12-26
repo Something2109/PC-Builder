@@ -1,6 +1,6 @@
 import { RetailOffer, RetailOffers } from "@pc-builder/shared/retailer/Product";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -27,6 +27,7 @@ function show(children: ReactNode, offers?: RetailOffers) {
 
 beforeEach(() => {
   get.mockReset();
+  localStorage.clear();
 });
 
 describe("PartOffers", () => {
@@ -71,5 +72,37 @@ describe("BuildTotal", () => {
   it("asks nothing for an empty build", () => {
     show(<BuildTotal partIds={[]} />, {});
     expect(get).not.toHaveBeenCalled();
+  });
+});
+
+describe("BuildBudget", () => {
+  const offers = { a: [offer(3000000, "one")] };
+
+  it("tells what is left, then how much is over, and remembers the budget", async () => {
+    show(<BuildTotal partIds={["a"]} withBudget />, offers);
+    const input = await screen.findByLabelText("Budget (₫)");
+    await screen.findByText("3.000.000 ₫");
+
+    fireEvent.change(input, { target: { value: "5000000" } });
+    expect(screen.getByText("2.000.000 ₫ left")).toBeInTheDocument();
+
+    fireEvent.change(input, { target: { value: "2500000" } });
+    expect(screen.getByText("500.000 ₫ over the budget")).toBeInTheDocument();
+    expect(localStorage.getItem("pc-builder:budget")).toBe("2500000");
+  });
+
+  it("compares nothing when the prices cannot be read", async () => {
+    localStorage.setItem("pc-builder:budget", "5000000");
+    show(<BuildTotal partIds={["a"]} withBudget />);
+
+    expect(await screen.findByText("Could not load the prices")).toBeInTheDocument();
+    expect(screen.getByLabelText("Budget (₫)")).toHaveValue(5000000);
+    expect(screen.queryByText(/left|over the budget/)).not.toBeInTheDocument();
+  });
+
+  it("is not on a shared build", async () => {
+    show(<BuildTotal partIds={["a"]} />, offers);
+    await screen.findByText("3.000.000 ₫");
+    expect(screen.queryByLabelText("Budget (₫)")).not.toBeInTheDocument();
   });
 });

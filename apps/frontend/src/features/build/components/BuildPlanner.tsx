@@ -96,7 +96,7 @@ export default function BuildPlanner({ available }: { available: Products[] }) {
                 </div>
               </div>
 
-              <BuildTotal partIds={partIds(list)} />
+              <BuildTotal partIds={partIds(list)} withBudget />
 
               {/* Stats Grid */}
               <div className="grid grid-cols-2 gap-3 text-sm">
