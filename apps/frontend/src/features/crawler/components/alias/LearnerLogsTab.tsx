@@ -6,9 +6,9 @@ import React from "react";
 
 import { DataTable, TablePagination, useServerTable, useTableState } from "@/components/ui/Table";
 import { useNotice } from "@/hooks/useNotice";
+import { NoticeBanner } from "@/ui/Feedback/NoticeBanner";
 
 import { AliasValue, LogQuery, useLearnerLogs, useReviewLog } from "../../hooks/useAliases";
-import { NoticeBanner } from "./NoticeBanner";
 
 /** The guesses of the learner. Selecting one proposes it as a new alias. */
 export function LearnerLogsTab({ onSelect }: { onSelect: (alias: AliasValue) => void }) {

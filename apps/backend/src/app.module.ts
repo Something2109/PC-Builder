@@ -18,6 +18,7 @@ import { CdnModule } from "./cdn/cdn.module";
 import { CrawlerModule } from "./crawler/crawler.module";
 import { MapperModule } from "./mapper/mapper.module";
 import { PartModule } from "./part/part.module";
+import { SavedBuildModule } from "./saved-build/saved-build.module";
 import { SeriesModule } from "./series/series.module";
 import { UserModule } from "./user/user.module";
 import { AppExceptionFilter } from "./utils/filters/exception.filter";
@@ -91,6 +92,7 @@ const sequelizeLogger = new Logger("Sequelize");
     CdnModule,
     PartModule,
     BuildModule,
+    SavedBuildModule,
     UserModule,
     AliasModule,
     MapperModule,

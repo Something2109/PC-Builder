@@ -6,6 +6,7 @@ import React from "react";
 
 import { DataTable, TablePagination, useServerTable, useTableState } from "@/components/ui/Table";
 import { useNotice } from "@/hooks/useNotice";
+import { NoticeBanner } from "@/ui/Feedback/NoticeBanner";
 
 import {
   AliasQuery,
@@ -15,7 +16,6 @@ import {
   useSaveAlias,
 } from "../../hooks/useAliases";
 import { AddAliasForm } from "./AddAliasForm";
-import { NoticeBanner } from "./NoticeBanner";
 
 /** The alias in the form: an existing one with its id, or a new one. */
 export type AliasDraft = Partial<AliasValue> & { id?: number };

@@ -7,5 +7,6 @@ import { PartModule } from "src/part/part.module";
   imports: [PartModule],
   controllers: [BuildController],
   providers: [BuildService],
+  exports: [BuildService],
 })
 export class BuildModule {}

@@ -74,6 +74,7 @@ A NestJS (v11+) application providing a RESTful JSON API.
   - `article/`: Mongoose-powered endpoints for managing rich guides/articles.
   - `auth/`: JWT authentication endpoints, hashing, and token issuing.
   - `build/`: Logic for creating and validating PC builds (evaluates rules for component compatibility).
+  - `saved-build/`: The builds users keep in their account and share with a link.
   - `part/`: Endpoints for parts catalog query, sorting, and details.
   - `user/`: User profile management.
   - `utils/`: NestJS guards (e.g., [role.guard.ts](./apps/backend/src/utils/role/role.guard.ts)), middlewares (e.g., [session.middleware.ts](./apps/backend/src/utils/session.middleware.ts)), and pipes.

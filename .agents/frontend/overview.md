@@ -24,7 +24,7 @@
 
 - Root: [apps/frontend/src/app/](./apps/frontend/src/app/)
   - `/` → `app/page.tsx`
-  - `/build` → `app/build/page.tsx`, with nested `[product]/`
+  - `/build` → `app/build/page.tsx`, with nested `[product]/`, `saved/` (the builds of the account) and `shared/[shareId]/` (a build seen from its link)
   - `/part` → list, with dynamic segments `app/part/[part]/[id]/` and `new/`
   - `/article` → article list and `[id]/` with `edit/`
   - `/[topic]/[part]` → topic/part content and `edit/`

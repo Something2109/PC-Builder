@@ -2,8 +2,8 @@
 
 import { JwtPayload as UserJwtPayload, Roles } from "@pc-builder/shared/user";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { redirect, usePathname, useSearchParams } from "next/navigation";
-import { Dispatch, SetStateAction, createContext, useContext } from "react";
+import { redirect, usePathname, useRouter, useSearchParams } from "next/navigation";
+import { Dispatch, SetStateAction, createContext, useContext, useEffect } from "react";
 
 import axiosInstance from "@/lib/axios";
 import { loginHref } from "@/utils/redirect";
@@ -56,6 +56,21 @@ export function AuthWrapper({
   );
 }
 
+/** Goes to the sign in page, and comes back to this one after. */
+function RedirectToLogin() {
+  const router = useRouter();
+  const href = loginHref(usePathname(), useSearchParams());
+
+  // The server answers with the sign in page at once.
+  if (typeof window === "undefined") redirect(href);
+
+  // In the browser, redirecting while rendering crashes the page when the user has just
+  // logged out, as the log out is changing the page too.
+  useEffect(() => router.replace(href), [router, href]);
+
+  return null;
+}
+
 export function AuthRole({
   children,
   roles,
@@ -65,12 +80,10 @@ export function AuthRole({
 }>) {
   const context = useContext(AuthContext);
   const user = context?.user;
-  const pathname = usePathname();
-  const search = useSearchParams();
 
   if (context?.loading) return;
 
-  if (!user) redirect(loginHref(pathname, search));
+  if (!user) return <RedirectToLogin />;
 
   if (!roles.includes(user.role)) return <h1>You are not authorized to access this page</h1>;
 

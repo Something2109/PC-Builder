@@ -1,8 +1,8 @@
 "use client";
 
 import { Surface } from "@/ui/Surface";
-import Image from "next/image";
 import Link from "next/link";
+import { ProductHeading } from "@/features/build/components/ProductHeading";
 import { useBuildContext } from "@/features/build/hooks/BuildContext";
 import { splitIssues } from "@/features/build/utils/status";
 import { IssueSeverity, filterIssues, formatIssue } from "@pc-builder/shared/build/issue";
@@ -68,18 +68,7 @@ function ProductTypeComponent({ product }: { product: Products }) {
   return (
     <Surface className={errorClass}>
       {/* Category Header */}
-      <div className="flex items-center gap-3 mb-4">
-        <div className="size-9 rounded-xl bg-accent/10 flex items-center justify-center">
-          <Image
-            src={`/images/icons/${product}.png`}
-            alt=""
-            width={20}
-            height={20}
-            className="dark:invert"
-          />
-        </div>
-        <h3 className="text-lg font-bold tracking-tight text-text">{Product.Label[product]}</h3>
-      </div>
+      <ProductHeading product={product} />
 
       {/* Component Selection / Table */}
       <div className="w-full">

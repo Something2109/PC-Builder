@@ -4,7 +4,7 @@ import Build from "@pc-builder/shared/build";
 import Part, { Products } from "@pc-builder/shared/part";
 import { createContext, useContext, useEffect, useReducer, useState } from "react";
 
-import { loadBuild, saveBuild } from "../utils/storage";
+import { SavedRef, loadBuild, loadSavedRef, saveBuild, storeSavedRef } from "../utils/storage";
 
 type DetailMapping<T = Part.DTO> = {
   [key in Products]?: T[];
@@ -130,9 +130,11 @@ function useBuildDetails(defaultValue: Build.Details<Part.Summary>) {
 
   // The server cannot read the saved build, so it is restored after the first render.
   const [restored, setRestored] = useState(false);
+  const [saved, setSaved] = useState<SavedRef | null>(null);
 
   useEffect(() => {
     builder.replace(loadBuild());
+    setSaved(loadSavedRef());
     setDetails();
     setRestored(true);
   }, [builder]);
@@ -140,6 +142,10 @@ function useBuildDetails(defaultValue: Build.Details<Part.Summary>) {
   useEffect(() => {
     if (restored) saveBuild(details);
   }, [restored, details]);
+
+  useEffect(() => {
+    if (restored) storeSavedRef(saved);
+  }, [restored, saved]);
 
   const add = (summary: Part.Summary) => {
     const result = builder.add(summary.part, summary);
@@ -153,26 +159,41 @@ function useBuildDetails(defaultValue: Build.Details<Part.Summary>) {
 
   const clear = () => {
     builder.clear();
+    setSaved(null);
     setDetails();
   };
 
-  return { details, list, add, remove, clear } as const;
+  const open = (details: Build.Details<Part.Summary>, saved: SavedRef | null) => {
+    builder.replace(details);
+    setSaved(saved);
+    setDetails();
+  };
+
+  return { details, list, saved, add, remove, clear, open, setSaved } as const;
 }
 
 type BuildContext = {
   details: Build.Details<Part.Summary>;
   list: Build.List;
+  /** The build of the account being edited, or null for one not saved yet. */
+  saved: SavedRef | null;
   add: (p: Part.Summary) => void;
   remove: (p: Part.Summary) => void;
   clear: () => void;
+  /** Replace every part. */
+  open: (details: Build.Details<Part.Summary>, saved: SavedRef | null) => void;
+  setSaved: (saved: SavedRef | null) => void;
 };
 
 const BuildPartContext = createContext<BuildContext>({
   details: {},
   list: {},
+  saved: null,
   add: () => {},
   remove: () => {},
   clear: () => {},
+  open: () => {},
+  setSaved: () => {},
 });
 
 function BuildProvider({ children }: Readonly<{ children: React.ReactNode }>) {

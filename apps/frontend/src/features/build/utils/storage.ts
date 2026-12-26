@@ -1,7 +1,12 @@
 import Build from "@pc-builder/shared/build";
+import { SavedBuildSummary } from "@pc-builder/shared/build/saved";
 import Part, { Products } from "@pc-builder/shared/part";
 
 const BUILD_STORAGE_KEY = "pc-builder:build";
+const SAVED_REF_STORAGE_KEY = "pc-builder:saved-build";
+
+/** The build of the account that the planner is editing. */
+export type SavedRef = Pick<SavedBuildSummary, "id" | "name">;
 
 type Details = Build.Details<Part.Summary>;
 
@@ -40,5 +45,24 @@ export function saveBuild(details: Details) {
   try {
     if (Object.keys(details).length === 0) localStorage.removeItem(BUILD_STORAGE_KEY);
     else localStorage.setItem(BUILD_STORAGE_KEY, JSON.stringify(details));
+  } catch {}
+}
+
+/** Read which build of the account the planner was editing. */
+export function loadSavedRef(): SavedRef | null {
+  try {
+    const saved = JSON.parse(localStorage.getItem(SAVED_REF_STORAGE_KEY) ?? "null");
+    return typeof saved?.id === "string" && typeof saved.name === "string"
+      ? { id: saved.id, name: saved.name }
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+export function storeSavedRef(saved: SavedRef | null) {
+  try {
+    if (saved) localStorage.setItem(SAVED_REF_STORAGE_KEY, JSON.stringify(saved));
+    else localStorage.removeItem(SAVED_REF_STORAGE_KEY);
   } catch {}
 }

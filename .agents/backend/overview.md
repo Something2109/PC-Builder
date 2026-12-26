@@ -30,6 +30,7 @@
 - `apps/backend/src/alias/`: Aliases of the crawled keys. `alias.service.ts` changes them, `DbAliasRegistry` holds them in memory for the mapper.
 - `apps/backend/src/cdn/`: The only upload route (`POST /api/media/upload`); pictures are encoded again as WebP.
 - `apps/backend/src/build/`: Build workflows and validations, exposes endpoints to compute/validate builds. Validation issue codes: [build_issues.md](./build_issues.md).
+- `apps/backend/src/saved-build/`: The builds kept in the accounts (`saved_build`, part ids only) and their public links (`GET /api/saved-build/shared/:shareId`). The build of another user answers 404.
 - `apps/backend/src/part/`: Parts listing/filtering/detail; includes interfaces and Sequelize services.
 - `apps/backend/src/user/`: User management, guards, pipes, and service.
 
