@@ -139,8 +139,9 @@ by the price filter of the lists. `RetailService.offers` does the same in code, 
 offers out of stock.
 
 **Speed:** measured on the local data: the counts by brand 9 ms, the parts in stock of the largest
-brand 11 ms, the list of a shop about 120 ms, as `retailer` has no index. The pages keep the
-answers for 5 minutes, so **no index and no migration for now**. If the shop query passes 200 ms, add
+brand 11 ms, the list of a shop about 120 ms, as `retailer` has no index. **No index
+and no migration for now**, and no cache either: Next gives an old answer to the first visitor after
+a quiet time, which is wrong for prices. If the shop query passes 200 ms, add
 `0008` with an index on (`retailer`, `status`, `availability`).
 
 ## Links

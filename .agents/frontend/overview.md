@@ -43,7 +43,7 @@
 - Domain Modules: [apps/frontend/src/features/](./apps/frontend/src/features/)
   - `features/part/`: rich detail cards, filters, forms, inputs, summaries, tables
   - `features/build/`: builder forms, list, results, and build validation context
-  - `features/brand/`, `features/shop/`: what the pages of the brands and the shops read; the answers are kept 5 minutes (`utils/load.ts`)
+  - `features/brand/`, `features/shop/`: what the pages of the brands and the shops read, without a cache as they show prices (`utils/load.ts`)
   - `features/compare/`: the parts chosen to compare (kept in the browser), their bar, and the comparison table
   - `features/article/`: display blocks (Image/List/Paragraph/Section) and Notion-style editor
   - `features/auth/`: `LoginForm`, `UserPanel`

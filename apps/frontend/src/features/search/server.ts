@@ -2,7 +2,7 @@ import { SHOPS } from "@pc-builder/shared/retailer/shops";
 
 import { brandHref, getBrandLinks, getBrands } from "@/features/brand/server";
 import { shopHref, siteOf } from "@/features/shop/utils";
-import { loadKept } from "@/utils/load";
+import { loadFresh } from "@/utils/load";
 
 export type FoundPage =
   | { kind: "brand" | "shop"; name: string; href: string }
@@ -27,7 +27,7 @@ export async function findPages(search: string): Promise<FoundPage[]> {
   try {
     const [brands, series] = await Promise.all([
       getBrands(),
-      loadKept<SeriesRow[]>("/api/series?limit=5000"),
+      loadFresh<SeriesRow[]>("/api/series?limit=5000"),
     ]);
     const found = (series ?? []).filter(({ name }) => keyOf(name) === key);
     const seriesPages = await Promise.all(
