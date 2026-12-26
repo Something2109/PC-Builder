@@ -1,5 +1,6 @@
 /** The texts of the basic components, used on every page. */
 export default {
+  somethingWrong: "Something went wrong!",
   tryAgain: "Try again ?",
   errorLogo: "error logo",
 

@@ -1,6 +1,8 @@
 import type { Messages } from "..";
 
 import answers from "./answers";
+import article from "./article";
+import auth from "./auth";
 import build from "./build";
 import catalog from "./catalog";
 import compare from "./compare";
@@ -27,6 +29,8 @@ import ui from "./ui";
  */
 const vi: Messages = {
   answers,
+  article,
+  auth,
   build,
   catalog,
   compare,

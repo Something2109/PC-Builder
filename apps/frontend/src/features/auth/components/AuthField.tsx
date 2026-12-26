@@ -2,10 +2,14 @@
 
 import { ChangeEvent, InputHTMLAttributes } from "react";
 
+import { useAnswers, useT } from "@/i18n/client";
 import { Input } from "@/ui/Input";
 import { mergeClass } from "@/ui/mergeClass";
 
+/** What is wrong with a field, given in English by a schema or by the backend. */
 export function FieldError({ message }: { message: string }) {
+  const answer = useAnswers();
+
   return (
     <p className="text-danger text-sm font-medium px-1 mt-1.5 flex items-center">
       <svg className="w-3.5 h-3.5 mr-1 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
@@ -15,7 +19,7 @@ export function FieldError({ message }: { message: string }) {
           clipRule="evenodd"
         />
       </svg>
-      {message}
+      {answer(message)}
     </p>
   );
 }
@@ -64,6 +68,8 @@ export function AuthField({
   showPasswordState,
   ...rest
 }: AuthFieldProps) {
+  const t = useT("auth");
+
   return (
     <div className="flex flex-col gap-1.5 w-full mt-4">
       <label htmlFor={name} className="text-sm font-semibold text-text/70 px-0.5">
@@ -95,7 +101,7 @@ export function AuthField({
             type="button"
             onClick={onTogglePassword}
             className="absolute right-3 text-text/65 hover:text-text/70 transition-colors focus:outline-none focus:text-text/80 p-1 rounded-lg cursor-pointer"
-            aria-label={showPasswordState ? "Hide password" : "Show password"}
+            aria-label={showPasswordState ? t("hidePassword") : t("showPassword")}
           >
             {showPasswordState ? (
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">

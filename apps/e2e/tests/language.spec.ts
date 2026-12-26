@@ -51,7 +51,7 @@ test.describe("on a phone, in Vietnamese", () => {
   test("the language switch is in sight, and the page does not scroll sideways", async ({
     page,
   }) => {
-    for (const path of ["/", "/build", "/part/cpu"]) {
+    for (const path of ["/", "/build", "/part/cpu", "/search?q=amd", "/auth/login"]) {
       await page.goto(path);
       await expect(page.getByRole("button", { name: "English" })).toBeInViewport({ ratio: 1 });
       const overflow = await page.evaluate(

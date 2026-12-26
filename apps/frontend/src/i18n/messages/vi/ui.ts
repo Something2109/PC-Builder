@@ -2,6 +2,7 @@ import type { TextsOf } from "../../translate";
 import type en from "../en/ui";
 
 const ui: TextsOf<typeof en> = {
+  somethingWrong: "Đã có lỗi xảy ra!",
   tryAgain: "Thử lại",
   errorLogo: "biểu tượng lỗi",
 

@@ -6,8 +6,10 @@ import Link from "next/link";
 import React from "react";
 
 import { Guard } from "@/features/auth";
+import { useLocale, useT } from "@/i18n/client";
 import { ColumnWrapper, RowWrapper } from "@/ui/Layout/FlexWrapper";
 import { mergeClass } from "@/ui/mergeClass";
+import { isTopic } from "@/utils/topics";
 
 const max_char = 180;
 
@@ -16,9 +18,11 @@ function ArticleLink({
   summary,
   ...rest
 }: Omit<Parameters<typeof Link>[0], "href"> & { summary: Summary }) {
+  const t = useT("article");
+  const locale = useLocale();
   const href = `/article/${summary.slug || summary.id}`;
 
-  const formattedDate = new Date(summary.createdAt).toLocaleDateString("en-US", {
+  const formattedDate = new Date(summary.createdAt).toLocaleDateString(locale, {
     month: "short",
     day: "numeric",
     year: "numeric",
@@ -78,9 +82,9 @@ function ArticleLink({
           {/* Tag Badges */}
           <div className="flex flex-wrap gap-2 text-xs font-bold text-muted">
             {summary.topic &&
-              summary.topic.map((t) => (
-                <span key={t} className="text-muted">
-                  {t}
+              summary.topic.map((topic) => (
+                <span key={topic} className="text-muted">
+                  {isTopic(topic) ? t(topic) : topic}
                 </span>
               ))}
             {summary.topic &&

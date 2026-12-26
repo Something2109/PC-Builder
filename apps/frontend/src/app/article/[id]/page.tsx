@@ -7,6 +7,7 @@ import { cache } from "react";
 
 import { ArticleComponent } from "@/features/article/components/Article";
 import { authHeaders, verifyToken } from "@/features/auth/server";
+import { getT } from "@/i18n/server";
 import { getBackendUrl } from "@/utils/api";
 
 /** The article, or null. The page and its title share one request. */
@@ -29,7 +30,7 @@ type Params = Promise<{ id: string }>;
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const article = await getArticle((await params).id);
-  if (!article) return { title: "Page not found" };
+  if (!article) return { title: (await getT("ui"))("notFoundTitle") };
   return { title: article.title, description: article.standfirst || undefined };
 }
 

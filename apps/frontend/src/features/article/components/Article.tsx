@@ -7,8 +7,10 @@ import { useRouter } from "next/navigation";
 import React, { useEffect, useState } from "react";
 
 import { Guard } from "@/features/auth";
+import { useLocale, useT } from "@/i18n/client";
 import axiosInstance from "@/lib/axios";
 import { mergeClass } from "@/ui/mergeClass";
+import { isTopic } from "@/utils/topics";
 
 import { List } from "./display/List";
 import { Paragraph } from "./display/Paragraph";
@@ -95,6 +97,8 @@ function extractSections(
 }
 
 function ArticleComponent({ article }: { article: Article }) {
+  const t = useT("article");
+  const locale = useLocale();
   const router = useRouter();
   const [activeSectionId, setActiveSectionId] = useState<string>("");
   const [isDeleting, setIsDeleting] = useState(false);
@@ -164,7 +168,7 @@ function ArticleComponent({ article }: { article: Article }) {
     }
   };
 
-  const formattedDate = new Date(article.createdAt).toLocaleDateString("en-US", {
+  const formattedDate = new Date(article.createdAt).toLocaleDateString(locale, {
     year: "numeric",
     month: "long",
     day: "numeric",
@@ -177,7 +181,7 @@ function ArticleComponent({ article }: { article: Article }) {
         {article.cover ? (
           <img
             src={article.cover}
-            alt="Article cover"
+            alt={t("cover")}
             className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
           />
         ) : (
@@ -202,9 +206,12 @@ function ArticleComponent({ article }: { article: Article }) {
         {/* Breadcrumb / Topic Badge */}
         <div className="flex flex-wrap items-center gap-2 mb-4 text-sm font-semibold text-muted">
           {article.topic &&
-            article.topic.map((t) => (
-              <span key={t} className="px-3 py-1 bg-well text-muted rounded-full capitalize">
-                {t}
+            article.topic.map((topic) => (
+              <span
+                key={topic}
+                className="px-3 py-1 bg-well text-muted rounded-full capitalize lang-vi:normal-case"
+              >
+                {isTopic(topic) ? t(topic) : topic}
               </span>
             ))}
           {article.part &&
@@ -250,7 +257,7 @@ function ArticleComponent({ article }: { article: Article }) {
             {article.content.length > 0 ? (
               <ContentListComponent parent={ContentName.Section} contents={article.content} />
             ) : (
-              <div className="py-12 text-center text-muted">This article has no content yet.</div>
+              <div className="py-12 text-center text-muted">{t("empty")}</div>
             )}
           </div>
 
@@ -258,7 +265,7 @@ function ArticleComponent({ article }: { article: Article }) {
           <div className="lg:col-span-4 space-y-8 lg:sticky lg:top-24 h-fit">
             {/* Meta Card */}
             <div className="bg-well backdrop-blur-sm border border-border rounded-2xl p-5 md:p-6 space-y-4">
-              <h3 className="text-sm font-bold text-muted">Article Details</h3>
+              <h3 className="text-sm font-bold text-muted">{t("details")}</h3>
 
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-full bg-accent/10 flex items-center justify-center text-accent-link font-bold select-none text-sm shadow-inner">
@@ -266,26 +273,30 @@ function ArticleComponent({ article }: { article: Article }) {
                 </div>
                 <div>
                   <p className="text-sm font-semibold text-text">{article.author}</p>
-                  <p className="text-sm text-muted">Author</p>
+                  <p className="text-sm text-muted">{t("author")}</p>
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-4 pt-2 border-t border-border text-sm">
                 <div>
-                  <p className="text-muted">Published</p>
+                  <p className="text-muted">{t("publishedOn")}</p>
                   <p className="font-semibold text-text mt-0.5">{formattedDate}</p>
                 </div>
                 <div>
-                  <p className="text-muted">Read Time</p>
-                  <p className="font-semibold text-text mt-0.5">~{readingTime} min</p>
+                  <p className="text-muted">{t("readTime")}</p>
+                  <p className="font-semibold text-text mt-0.5">
+                    {t("minutes", { minutes: readingTime })}
+                  </p>
                 </div>
                 <div>
-                  <p className="text-muted">Views</p>
+                  <p className="text-muted">{t("views")}</p>
                   <p className="font-semibold text-text mt-0.5">{article.views || 0}</p>
                 </div>
                 <div>
-                  <p className="text-muted">Status</p>
-                  <p className="font-semibold text-text mt-0.5 capitalize">{article.status}</p>
+                  <p className="text-muted">{t("status")}</p>
+                  <p className="font-semibold text-text mt-0.5 capitalize lang-vi:normal-case">
+                    {article.status === "published" ? t("published") : article.status}
+                  </p>
                 </div>
               </div>
 
@@ -325,7 +336,7 @@ function ArticleComponent({ article }: { article: Article }) {
             {/* Table of Contents Sidebar */}
             {sections.length > 0 && (
               <div className="hidden lg:block space-y-4">
-                <h3 className="text-sm font-bold text-muted">Table of Contents</h3>
+                <h3 className="text-sm font-bold text-muted">{t("contents")}</h3>
                 <nav className="flex flex-col border-l border-border">
                   {sections.map((sec) => (
                     <Link

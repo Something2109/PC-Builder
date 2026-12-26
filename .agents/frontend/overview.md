@@ -59,6 +59,8 @@
 - The texts are in `i18n/messages/<language>/<feature>.ts`. English is the source: a key missing in Vietnamese is a type error. The words to use in Vietnamese are listed in `i18n/messages/vi/index.ts`.
 - Read them with `await getT("home")` (`i18n/server`) in a server component, and `useT("ui")` (`i18n/client`) in a client one. `t("page", { page })` fills `{page}`; `t.rich` accepts elements; a text `{ one, other }` follows its `count`.
 - Only the texts of the current language are sent to the browser, without the features read on the server alone (`ServerName` in `i18n/messages/index.ts`).
+- What `packages/shared` or the backend gives in English is translated in the frontend, by its English text or its code, and stays in English when it is not listed: the names of the products and specifications (`<Label of="PSU" />`, `useLabels`, `getLabels`, in `messages/vi/labels.ts`), the errors and the messages of the zod schemas (`useAnswers`, in `messages/vi/answers.ts`), and the compatibility issues (`useIssueText`, in `messages/vi/issue.ts`). A new name or issue code without a translation fails a test or the type check.
+- `lang-vi:` is a Tailwind variant for a style of the Vietnamese pages only.
 - The admin pages, and what comes from the database, are not translated.
 
 ### Images

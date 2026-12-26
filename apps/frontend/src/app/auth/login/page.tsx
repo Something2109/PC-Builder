@@ -4,11 +4,13 @@ import { redirect } from "next/navigation";
 
 import { CredentialsForm } from "@/features/auth";
 import { verifyToken } from "@/features/auth/server";
+import { getT } from "@/i18n/server";
 import { safeRedirect } from "@/utils/redirect";
 
-export const metadata: Metadata = {
-  title: "Log in",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT("auth");
+  return { title: t("logIn") };
+}
 
 export default async function LoginPage({
   searchParams,

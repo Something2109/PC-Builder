@@ -6,6 +6,8 @@ import { AxiosError, AxiosResponse } from "axios";
 import { useState } from "react";
 
 import { useAuth } from "@/features/auth/hooks/useAuth";
+import { useAnswers, useT } from "@/i18n/client";
+import { ClientTexts } from "@/i18n/messages";
 import axiosInstance from "@/lib/axios";
 import { PrimaryButton } from "@/ui/Button";
 import { NotificationBar } from "@/ui/Feedback/NotificationBar";
@@ -21,25 +23,25 @@ const Empty: Values = { currentPassword: "", newPassword: "", confirm: "" };
 const Fields = [
   {
     name: "currentPassword",
-    label: "Current password",
+    label: "currentPassword",
     autoComplete: "current-password",
     listenTo: [],
   },
   {
     name: "newPassword",
-    label: "New password",
+    label: "newPassword",
     autoComplete: "new-password",
     listenTo: ["currentPassword"],
   },
   {
     name: "confirm",
-    label: "Confirm new password",
+    label: "confirmNewPassword",
     autoComplete: "new-password",
     listenTo: ["newPassword"],
   },
 ] satisfies {
   name: keyof Values;
-  label: string;
+  label: keyof ClientTexts["auth"];
   autoComplete: string;
   listenTo: (keyof Values)[];
 }[];
@@ -71,6 +73,8 @@ function getPasswordError(response?: Pick<AxiosResponse, "status" | "data">): Pa
 
 /** The form to change the password of the signed in user. */
 export function ChangePasswordForm() {
+  const t = useT("auth");
+  const answer = useAnswers();
   const user = useAuth();
   const [error, setError] = useState<PasswordError>({});
   const [changed, setChanged] = useState(false);
@@ -105,15 +109,13 @@ export function ChangePasswordForm() {
         form.handleSubmit();
       }}
     >
-      <h2 className="text-xl font-bold font-heading text-text">Change password</h2>
-      <p className="text-sm text-text/70">
-        Your other devices will be logged out. It can take up to 30 minutes.
-      </p>
+      <h2 className="text-xl font-bold font-heading text-text">{t("changePassword")}</h2>
+      <p className="text-sm text-text/70">{t("changePasswordText")}</p>
 
       <div role="status">
         {changed && (
           <NotificationBar
-            message="Your password is changed."
+            message={t("passwordChanged")}
             remove={() => setChanged(false)}
             alert={false}
           />
@@ -121,7 +123,7 @@ export function ChangePasswordForm() {
       </div>
       <div role="alert">
         {error.message && (
-          <NotificationBar message={error.message} remove={() => setError({})} alert />
+          <NotificationBar message={answer(error.message)} remove={() => setError({})} alert />
         )}
       </div>
 
@@ -151,7 +153,7 @@ export function ChangePasswordForm() {
             return (
               <div className="flex flex-col">
                 <AuthField
-                  label={label}
+                  label={t(label)}
                   name={field.name}
                   type={showPassword ? "text" : "password"}
                   autoComplete={autoComplete}
@@ -178,7 +180,7 @@ export function ChangePasswordForm() {
       <form.Subscribe selector={(state) => state.isSubmitting}>
         {(pending) => (
           <PrimaryButton type="submit" disabled={pending} className="w-full mt-6">
-            {pending ? "Changing the password..." : "Change password"}
+            {pending ? t("changingPassword") : t("changePassword")}
           </PrimaryButton>
         )}
       </form.Subscribe>

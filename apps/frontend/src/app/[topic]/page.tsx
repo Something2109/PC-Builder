@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 
 import { ArticleIndex } from "@/features/article/components/ArticleIndex";
 import { getArticleLists } from "@/features/article/server";
+import { getT } from "@/i18n/server";
 import { isTopic } from "@/utils/topics";
 
 export async function generateMetadata({
@@ -12,23 +13,29 @@ export async function generateMetadata({
   params: Promise<{ topic: string }>;
 }): Promise<Metadata> {
   const { topic } = await params;
-  if (!isTopic(topic)) return { title: "Page not found" };
+  if (!isTopic(topic)) return { title: (await getT("ui"))("notFoundTitle") };
+
+  const t = await getT("article");
+  const name = t(topic);
 
   return {
-    title: topic.charAt(0).toUpperCase() + topic.slice(1),
-    description: `Tutorials and articles about the ${topic} topic.`,
+    title: name.charAt(0).toUpperCase() + name.slice(1),
+    description: t("topicText", { topic: name }),
   };
 }
 
 export default async function TopicPage({ params }: { params: Promise<{ topic: string }> }) {
   const { topic } = await params;
   const lists = await getArticleLists({ topic });
-  if (!lists) return notFound();
+  if (!lists || !isTopic(topic)) return notFound();
+
+  const t = await getT("article");
+  const name = t(topic);
 
   return (
     <ArticleIndex
-      title={<span className="capitalize">{topic}</span>}
-      description={`Tutorials and articles about the ${topic} topic.`}
+      title={<span className="capitalize lang-vi:normal-case">{name}</span>}
+      description={t("topicText", { topic: name })}
       articles={lists.articles}
       drafts={lists.drafts}
       newHref={lists.isEditor ? `/article/new?${new URLSearchParams({ topic })}` : undefined}

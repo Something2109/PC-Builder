@@ -2,6 +2,7 @@ import { Summary } from "@pc-builder/shared/article";
 import { ComponentProps, ReactNode } from "react";
 
 import { EmptyState } from "@/components/ui/Feedback/EmptyState";
+import { getT } from "@/i18n/server";
 import { PageHeader } from "@/layout/Page";
 import { PrimaryLink } from "@/ui/Button";
 
@@ -12,17 +13,13 @@ import { ArticleLink } from "./ArticleLink";
  * @param drafts The unpublished articles, for those who can edit them.
  * @param newHref Where to write an article. Leave it out when the user cannot.
  */
-export function ArticleIndex({
+export async function ArticleIndex({
   title,
   description,
   articles,
   drafts = [],
   newHref,
-  empty = {
-    title: "There are no articles in this topic yet",
-    description: "Please come back later or contribute a new article.",
-    actionLabel: "Write the first article",
-  },
+  empty,
 }: Readonly<{
   title: ReactNode;
   description: ReactNode;
@@ -31,6 +28,8 @@ export function ArticleIndex({
   newHref?: string;
   empty?: Pick<ComponentProps<typeof EmptyState>, "title" | "description" | "actionLabel">;
 }>) {
+  const t = await getT("article");
+
   return (
     <div className="w-full max-w-6xl mx-auto space-y-8">
       <PageHeader
@@ -46,7 +45,14 @@ export function ArticleIndex({
           ))}
         </div>
       ) : (
-        <EmptyState {...empty} showAction={!!newHref} actionHref={newHref} />
+        <EmptyState
+          title={t("noneInTopic")}
+          description={t("comeBack")}
+          actionLabel="Write the first article"
+          {...empty}
+          showAction={!!newHref}
+          actionHref={newHref}
+        />
       )}
 
       {drafts.length > 0 && (

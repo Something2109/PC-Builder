@@ -90,6 +90,8 @@
 }
 
 @custom-variant dark (&:where(.dark, .dark *));
+/* Vietnamese only has a capital letter at the start. */
+@custom-variant lang-vi (&:where(:lang(vi)));
 
 @layer base {
   body {
