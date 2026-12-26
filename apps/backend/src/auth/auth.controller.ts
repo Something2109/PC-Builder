@@ -12,7 +12,7 @@ import {
   UsePipes,
 } from "@nestjs/common";
 import { Session, Tokens } from "@pc-builder/shared/API";
-import { LogInOptions } from "@pc-builder/shared/user";
+import { LogInOptions, SignUpOptions } from "@pc-builder/shared/user";
 import { CookieOptions, Request, Response } from "express";
 import { getAccessToken, getRefreshToken } from "src/utils/auth/tokens";
 import { ZodValidationPipe } from "src/utils/utils.modules";
@@ -26,11 +26,11 @@ export class AuthController {
 
   @UseGuards(new LoginAuthorizationGuard())
   @Post("signup")
-  @UsePipes(new ZodValidationPipe(LogInOptions))
+  @UsePipes(new ZodValidationPipe(SignUpOptions))
   async signUp(
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
-    @Body() payload: LogInOptions
+    @Body() payload: SignUpOptions
   ) {
     const { user, tokens } = await this.authService.signUp(payload.username, payload.password);
 

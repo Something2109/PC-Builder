@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { loginHref, safeRedirect } from "./redirect";
+import { loginHref, safeRedirect, signUpHref } from "./redirect";
 
 describe("safeRedirect", () => {
   it.each([
@@ -13,6 +13,7 @@ describe("safeRedirect", () => {
     "evil.example",
     "",
     "/auth/login?redirect=/part",
+    "/auth/signup?redirect=/part",
     undefined,
     null,
   ])("gives the home page for %j", (target) => expect(safeRedirect(target)).toBe("/"));
@@ -23,6 +24,13 @@ describe("safeRedirect", () => {
     expect(safeRedirect("/part/cpu?socket=AM4&page=2#list")).toBe(
       "/part/cpu?socket=AM4&page=2#list"
     ));
+});
+
+describe("signUpHref", () => {
+  it("comes back to the page too", () => {
+    expect(signUpHref("/build?a=1")).toBe("/auth/signup?redirect=%2Fbuild%3Fa%3D1");
+    expect(signUpHref("/")).toBe("/auth/signup");
+  });
 });
 
 describe("loginHref", () => {

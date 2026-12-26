@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 import { redirect } from "next/navigation";
 
-import { LoginForm } from "@/features/auth";
+import { CredentialsForm } from "@/features/auth";
 import { verifyToken } from "@/features/auth/server";
 import { safeRedirect } from "@/utils/redirect";
 
@@ -21,5 +21,5 @@ export default async function LoginPage({
 
   if (user) redirect(pathname);
 
-  return <LoginForm pathname={pathname} />;
+  return <CredentialsForm mode="login" pathname={pathname} />;
 }

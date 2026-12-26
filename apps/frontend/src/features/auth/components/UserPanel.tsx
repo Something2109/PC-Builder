@@ -6,7 +6,7 @@ import { useState } from "react";
 import { useAuth, useLogoutAction } from "@/features/auth";
 import { Button, RedirectButton } from "@/ui/Button";
 import { ColumnWrapper } from "@/ui/Layout/FlexWrapper";
-import { loginHref, LoginPath } from "@/utils/redirect";
+import { isAuthForm, loginHref } from "@/utils/redirect";
 
 export function UserPanel() {
   const user = useAuth();
@@ -15,7 +15,7 @@ export function UserPanel() {
   const pathname = usePathname();
   const search = useSearchParams();
 
-  if (pathname === LoginPath) return;
+  if (isAuthForm(pathname)) return;
 
   if (!user) return <RedirectButton href={loginHref(pathname, search)}>Log in</RedirectButton>;
 
