@@ -5,8 +5,6 @@ export default {
   build: "Build PC",
   menu: "Menu",
   darkMode: "Toggle dark mode",
-  light: "light",
-  dark: "dark",
 
   logIn: "Log in",
   account: "Account",

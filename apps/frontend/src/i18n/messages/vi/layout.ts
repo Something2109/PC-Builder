@@ -8,8 +8,6 @@ const layout: TextsOf<typeof en> = {
   build: "Build PC",
   menu: "Menu",
   darkMode: "Đổi giao diện sáng/tối",
-  light: "sáng",
-  dark: "tối",
 
   logIn: "Đăng nhập",
   account: "Tài khoản",
