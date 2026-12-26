@@ -26,6 +26,8 @@
   - `/` → `app/page.tsx`
   - `/build` → `app/build/page.tsx`, with nested `[product]/`, `saved/` (the builds of the account) and `shared/[shareId]/` (a build seen from its link)
   - `/compare/[part]?parts=slug,slug` → `app/compare/[part]/page.tsx`, 2 to 4 parts of one kind side by side
+  - `/brand`, `/brand/[slug]`, `/brand/[slug]/series/[series]` → the brands, with their kinds of parts, series and prices in stock
+  - `/shop`, `/shop/[shop]` → the shops of `packages/shared/retailer/shops.ts`, with what they have in stock
   - `/part` → list, with dynamic segments `app/part/[part]/[id]/` and `new/`
   - `/article` → article list and `[id]/` with `edit/`
   - `/[topic]/[part]` → topic/part content and `edit/`
@@ -41,6 +43,7 @@
 - Domain Modules: [apps/frontend/src/features/](./apps/frontend/src/features/)
   - `features/part/`: rich detail cards, filters, forms, inputs, summaries, tables
   - `features/build/`: builder forms, list, results, and build validation context
+  - `features/brand/`, `features/shop/`: what the pages of the brands and the shops read; the answers are kept 5 minutes (`utils/load.ts`)
   - `features/compare/`: the parts chosen to compare (kept in the browser), their bar, and the comparison table
   - `features/article/`: display blocks (Image/List/Paragraph/Section) and Notion-style editor
   - `features/auth/`: `LoginForm`, `UserPanel`
