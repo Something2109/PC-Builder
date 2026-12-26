@@ -5,6 +5,7 @@ import Deepcool from "./deepcool";
 import Gigabyte from "./gigabyte";
 import GSkill from "./gskill";
 import Intel from "./intel";
+import Jonsbo from "./jonsbo";
 import Kingston from "./kingston";
 import Lexar from "./lexar";
 import MSI from "./msi";
@@ -18,6 +19,7 @@ export const BrandMappers: Record<string, BrandMapper> = {
   gigabyte: Gigabyte,
   gskill: GSkill,
   intel: Intel,
+  jonsbo: Jonsbo,
   kingston: Kingston,
   lexar: Lexar,
   msi: MSI,
