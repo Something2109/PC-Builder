@@ -14,7 +14,7 @@ const mapping: { [key in Products]?: string } = {
   [Products.HDD]: "o-cung-hdd",
   [Products.PSU]: "psu-nguon-may-tinh",
   [Products.CASE]: "case-vo-may-tinh",
-  [Products.COOLER]: "tan-nhiet-khi",
+  [Products.COOLER]: "tan-nhiet-khi-cpu",
   [Products.AIO]: "all-in-one",
   [Products.FAN]: "tan-nhiet-case",
 };
@@ -39,9 +39,9 @@ const CrawlInfo: APIWebsiteInfo<Element, RetailProductType> = {
 
     if (itemContainer) {
       const raw = [...dom.querySelectorAll(".p-item")];
-      const currentPage = Number(dom.querySelector(".paging-link.active")?.textContent);
+      const page = Number(info.data.init.url.searchParams.get("page"));
 
-      return { raw, next: [this.path!(info.product, currentPage + 1)!] };
+      return { raw, next: raw.length ? [this.path!(info.product, page + 1)!] : [] };
     }
 
     if (dom.querySelector(".alert-mess")) return [];

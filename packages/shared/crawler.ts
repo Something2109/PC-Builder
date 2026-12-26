@@ -135,6 +135,16 @@ export const ScraperInfoSchema = z.object({
   supportedProducts: z.array(ProductSchema).optional(),
 });
 
+/** When the shops are crawled by themselves. */
+export type CrawlSchedule = {
+  /** Null when the schedule is off. */
+  next: string | null;
+  shops: string[];
+  running: boolean;
+  /** The mistake in the settings which turned it off. */
+  error?: string;
+};
+
 // Infer types from Zod schemas
 export type SerializedError = z.infer<typeof SerializedErrorSchema>;
 export type CrawlStartPayload = z.infer<typeof CrawlStartSchema>;

@@ -70,6 +70,7 @@ class Crawler<Raw, Final = Raw, Fetched = Response> {
    * @param products Optional list of products to start crawling with.
    * @returns A promise resolved once every request (including the links found while crawling)
    * has settled and the output, monitor and error handler have flushed.
+   * @throws When a website refused the requests, which stopped its crawl.
    */
   async crawl(products?: Products[]): Promise<void> {
     const crawlStream = new CrawlStream(this.info, {
@@ -100,6 +101,9 @@ class Crawler<Raw, Final = Raw, Fetched = Response> {
     this.input.push(null);
 
     await Promise.race([Promise.all(sinks.map((sink) => finished(sink))), failed]);
+
+    // What was found before is kept, but the crawl is not complete.
+    crawlStream.refusals.checkAll();
   }
 
   /**

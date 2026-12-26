@@ -35,21 +35,17 @@ const CrawlInfo: APIWebsiteInfo<Element, RetailProductType> = {
 
   async extract(response, info) {
     const dom = new JSDOM(await response.text()).window.document;
-    const itemContainer = dom.querySelector(".product-list-container");
+    // By its id: the related products are in a list with the same class.
+    // It is not there after the last page.
+    const list = [...dom.querySelectorAll("#js-product-list-container .p-item")];
 
-    if (itemContainer) {
-      const list = [...itemContainer.querySelectorAll(".p-item")];
+    const url = new URL(info.request as string);
+    const page = Number(url.searchParams.get("page"));
 
-      const url = new URL(info.request as string);
-      const page = Number(url.searchParams.get("page"));
-
-      return {
-        raw: list,
-        next: list.length ? [this.path!(info.product, page + 1)!] : [],
-      };
-    }
-
-    throw new Error(`There's possibly a change in the API of ${domain}`);
+    return {
+      raw: list,
+      next: list.length ? [this.path!(info.product, page + 1)!] : [],
+    };
   },
 
   async parse(raw) {

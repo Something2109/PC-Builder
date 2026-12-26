@@ -22,6 +22,9 @@ services:
       - BACKEND_URL=http://nestjs-prod:3000/api
       - CRAWLER_INGEST_TOKEN=${CRAWLER_INGEST_TOKEN:?error}
       - CRAWLER_LOG_DIR=/usr/local/app/apps/crawler/logs
+      # Crawl the shops every day at this time in Vietnam. Off when empty.
+      - CRAWL_TIME=${CRAWL_TIME:-}
+      - CRAWL_SHOPS=${CRAWL_SHOPS:-}
     volumes:
       # Crawl logs and undelivered batches outlive the container
       - crawler-logs:/usr/local/app/apps/crawler/logs
@@ -41,6 +44,9 @@ services:
       - BACKEND_URL=http://nestjs-dev:3000/api
       - CRAWLER_INGEST_TOKEN=${CRAWLER_INGEST_TOKEN:?error}
       - CRAWLER_LOG_DIR=/usr/local/app/apps/crawler/logs
+      # Crawl the shops every day at this time in Vietnam. Off when empty.
+      - CRAWL_TIME=${CRAWL_TIME:-}
+      - CRAWL_SHOPS=${CRAWL_SHOPS:-}
     volumes:
       # Crawl logs and undelivered batches outlive the container
       - crawler-logs:/usr/local/app/apps/crawler/logs

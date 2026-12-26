@@ -25,11 +25,26 @@ import {
 import { DEFAULT_TIMEOUT_MS, defaultStealthFetch } from "./fetcher";
 import { PipelineTransform } from "./pipeline-transform";
 import { HostRateLimiter } from "./rate-limiter";
+import { RefusalGuard } from "./refusal-guard";
 import { ScraperRegistry } from "./registry";
 import { withRetry } from "./retry";
 
 /** Extra fetch attempts after the first, unless the scraper sets `retries`. */
 const DEFAULT_RETRIES = 3;
+
+/** Whether this is the page a crawl of the product starts with. */
+function isFirstPage(
+  api: Pick<APIWebsiteInfo<unknown>, "path">,
+  product: CrawlInfo<InternalStage>["product"],
+  { url, body }: RequestObject
+): boolean {
+  const request = api.path?.(product, 1)?.request;
+  if (!request) return false;
+  const first: { url: string | URL; body?: unknown } =
+    typeof request === "string" || request instanceof URL ? { url: request } : request;
+  // The page of some websites is in the body.
+  return new URL(first.url).href === new URL(url).href && first.body === body;
+}
 
 /**
  * The crawl stream extending the Node's {@link Duplex} class.
@@ -43,6 +58,8 @@ class CrawlStream<Raw, Final = Raw, Fetched = Response> extends Duplex {
   private readonly info?: APIWebsiteInfo<Raw, Final, Fetched>;
   private readonly cache: CrawlCache;
   private readonly rateLimiter = new HostRateLimiter();
+  /** Stops the requests to a website which refuses them. */
+  public readonly refusals = new RefusalGuard();
   public readonly monitorStream: PassThrough;
   private readonly sessionId?: string;
 
@@ -298,10 +315,13 @@ class CrawlStream<Raw, Final = Raw, Fetched = Response> extends Duplex {
               if (delayMs > 0) {
                 await this.rateLimiter.wait(url, delayMs);
               }
+              this.refusals.check(url.hostname);
 
               meta.attempts = (meta.attempts ?? 0) + 1;
               attemptStartedAt = Date.now();
-              const response = await fetcher(info.data[InternalStage.Init]);
+              const response = await this.refusals.watch(url.hostname, () =>
+                fetcher(info.data[InternalStage.Init])
+              );
               const status = (response as { status?: unknown } | undefined)?.status;
               meta.statusCode = typeof status === "number" ? status : undefined;
 
@@ -373,6 +393,15 @@ class CrawlStream<Raw, Final = Raw, Fetched = Response> extends Duplex {
         const { raw, next } = Array.isArray(result) ? { raw: result, next: [] } : result;
         // Scrapers may return null from `path()` when there is no next page
         const nextRequests = (next ?? []).filter((item): item is RequestOptions => Boolean(item));
+
+        // A website which changed often has an empty list, and no error.
+        if (
+          !raw.length &&
+          !nextRequests.length &&
+          isFirstPage(api, info.product, info.data[InternalStage.Init])
+        ) {
+          throw new Error(`Nothing found on the first page ${url}: the website may have changed`);
+        }
 
         // Items stay in memory: they are small next to the page they came from
         const meta: CrawlMeta = { ...info.meta, itemsCount: raw.length };

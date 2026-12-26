@@ -1,6 +1,4 @@
 import {
-  CrawlerSession,
-  CrawlIngestItem,
   ScraperType,
   CrawlState,
   CrawlStartSchema,
@@ -10,35 +8,22 @@ import {
   Products,
 } from "@pc-builder/shared";
 import express, { Request, Response } from "express";
-import { fork, ChildProcess } from "node:child_process";
-import { randomUUID } from "node:crypto";
-import fs from "node:fs";
-import path from "node:path";
 import { ZodError } from "zod";
 
-import {
-  BACKEND_URL,
-  backendHeaders,
-  createBackendBatcher,
-  fetchWithRetry,
-  logFailedResponse,
-} from "./backend-client";
+import { BACKEND_URL, backendHeaders, fetchWithRetry, logFailedResponse } from "./backend-client";
 import { ScraperRegistry } from "./core/registry";
 import { CrawlStream } from "./core/stream";
+import { crawlInTurn, readSchedule, startSchedule } from "./schedule";
 import { requireServiceToken } from "./service-auth";
+import { activeSessions, isCrawling, startSession } from "./sessions";
 import { HybridCrawlCache } from "./storage/cache";
-import { pruneOldLogs, runFileId } from "./telemetry/log-files";
+import { pruneOldLogs } from "./telemetry/log-files";
 import { APIWebsiteInfo, RequestOptions } from "./types/interface";
 
 const app = express();
 const PORT = process.env.PORT || 5001;
 app.use(requireServiceToken());
 app.use(express.json());
-
-const activeSessions = new Map<string, { child: ChildProcess; session: CrawlerSession }>();
-
-/** Errors kept per session for the dashboard; older ones are dropped. */
-const MAX_SESSION_ERRORS = 100;
 
 // 1. GET /scrapers - List available scrapers
 app.get("/scrapers", (req: Request, res: Response) => {
@@ -66,110 +51,12 @@ app.post("/start", (req: Request, res: Response) => {
       return res.status(404).json({ error: `Scraper '${name}' not found` });
     }
 
-    if (activeSessions.has(name)) {
-      const existing = activeSessions.get(name);
-      if (existing?.session.state === CrawlState.CRAWLING) {
-        return res.status(400).json({ error: `Scraper '${name}' is already crawling` });
-      }
+    if (isCrawling(name)) {
+      return res.status(400).json({ error: `Scraper '${name}' is already crawling` });
     }
 
-    // Determine products to crawl
-    const productsToCrawl =
-      products && Array.isArray(products) ? products : scraper.supportedProducts || [];
-
-    const sessionId = randomUUID();
-    void pruneOldLogs();
-
-    // Spawn child process
-    const indexScript = fs.existsSync(path.join(__dirname, "index.ts"))
-      ? path.join(__dirname, "index.ts")
-      : path.join(__dirname, "index.js");
-
-    const args = [
-      "--path",
-      scraper.path,
-      "--product",
-      ...productsToCrawl,
-      "--session-id",
-      sessionId,
-    ];
-
-    const child = fork(indexScript, args, {
-      execArgv: indexScript.endsWith(".ts")
-        ? ["-r", "ts-node/register", "-r", "tsconfig-paths/register"]
-        : [],
-    });
-
-    const session: CrawlerSession = {
-      sessionId,
-      name,
-      domain: scraper.domain,
-      type: scraper.type,
-      products: productsToCrawl,
-      state: CrawlState.CRAWLING,
-      progress: {
-        init: 0,
-        fetch: 0,
-        extract: 0,
-        parse: 0,
-        success: 0,
-        failed: 0,
-      },
-      errors: [],
-      startTime: new Date(),
-    };
-
-    activeSessions.set(name, { child, session });
-
-    // Results and traces are sent to the backend in batches
-    const fileId = runFileId(sessionId);
-    const items = createBackendBatcher<CrawlIngestItem>({
-      endpoint: "/crawler/ingest",
-      key: "items",
-      maxSize: 100,
-      undeliveredFile: `undelivered/${fileId}-items.jsonl`,
-    });
-    const traces = createBackendBatcher<unknown>({
-      endpoint: "/crawler/trace",
-      key: "traces",
-      maxSize: 50,
-      undeliveredFile: `undelivered/${fileId}-traces.jsonl`,
-    });
-
-    child.on("message", (message: any) => {
-      if (message.progress) {
-        session.progress = message.progress;
-      } else if (message.result) {
-        items.add({
-          result: message.result,
-          info: {
-            product: message.info.product,
-            url: message.info.data.init?.url || message.info.request?.url || message.info.request,
-          },
-        });
-      } else if (message.trace) {
-        traces.add(message.trace);
-      } else if (message.error) {
-        // Keep the latest errors only; progress.failed holds the total
-        session.errors.push(message.error);
-        if (session.errors.length > MAX_SESSION_ERRORS) {
-          session.errors.splice(0, session.errors.length - MAX_SESSION_ERRORS);
-        }
-      }
-    });
-
-    child.on("exit", (code, signal) => {
-      void items.flush();
-      void traces.flush();
-      // A session stopped through /stop keeps its STOPPED state whatever the exit code is
-      if (session.state === CrawlState.CRAWLING) {
-        session.state = code === 0 ? CrawlState.COMPLETED : CrawlState.FAILED;
-        session.endTime = new Date();
-      }
-      console.log(
-        `[Crawler Server] Scraper '${name}' exited with code ${code}${signal ? ` (${signal})` : ""}`
-      );
-    });
+    const { session } = startSession(scraper, products);
+    const { sessionId } = session;
 
     res.json({ message: `Crawl session for '${name}' started`, sessionId, session });
   } catch (err: any) {
@@ -219,6 +106,11 @@ app.post("/stop", (req: Request, res: Response) => {
 app.get("/status", (req: Request, res: Response) => {
   const list = Array.from(activeSessions.values()).map(({ session }) => session);
   res.json(list);
+});
+
+// GET /schedule - When the shops are crawled by themselves
+app.get("/schedule", (req: Request, res: Response) => {
+  res.json(schedule.status());
 });
 
 /**
@@ -354,6 +246,22 @@ app.post("/extract", async (req: Request, res: Response) => {
     res.status(500).json({ error: err.message });
   }
 });
+
+const sellers = ScraperRegistry.list().filter(({ type }) => type === ScraperType.SELLERS);
+const schedule = startSchedule(
+  readSchedule(
+    process.env,
+    sellers.map(({ name }) => name)
+  ),
+  (shops) =>
+    crawlInTurn(shops, async (name) => {
+      if (isCrawling(name)) return console.log(`[Schedule] '${name}' is already crawling`);
+      const { done, session } = startSession(ScraperRegistry.findByName(name)!);
+      await done;
+      const { success, failed } = session.progress;
+      console.log(`[Schedule] '${name}' ${session.state}: ${success} saved, ${failed} failed`);
+    })
+);
 
 app.listen(PORT, () => {
   console.log(`[Crawler Server] Isolated Express.js crawler server running on port ${PORT}`);

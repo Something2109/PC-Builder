@@ -65,6 +65,13 @@ export class CrawlerController {
     return this.crawlerService.getCrawlStatus();
   }
 
+  // GET /crawler/schedule - When the shops are crawled by themselves
+  @Get("schedule")
+  @Role(Roles.ADMIN)
+  async getSchedule() {
+    return this.crawlerService.getSchedule();
+  }
+
   // 6. POST /crawler/test - Test a scraper on page 1
   @Post("test")
   @Role(Roles.ADMIN)

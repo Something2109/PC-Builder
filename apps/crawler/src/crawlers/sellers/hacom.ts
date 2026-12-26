@@ -17,6 +17,9 @@ const mapping: { [key in Products]?: string } = {
   [Products.FAN]: "68",
 };
 
+/** The most products the shop gives at once. */
+const PAGE_SIZE = 60;
+
 type HacomJSONResponse = {
   total: number;
   data: HacomPartDataAPI[];
@@ -33,7 +36,7 @@ type HacomPartDataAPI = {
 const CrawlInfo: APIWebsiteInfo<HacomPartDataAPI, RetailProductType> = {
   domain,
 
-  path(product) {
+  path(product, page = 1) {
     if (mapping[product]) {
       const url = new URL(`${domain}/api-client/api/v1/TblItemV/get-list`);
 
@@ -46,8 +49,8 @@ const CrawlInfo: APIWebsiteInfo<HacomPartDataAPI, RetailProductType> = {
         body: JSON.stringify({
           isCount: false,
           SearchModel: {
-            skip: 0,
-            take: 500,
+            skip: (page - 1) * PAGE_SIZE,
+            take: PAGE_SIZE,
             categoryId: [mapping[product]],
           },
         }),
@@ -59,11 +62,13 @@ const CrawlInfo: APIWebsiteInfo<HacomPartDataAPI, RetailProductType> = {
     return null;
   },
 
-  async extract(response) {
+  async extract(response, info) {
     const data: HacomJSONResponse = await response.json();
 
     if (Array.isArray(data.data)) {
-      return data.data;
+      const { skip } = JSON.parse(info.data.init.body as string).SearchModel;
+      const next = skip / PAGE_SIZE + 2;
+      return { raw: data.data, next: data.data.length ? [this.path!(info.product, next)!] : [] };
     }
 
     throw new Error(`There's possibly a change in the API of ${domain}`);

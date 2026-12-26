@@ -1,6 +1,11 @@
 "use client";
 
-import { ScraperInfo, CrawlerSession, CrawlProcessLog } from "@pc-builder/shared/crawler";
+import {
+  ScraperInfo,
+  CrawlerSession,
+  CrawlProcessLog,
+  CrawlSchedule,
+} from "@pc-builder/shared/crawler";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState, createContext, useContext, ReactNode } from "react";
 
@@ -36,6 +41,16 @@ export function useCrawlerSessions(pollingActive = true) {
       return response.data;
     },
     refetchInterval: pollingActive ? 3000 : false,
+  });
+}
+
+/** When the shops are crawled by themselves. */
+export function useCrawlSchedule() {
+  return useQuery<CrawlSchedule>({
+    queryKey: ["crawlSchedule"],
+    queryFn: async () => (await axiosInstance.get<CrawlSchedule>("/crawler/schedule")).data,
+    retry: false,
+    refetchInterval: 60_000,
   });
 }
 

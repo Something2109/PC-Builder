@@ -8,6 +8,7 @@ import { ConfigService } from "@nestjs/config";
 import { InjectModel as InjectMongooseModel } from "@nestjs/mongoose";
 import {
   CrawlIngestItem,
+  CrawlSchedule,
   ScraperInfo,
   CrawlerSession,
   Products,
@@ -20,6 +21,9 @@ import { RetailService } from "src/retail/retail.service";
 import { CRAWLER_TOKEN_HEADER } from "src/utils/internal/internal.guard";
 
 import { CrawlProcessLogClass } from "./entities/CrawlProcessLog.entity";
+
+/** The longest text of a column. */
+const MAX_LENGTH = 255;
 
 @Injectable()
 export class CrawlerService {
@@ -46,25 +50,17 @@ export class CrawlerService {
 
     const records = items.map((item) => {
       const { result, info } = item;
-      const url = info.url || "";
-
-      let retailer = "default";
-      if (url) {
-        try {
-          const hostname = new URL(url).hostname;
-          retailer = normalizeDomain(hostname);
-        } catch {
-          retailer = normalizeDomain(url);
-        }
-      }
+      const link = result.link as string;
 
       return {
-        link: result.link as string,
-        retailer,
+        link,
+        // Not from the crawled page, which can be on another host than the shop.
+        retailer: normalizeDomain(new URL(link || info.url).hostname),
         product: info.product,
         name: result.name as string,
         price: Number(result.price) || 0,
-        img: result.img || null,
+        // One long address must not lose the whole batch.
+        img: result.img && result.img.length <= MAX_LENGTH ? result.img : null,
         availability: Boolean(result.availability),
       };
     });
@@ -127,6 +123,10 @@ export class CrawlerService {
 
   async getCrawlStatus(): Promise<CrawlerSession[]> {
     return this.callCrawler("/status", "GET");
+  }
+
+  async getSchedule(): Promise<CrawlSchedule> {
+    return this.callCrawler("/schedule", "GET");
   }
 
   async testCrawl(

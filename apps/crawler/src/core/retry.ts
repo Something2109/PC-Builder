@@ -2,7 +2,7 @@
 const RETRYABLE_STATUSES = new Set([408, 425, 429, 500, 502, 503, 504]);
 
 /** Longest wait accepted from a `Retry-After` header. */
-const MAX_RETRY_AFTER_MS = 60_000;
+export const MAX_RETRY_AFTER_MS = 60_000;
 
 /**
  * Error thrown for a non-OK HTTP response. Custom fetch functions can throw it (or any

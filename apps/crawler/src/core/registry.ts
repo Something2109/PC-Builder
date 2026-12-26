@@ -22,6 +22,10 @@ const SCRAPER_DIRS: Record<string, ScraperType> = {
   parts: ScraperType.PARTS,
 };
 
+/** The products a config has a page for, when it does not list them itself. */
+const productsWithPage = (config: APIWebsiteInfo<unknown, unknown>) =>
+  Object.values(Products).filter((product) => config.path?.(product, 1));
+
 /**
  * The single place that discovers scraper configs, used by the HTTP server (by name) and by
  * the crawl stream (by host, when no config is given).
@@ -58,7 +62,7 @@ export class ScraperRegistry {
             domain: config.domain,
             type,
             path: filePath,
-            supportedProducts: config.supportedProducts ?? [],
+            supportedProducts: config.supportedProducts ?? productsWithPage(config),
             config,
           });
         } catch (err) {

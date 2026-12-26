@@ -115,6 +115,12 @@ Backend (`nestjs`):
   sends it with the crawled data
 - Optional: `PORT` (defaults to 3000)
 
+Crawler (`crawler`):
+
+- Optional: `CRAWL_TIME`, such as `03:30`: crawl the prices of the shops every day at this time in
+  Vietnam. Off when empty. A day is missed when the crawler is not running at that time
+- Optional: `CRAWL_SHOPS`, such as `hacom,gearvn`: the shops to crawl then. Every one when empty
+
 MCP server (`mcp-server`):
 
 - `MCP_AUTH_TOKEN` (required in production): bearer token MCP clients must send

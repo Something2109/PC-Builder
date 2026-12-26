@@ -3,6 +3,7 @@
 import Link from "next/link";
 
 import { useCrawlerControl } from "../../hooks/useCrawlerControl";
+import ScheduleStatus from "./ScheduleStatus";
 
 export default function CrawlerHeader() {
   const { pollingActive, setPollingActive } = useCrawlerControl();
@@ -14,6 +15,7 @@ export default function CrawlerHeader() {
         <p className="text-muted text-sm mt-1">
           Monitor, control, and test scraper microservices in real-time.
         </p>
+        <ScheduleStatus />
         <Link href="/retail" className="text-sm text-accent-link hover:underline">
           Review the shop products
         </Link>
