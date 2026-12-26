@@ -68,15 +68,22 @@ export async function logOut(page: Page, { username }: Account) {
   await page.getByRole("button", { name: "Log Out" }).click();
 }
 
-/** Choose the only CPU of the catalog in the planner. */
+/** Choose the CPU of the tests in the planner. */
 export async function chooseCpu(page: Page) {
   await page.goto("/build/cpu");
-  await page.getByRole("button", { name: "Select", exact: true }).click();
+  await page
+    .getByRole("row")
+    .filter({ hasText: CPU.name })
+    .getByRole("button", { name: "Select", exact: true })
+    .click();
   await expect(page).toHaveURL("/build");
   await expect(page.getByText(CPU.name)).toBeVisible();
 }
 
 export const CPU = { name: "Test CPU 5600", path: "/part/cpu/test-cpu-5600" };
+
+/** Of the same socket, with more cores. No shop sells it. */
+export const OTHER_CPU = { name: "Test CPU 7700", path: "/part/cpu/test-cpu-7700" };
 
 /** Whether the browser has the cookie that keeps it signed in. */
 export async function isSignedIn(context: BrowserContext) {

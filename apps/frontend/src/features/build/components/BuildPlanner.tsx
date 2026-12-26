@@ -60,10 +60,13 @@ export default function BuildPlanner({ available }: { available: Products[] }) {
         title="PC Build Planner"
         description="Choose your parts. Their compatibility is checked as you go."
         actions={
-          // Loaded ahead by a visitor, it would be the sign in page, and still be once signed in.
-          <RedirectButton href="/build/saved" prefetch={false}>
-            My builds
-          </RedirectButton>
+          <>
+            <RedirectButton href="/build/samples">Sample builds</RedirectButton>
+            {/* Loaded ahead by a visitor, it would be the sign in page, and still be once signed in. */}
+            <RedirectButton href="/build/saved" prefetch={false}>
+              My builds
+            </RedirectButton>
+          </>
         }
       />
 

@@ -1,7 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { InjectModel } from "@nestjs/sequelize";
 import { createHash } from "node:crypto";
-import { Op } from "sequelize";
+import { Op, Transaction } from "sequelize";
 
 import UserSessionModel from "@/models/user/UserSession.entity";
 
@@ -75,6 +75,17 @@ export class SessionService {
     // Expired, or an old token used again: it may be stolen, so nobody keeps the session.
     await this.close(id);
     return Rotation.REFUSED;
+  }
+
+  /** Whether the session belongs to the user and is not over. */
+  async isOpen(id: string, userId: string) {
+    const where = { id, userId, expiresAt: { [Op.gt]: new Date() } };
+    return (await this.sessionModel.count({ where })) > 0;
+  }
+
+  /** Close every session of the user but the given one. */
+  async closeOthers(id: string, userId: string, transaction: Transaction) {
+    await this.sessionModel.destroy({ where: { userId, id: { [Op.ne]: id } }, transaction });
   }
 
   async close(id: string) {

@@ -14,7 +14,9 @@ const INSTRUCTIONS = `Tools for the PC Builder parts catalog, build checker and 
   a list of IDs for graphic_card, ram, ssd, hdd and fan.
 - While building, use get_suitable_parts to find parts that fit the parts already chosen,
   and validate_build to check the finished list.
-- The catalog has no prices.
+- Prices are in VND, from the shops. list_parts and get_suitable_parts can limit and sort by price,
+  get_part_prices gives the shops of some parts, and get_build_price adds up a build for a budget.
+  Some parts have no price: say so, and never invent or estimate one.
 - list_articles and get_article give the published guides.`;
 
 /** Create an MCP server with every PC Builder tool and prompt registered. */

@@ -27,7 +27,9 @@ describe("tools", () => {
     assert.deepEqual(tools.map((tool) => tool.name).sort(), [
       "get_article",
       "get_build_details",
+      "get_build_price",
       "get_part_details",
+      "get_part_prices",
       "get_suitable_parts",
       "list_articles",
       "list_filters",
@@ -72,6 +74,24 @@ describe("tools", () => {
       sort_order: "desc",
       limit: "10",
     });
+  });
+
+  it("list_parts and get_suitable_parts limit and sort by price", async () => {
+    const price = { price_min: 0, price_max: 5000000, sort_key: "price", sort_order: "desc" };
+    await session.call("list_parts", { product: "cpu", ...price });
+    await session.call("get_suitable_parts", { product: "ram", build_list: {}, ...price });
+
+    const query = {
+      price_min: "0",
+      price_max: "5000000",
+      sort_key: "price",
+      sort_order: "desc",
+      limit: "10",
+    };
+    assert.deepEqual(
+      backend.requests.map((request) => request.query),
+      [query, query]
+    );
   });
 
   it("list_parts searches every category without a product", async () => {

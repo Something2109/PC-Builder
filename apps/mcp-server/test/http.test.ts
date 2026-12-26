@@ -71,7 +71,7 @@ describe("HTTP transport with a token", () => {
     const client = await connect(base, TOKEN);
     try {
       const { tools } = await client.listTools();
-      assert.equal(tools.length, 8);
+      assert.equal(tools.length, 10);
 
       const result = await client.callTool({ name: "list_parts", arguments: { product: "cpu" } });
       assert.deepEqual(result.structuredContent, { total: 1, list: [{ path: "/api/part/cpu" }] });
@@ -109,7 +109,7 @@ describe("HTTP transport without a token", () => {
   it("serves any client", async () => {
     const client = await connect(base);
     try {
-      assert.equal((await client.listTools()).tools.length, 8);
+      assert.equal((await client.listTools()).tools.length, 10);
     } finally {
       await client.close();
     }

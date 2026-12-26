@@ -1,4 +1,5 @@
 import { JwtService } from "@nestjs/jwt";
+import { Op, Transaction } from "sequelize";
 
 import UserSessionModel from "@/models/user/UserSession.entity";
 
@@ -6,6 +7,7 @@ import { Rotation, ROTATION_GRACE_MS, SessionService } from "./session.service";
 
 type Row = {
   id: string;
+  userId: string;
   tokenHash: string;
   previousTokenHash?: string;
   rotatedAt?: Date;
@@ -19,9 +21,22 @@ function fakeModel() {
     rows,
     create: jest.fn(async (row: Row) => void rows.set(row.id, { ...row })),
     findByPk: jest.fn(async (id: string) => rows.get(id) ?? null),
-    destroy: jest.fn(async ({ where }: { where: { id?: string } }) => {
-      if (where.id) rows.delete(where.id);
-    }),
+    count: jest.fn(
+      async ({ where }: { where: { id: string; userId: string; expiresAt: { [Op.gt]: Date } } }) =>
+        [...rows.values()].filter(
+          ({ id, userId, expiresAt }) =>
+            id === where.id && userId === where.userId && expiresAt > where.expiresAt[Op.gt]
+        ).length
+    ),
+    destroy: jest.fn(
+      async ({ where }: { where: { id?: string | { [Op.ne]: string }; userId?: string } }) => {
+        const { id, userId } = where;
+        if (typeof id === "string") rows.delete(id);
+        else if (id)
+          for (const row of [...rows.values()])
+            if (row.userId === userId && row.id !== id[Op.ne]) rows.delete(row.id);
+      }
+    ),
     update: jest.fn(
       async (values: Partial<Row>, { where }: { where: { id: string; tokenHash: string } }) => {
         const row = rows.get(where.id);
@@ -81,5 +96,26 @@ describe("SessionService", () => {
 
     expect(await service.rotate("s", first, third, expiry, now)).toBe(Rotation.REFUSED);
     expect(await service.rotate("other", second, third, expiry, now)).toBe(Rotation.ROTATED);
+  });
+
+  it("closes the other sessions of the user only", async () => {
+    await service.open("other", "user", second, expiry);
+    await service.open("neighbour", "someone", third, expiry);
+
+    await service.closeOthers("s", "user", {} as Transaction);
+
+    expect([...model.rows.keys()]).toEqual(["s", "neighbour"]);
+    expect(await service.rotate("other", second, third, expiry, now)).toBe(Rotation.REFUSED);
+    expect(await service.rotate("s", first, second, expiry, now)).toBe(Rotation.ROTATED);
+  });
+
+  it("knows the open sessions of a user", async () => {
+    await service.open("open", "user", second, new Date(Date.now() + 60_000));
+    await service.open("over", "user", third, new Date(0));
+
+    expect(await service.isOpen("open", "user")).toBe(true);
+    expect(await service.isOpen("open", "someone")).toBe(false);
+    expect(await service.isOpen("over", "user")).toBe(false);
+    expect(await service.isOpen("missing", "user")).toBe(false);
   });
 });

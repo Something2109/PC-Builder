@@ -26,7 +26,7 @@
 ### Modules
 
 - `apps/backend/src/article/`: CRUD for articles; has `Article.entity.ts`, service for articles.
-- `apps/backend/src/auth/`: Login/refresh/guarding; `auth.guard.ts`, `auth.service.ts`. `session.service.ts` keeps one row per signed in device (`user_session`).
+- `apps/backend/src/auth/`: Login/refresh/guarding; `auth.guard.ts`, `auth.service.ts`. `session.service.ts` keeps one row per signed in device (`user_session`). `account.controller.ts` changes the password (`POST /api/account/password`) and closes the other sessions; it is not under `/api/auth`, which has no CSRF protection.
 - `apps/backend/src/alias/`: Aliases of the crawled keys. `alias.service.ts` changes them, `DbAliasRegistry` holds them in memory for the mapper.
 - `apps/backend/src/cdn/`: The only upload route (`POST /api/media/upload`); pictures are encoded again as WebP.
 - `apps/backend/src/build/`: Build workflows and validations, exposes endpoints to compute/validate builds. Validation issue codes: [build_issues.md](./build_issues.md).

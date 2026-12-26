@@ -23,6 +23,23 @@ export const SearchSchema = z
   .optional()
   .describe("Text to search for in the part name");
 
+const PriceLimit = z.number().nonnegative().optional();
+
+/** Limits and sorting of a list of parts, with the keys of the backend. */
+export const PriceAndSortShape = {
+  price_min: PriceLimit.describe(
+    "Lowest price in VND. The price of a part is its cheapest offer in stock, and any price " +
+      "limit leaves out the parts without one: 0 keeps every part in stock"
+  ),
+  price_max: PriceLimit.describe("Highest price in VND, such as 5000000"),
+  sort_key: z
+    .string()
+    .min(1)
+    .optional()
+    .describe("Attribute to sort by, such as name or price (parts without a price come last)"),
+  sort_order: z.enum(["asc", "desc"]).optional().describe("Sort direction (default: asc)"),
+};
+
 const FilterValue = z.union([z.string(), z.number()]);
 
 export const FiltersSchema = z

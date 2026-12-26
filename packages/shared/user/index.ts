@@ -32,6 +32,14 @@ export const SignUpOptions = z.object({
 
 export type SignUpOptions = z.infer<typeof SignUpOptions>;
 
+/** A new password follows the rules of a new account. The current one may be older than them. */
+export const ChangePasswordOptions = z.object({
+  currentPassword: Primitive.String.min(1, "Enter your current password."),
+  newPassword: SignUpOptions.shape.password,
+});
+
+export type ChangePasswordOptions = z.infer<typeof ChangePasswordOptions>;
+
 export const Information = z.object({
   name: Primitive.String.nullable(),
   email: Primitive.String.email().nullable(),

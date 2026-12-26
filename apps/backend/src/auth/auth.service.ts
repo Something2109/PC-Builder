@@ -1,8 +1,9 @@
 import { ConflictException, Injectable, UnauthorizedException } from "@nestjs/common";
 import { JwtService } from "@nestjs/jwt";
 import { Tokens } from "@pc-builder/shared/API";
-import { JwtPayload } from "@pc-builder/shared/user";
+import { ChangePasswordOptions, JwtPayload } from "@pc-builder/shared/user";
 import { randomUUID } from "node:crypto";
+import { Sequelize } from "sequelize-typescript";
 import { UserService } from "src/user/user.service";
 
 import { Rotation, SessionService } from "./session.service";
@@ -19,7 +20,8 @@ export class AuthService {
   constructor(
     private userService: UserService,
     private jwtService: JwtService,
-    private sessionService: SessionService
+    private sessionService: SessionService,
+    private sequelize: Sequelize
   ) {}
 
   async signUp(username: string, password: string) {
@@ -79,6 +81,23 @@ export class AuthService {
       // An invalid token has no session to close.
       if (!(err instanceof UnauthorizedException)) throw err;
     }
+  }
+
+  /**
+   * Change the password of the signed in user, and close their sessions on the other devices.
+   * The refresh token tells which session to keep. It must still be open: a device whose
+   * session was closed can use its access token for some minutes more, but not for this.
+   */
+  async changePassword(userId: string, refresh_token: string, options: ChangePasswordOptions) {
+    const { sid, sub } = await this.verifyRefreshToken(this.toToken(refresh_token));
+    if (sub.id !== userId || !(await this.sessionService.isOpen(sid, userId)))
+      throw new UnauthorizedException("Invalid Refresh Token");
+
+    // Together: a new password must not leave the other sessions open.
+    await this.sequelize.transaction(async (transaction) => {
+      await this.userService.changePassword(userId, options, transaction);
+      await this.sessionService.closeOthers(sid, userId, transaction);
+    });
   }
 
   private toToken(bearer: string) {

@@ -10,11 +10,13 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
       disallow: [
         "/api/",
         "/auth/",
+        "/account",
         "/crawler",
         "/mapper",
         "/aliases",
         "/build/",
         "/search",
+        "/compare/",
         "/*/edit$",
         "/*/new$",
       ],

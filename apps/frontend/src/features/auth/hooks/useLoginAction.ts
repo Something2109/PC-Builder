@@ -49,10 +49,8 @@ export function useLoginAction(pathname?: string, mode: AuthMode = "login") {
         context?.setUser(response.data);
         router.push(safeRedirect(pathname));
       } catch (err) {
-        const error = err as AxiosError;
-        console.error(err);
-
-        setError(getLoginError(error.response, mode));
+        // Not logged: the error holds the request, with the password.
+        setError(getLoginError((err as AxiosError).response, mode));
       }
 
       return body as Record<string, string>;

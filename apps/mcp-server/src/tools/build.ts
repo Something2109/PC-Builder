@@ -7,6 +7,7 @@ import {
   DEFAULT_PAGE_LIMIT,
   FiltersSchema,
   PaginationShape,
+  PriceAndSortShape,
   ProductSchema,
   SearchSchema,
 } from "./schemas";
@@ -36,19 +37,20 @@ const getSuitableParts = defineTool({
   title: "Get suitable parts",
   description:
     "Find parts of one product category that are compatible with the parts already in the " +
-    "build list. Returns { total, list } like list_parts.",
+    "build list, with the price limits and sorting of list_parts. Returns { total, list } " +
+    "like list_parts.",
   inputSchema: z.object({
     product: ProductSchema.describe("Product category to find parts for"),
     build_list: BuildListSchema,
     q: SearchSchema,
     filters: FiltersSchema,
+    ...PriceAndSortShape,
     ...PaginationShape,
   }),
-  handler: ({ product, build_list, q, filters, page, limit }, { backend }) =>
+  handler: ({ product, build_list, filters, limit, ...query }, { backend }) =>
     backend.post(apiPath("build", product), build_list, {
       ...filters,
-      q,
-      page,
+      ...query,
       limit: limit ?? DEFAULT_PAGE_LIMIT,
     }),
 });

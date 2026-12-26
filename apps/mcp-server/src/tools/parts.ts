@@ -6,6 +6,7 @@ import {
   DEFAULT_PAGE_LIMIT,
   FiltersSchema,
   PaginationShape,
+  PriceAndSortShape,
   ProductSchema,
   SearchSchema,
 } from "./schemas";
@@ -14,23 +15,20 @@ const listParts = defineTool({
   name: "list_parts",
   title: "List parts",
   description:
-    "Search the PC parts catalog, optionally within one product category, with filters, " +
-    "sorting and pagination. Returns { total, list } with a summary of each part.",
+    "Search the PC parts catalog, optionally within one product category, with filters, price " +
+    "limits, sorting and pagination. Returns { total, list } with a summary of each part, " +
+    "without its price: call get_part_prices for that.",
   inputSchema: z.object({
     product: ProductSchema.optional().describe("Product category; omit to search every category"),
     q: SearchSchema,
     filters: FiltersSchema,
-    sort_key: z.string().min(1).optional().describe("Attribute to sort by, such as name or price"),
-    sort_order: z.enum(["asc", "desc"]).optional().describe("Sort direction (default: asc)"),
+    ...PriceAndSortShape,
     ...PaginationShape,
   }),
-  handler: ({ product, q, filters, sort_key, sort_order, page, limit }, { backend }) =>
+  handler: ({ product, filters, limit, ...query }, { backend }) =>
     backend.get(apiPath("part", product), {
       ...filters,
-      q,
-      sort_key,
-      sort_order,
-      page,
+      ...query,
       limit: limit ?? DEFAULT_PAGE_LIMIT,
     }),
 });
