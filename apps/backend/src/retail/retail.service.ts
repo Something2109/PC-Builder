@@ -7,9 +7,11 @@ import { CatalogPart, PartMatcher } from "@pc-builder/shared/retailer/matcher";
 import {
   DECIDED_STATUSES,
   MatchStatus,
+  PUBLIC_STATUSES,
   RetailDecision,
   RetailImportItem,
   RetailImportResult,
+  RetailOffers,
   RetailProductRecord,
   RetailProductType,
   RetailQuery,
@@ -124,6 +126,29 @@ export class RetailService {
       limit,
       totalPages: Math.ceil(count / limit),
     };
+  }
+
+  /** Where the parts are sold: in stock first, then the cheapest. */
+  async offers(partIds: string[]): Promise<RetailOffers> {
+    const rows = await this.retailModel.findAll({
+      // The crawler saves 0 when a shop shows no price.
+      where: { partId: partIds, status: PUBLIC_STATUSES, price: { [Op.gt]: 0 } },
+      order: [
+        ["availability", "DESC"],
+        ["price", "ASC"],
+        ["link", "ASC"],
+      ],
+    });
+
+    const offers: RetailOffers = {};
+    for (const { partId, name, price, link, availability, retailer, updatedAt } of rows) {
+      if (!partId) continue;
+      (offers[partId] ??= []).push({
+        ...{ name, price, link, availability, retailer },
+        updatedAt: (updatedAt as Date).toISOString(),
+      });
+    }
+    return offers;
   }
 
   /** Keep the answer of a person. */

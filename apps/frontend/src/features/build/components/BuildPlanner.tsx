@@ -6,14 +6,16 @@ import MobileStatusBar from "@/features/build/components/MobileStatusBar";
 import BuildResultList from "@/features/build/components/Result";
 import SaveBuildPanel from "@/features/build/components/SaveBuildPanel";
 import { BuildProducts, useBuildContext } from "@/features/build/hooks/BuildContext";
+import BuildTotal from "@/features/retail/components/BuildTotal";
 import { PageHeader } from "@/layout/Page";
 import { RedirectButton } from "@/ui/Button";
 import { Surface, Well } from "@/ui/Surface";
+import { partIds } from "@pc-builder/shared/build/saved";
 import Part, { Products } from "@pc-builder/shared/part";
 
 /** @param available The products with parts to choose from. */
 export default function BuildPlanner({ available }: { available: Products[] }) {
-  const { details, clear } = useBuildContext();
+  const { details, list, clear } = useBuildContext();
 
   // Selected count
   const selectedCount = Object.keys(details).length;
@@ -93,6 +95,8 @@ export default function BuildPlanner({ available }: { available: Products[] }) {
                   />
                 </div>
               </div>
+
+              <BuildTotal partIds={partIds(list)} />
 
               {/* Stats Grid */}
               <div className="grid grid-cols-2 gap-3 text-sm">

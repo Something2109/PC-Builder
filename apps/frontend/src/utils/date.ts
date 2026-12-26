@@ -6,7 +6,10 @@ const dateFormat = new Intl.DateTimeFormat("en-CA", {
   day: "2-digit",
 });
 
-/** Format a stored launch date as YYYY-MM-DD. */
-export function formatLaunchDate(value: Date | string) {
+/** Format a date as YYYY-MM-DD, the day it is in Vietnam. */
+export function formatDate(value: Date | string) {
   return dateFormat.format(new Date(value));
 }
+
+/** Format a stored launch date as YYYY-MM-DD. */
+export const formatLaunchDate = formatDate;

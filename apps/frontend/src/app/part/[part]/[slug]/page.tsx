@@ -7,6 +7,7 @@ import React from "react";
 import { InfoTable } from "@/features/part/components/detail/InfoTable";
 import { PartTable } from "@/features/part/components/detail/Part";
 import { getPart } from "@/features/part/server";
+import PartOffers from "@/features/retail/components/PartOffers";
 import { PageHeader } from "@/layout/Page";
 
 type Params = Promise<{ part: Products; slug: string }>;
@@ -51,6 +52,7 @@ export default async function PartDetailPage({ params }: { params: Params }) {
 
         {/* Right Column (Detailed Specs Tables) */}
         <div className="lg:col-span-2 space-y-6">
+          <PartOffers partId={data.id} />
           <div className="mb-4">
             <h2 className="text-xl font-bold tracking-tight text-text">
               Detailed Technical Specifications

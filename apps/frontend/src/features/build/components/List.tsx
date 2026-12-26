@@ -5,8 +5,11 @@ import Link from "next/link";
 import { ProductHeading } from "@/features/build/components/ProductHeading";
 import { useBuildContext } from "@/features/build/hooks/BuildContext";
 import { splitIssues } from "@/features/build/utils/status";
+import { partIds } from "@pc-builder/shared/build/saved";
 import { IssueSeverity, filterIssues, formatIssue } from "@pc-builder/shared/build/issue";
 import { useValidation } from "@/features/build/hooks/Validation";
+import { PRICE_COLUMN_CLASS, PartPrice } from "@/features/retail/components/priceColumn";
+import { useOffers } from "@/features/retail/hooks/useOffers";
 import SummaryTable from "@/features/part/components/summary/SummaryTable";
 import Part, { Product, Products } from "@pc-builder/shared/part";
 import { ColumnDef } from "@tanstack/react-table";
@@ -22,7 +25,9 @@ export default function BuildProductList({ products }: { products: Products[] })
 }
 
 function ProductTypeComponent({ product }: { product: Products }) {
-  const { details: context, remove: removeProduct } = useBuildContext();
+  const { details: context, list, remove: removeProduct } = useBuildContext();
+  // The prices of the whole build: one request for every table and the total.
+  const offers = useOffers(partIds(list));
   const {
     result: { issues },
   } = useValidation();
@@ -44,24 +49,28 @@ function ProductTypeComponent({ product }: { product: Products }) {
 
   const errorClass = hasError ? "ring-2 ring-danger/50" : "";
 
-  const removeColumn: ColumnDef<Part.Summary> = {
-    id: "remove-action",
-    header: () => "",
+  // One column for both: the widest tables have no room for two.
+  const actionColumn: ColumnDef<Part.Summary> = {
+    id: "price-and-remove",
+    header: () => "Price",
     cell: ({ row }) => {
       const defaultValue = row.original;
       if (!defaultValue) return null;
       return (
-        <button
-          type="button"
-          onClick={() => removeProduct(defaultValue)}
-          className="px-3 py-1.5 rounded-lg text-sm font-semibold bg-danger/10 text-danger hover:bg-danger-solid hover:text-on-accent transition-all duration-200 cursor-pointer"
-        >
-          Remove
-        </button>
+        <div className="flex flex-wrap items-center justify-between gap-2 lg:flex-col lg:items-end">
+          <PartPrice partId={defaultValue.id} state={offers} />
+          <button
+            type="button"
+            onClick={() => removeProduct(defaultValue)}
+            className="px-3 py-1.5 rounded-lg text-sm font-semibold bg-danger/10 text-danger hover:bg-danger-solid hover:text-on-accent transition-all duration-200 cursor-pointer"
+          >
+            Remove
+          </button>
+        </div>
       );
     },
     meta: {
-      className: "text-right p-3",
+      className: PRICE_COLUMN_CLASS,
     },
   };
 
@@ -86,7 +95,7 @@ function ProductTypeComponent({ product }: { product: Products }) {
           <SummaryTable
             part={product}
             data={details}
-            columns={[removeColumn]}
+            columns={[actionColumn]}
             className=""
             compact
           />

@@ -4,6 +4,8 @@ import {
   RetailDecisionSchema,
   RetailImport,
   RetailImportSchema,
+  RetailOffersQuery,
+  RetailOffersQuerySchema,
   RetailQuery,
   RetailQuerySchema,
 } from "@pc-builder/shared/retailer/Product";
@@ -13,10 +15,17 @@ import { ZodValidationPipe } from "src/utils/utils.modules";
 
 import { RetailService } from "./retail.service";
 
-/** The review of the products of the shops. */
+/** The products of the shops: their review, and the prices for everyone. */
 @Controller("retail")
 export class RetailController {
   constructor(private readonly service: RetailService) {}
+
+  @Get("offers")
+  async offers(
+    @Query(new ZodValidationPipe(RetailOffersQuerySchema)) { parts }: RetailOffersQuery
+  ) {
+    return this.service.offers(parts);
+  }
 
   @Role(Roles.ADMIN)
   @Get()
