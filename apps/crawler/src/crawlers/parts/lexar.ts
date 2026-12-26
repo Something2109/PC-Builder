@@ -1,130 +1,109 @@
-import { JSDOM } from "jsdom";
-
 import { Products } from "../../types/Enum";
-import { APIWebsiteInfo } from "../../types/interface";
+import { APIWebsiteInfo, RequestObject, RequestOptions } from "../../types/interface";
 
 const domain = "https://www.lexar.com";
+/** The request the pages of `/global/products/` load their list with. */
+const listUrl = `${domain}/api/product/list`;
+const PAGE_SIZE = 100;
+
+/** The categories of the website. It lists every product when it does not know the category. */
 const mapping: { [key in Products]?: string } = {
-  [Products.RAM]: "memory-en-gb",
-  [Products.SSD]: "ssd-en-gb",
+  [Products.RAM]: "Memory",
+  [Products.SSD]: "SSD",
 };
 
-const CrawlInfo: APIWebsiteInfo<Element[], Record<string, string>[]> = {
+type ProductList = {
+  code: string;
+  data?: { total: number; data?: { productCode: string }[] };
+};
+
+/** The `application/ld+json` data of a product page. */
+type ProductData = { name: string; description: string; url: string; image?: string };
+
+function path(product: Products, page = 1): RequestOptions | null {
+  const categoryCode = mapping[product];
+  if (!categoryCode) return null;
+
+  return {
+    request: {
+      url: new URL(listUrl),
+      method: "POST",
+      headers: {
+        Accept: "application/json",
+        "Content-Type": "application/json",
+        language: "en_WW",
+      },
+      body: JSON.stringify({ categoryCode, pageIndex: page, pageSize: PAGE_SIZE }),
+    },
+    product,
+  };
+}
+
+function readProduct(html: string): ProductData | undefined {
+  return [...html.matchAll(/<script[^>]*application\/ld\+json[^>]*>([\s\S]*?)<\/script>/g)]
+    .map(([, json]) => JSON.parse(json))
+    .find((data) => data["@type"] === "Product");
+}
+
+/**
+ * Read `Name: value; Name: value;`. A value can have semicolons too: what follows one is a new
+ * name only when it has no digit, unlike `CL26-36-36-68 /1.45V; CL28-36-36-68 /1.4V`.
+ */
+function readSpecification(description: string): Record<string, string> {
+  const result: Record<string, string> = {};
+  let name: string | undefined;
+
+  for (const piece of description.replace(/<sup>[\d\s,¹²³]*<\/sup>/g, "").split(";")) {
+    // One page has `TBW;1TB: 1000TBW`, so a name can also be alone
+    const match = piece.match(/^\s*([a-z][^:<\d]*)(?::([\s\S]*))?$/i);
+    if (match) {
+      name = match[1].replace(/\s+/g, " ").trim();
+      result[name] = (match[2] ?? "").trim();
+    } else if (name && piece.trim()) {
+      result[name] = result[name] ? `${result[name]};${piece.trimEnd()}` : piece.trim();
+    }
+  }
+
+  return result;
+}
+
+const CrawlInfo: APIWebsiteInfo<ProductData, Record<string, string>> = {
   domain,
 
-  path(product: Products, page = 1) {
-    if (mapping[product]) {
-      const url = new URL(`${domain}/product-category/${mapping[product]}/page/${page}`);
-
-      return { request: { url }, product };
-    }
-
-    return null;
-  },
+  path,
 
   async extract(response, info) {
-    const dom = new JSDOM(await response.text()).window.document;
+    const { url, body } = info.request as RequestObject;
 
-    const requestUrl = new URL(
-      typeof info.request === "string" ? info.request : (info.request as any).url || info.request
-    );
+    if (url.toString() === listUrl) {
+      const { code, data }: ProductList = await response.json();
+      if (!data?.data?.length) {
+        throw new Error(`Cannot find any product in the list ${listUrl} (code ${code}): ${body}`);
+      }
 
-    if (requestUrl.toString().includes("product-category")) {
-      const next = [...dom.querySelectorAll(".product.type-product")].map((element) => {
-        const url = new URL(element.querySelector("a")!.getAttribute("href")!);
-
-        url.searchParams.set("originalUrl", url.toString());
-        const img = element.querySelector("img")?.getAttribute("src");
-        if (img) url.searchParams.set("img", img);
-
-        return {
-          request: { url },
-          product: info.product,
-        };
-      });
+      const next: RequestOptions[] = data.data.map(({ productCode }) => ({
+        request: { url: new URL(`${domain}/global/products/${productCode}/`) },
+        product: info.product,
+      }));
+      const page: number = JSON.parse(body as string).pageIndex;
+      if (page * PAGE_SIZE < data.total) next.push(path(info.product, page + 1)!);
 
       return { raw: [], next };
     }
 
-    const list = [];
+    const product = readProduct(await response.text());
+    if (!product?.description) throw new Error(`Cannot find the specification in ${url}`);
 
-    const model = dom.querySelector(".product_title")?.textContent;
-    const raw = [...dom.querySelectorAll(".product-table")];
-
-    if (raw.length == 0 || !model) {
-      const urlStr =
-        typeof info.request === "string"
-          ? info.request
-          : (info.request as any).url?.toString() || info.request.toString();
-      throw new Error(`Cannot find content table in ${urlStr}`);
-    }
-
-    list.push(raw);
-
-    return { raw: list, next: [] };
+    return { raw: [product], next: [] };
   },
 
-  async parse(raw, info) {
-    const result: Record<string, string>[] = [];
-    // Wait, result is passed from previous stage?
-    // In old code, `lexar` path was `result: [...]`.
-    // We are now passing metadata in URL.
-    // We need to inject this metadata into the parsed result?
-    // Lexar `APIWebsiteInfo` is `Record<string, string>[]` (array of maps).
-    // `raw` here is `Element[]` (list of tables).
-    // Existing code: pushes to `result`.
-    // `result` was initialized to `info.result ?? []`.
-    // Does `info.result` exist? No.
-    // So `result` is empty array initially.
-
-    // We need to fetch metadata from URL.
-    const url = new URL(
-      typeof info.request === "string" ? info.request : (info.request as any).url || info.request
-    );
-
-    // But parse logic populates `data` map inside `result`.
-    // Where is the metadata used?
-    // Existing code does NOT seem to use `info.result` inside the map loop?
-    // It creates `const data: Record<string, string> = {};`.
-    // It loops rows and adds to `data`.
-    // It returns `result` which contains these `data` objects.
-    // WAIT. `lexar.ts` existing `extract.page` supplied `result: [{url, img}]`.
-    // And `parse` initialized `result = info.result ?? []`.
-    // So `result` started with one item containing `{url, img}`?
-    // And then `result.push(...raw.map(...))` appended MORE items?
-    // So valid output was `[{url, img}, {spec1...}, {spec2...}]`?
-    // Or did `CrawlInfo` merge results? No.
-    // If `result` started as `[{url, img}]`, then `push` adds to it.
-    // So final array is `[{url, img}, {spec_table_1}, {spec_table_2}]`.
-    // This seems to be the intended final data structure for Lexar.
-
-    // So I need to recreate this initial array from URL params.
-    if (url.searchParams.has("originalUrl")) {
-      const meta: Record<string, string> = {};
-      meta["url"] = url.searchParams.get("originalUrl")!;
-      if (url.searchParams.has("img")) meta["img"] = url.searchParams.get("img")!;
-      result.push(meta);
-    }
-
-    result.push(
-      ...raw.map((table) => {
-        const data: Record<string, string> = {};
-        const rows = table.querySelectorAll(".wpb_text_column.wpb_content_element");
-
-        for (let i = 0; i < rows.length; i += 2) {
-          const title = rows.item(i).textContent;
-          const content = rows.item(i + 1).innerHTML;
-
-          if (title && content) {
-            data[title] = content;
-          }
-        }
-
-        return data;
-      })
-    );
-
-    return result;
+  async parse({ name, description, url, image }) {
+    return {
+      url: new URL(url).href,
+      ...(image && { img: image }),
+      name,
+      ...readSpecification(description),
+    };
   },
 };
 

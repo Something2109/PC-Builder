@@ -11,13 +11,14 @@ type Variant = {
   speed?: number;
   latency?: number[];
   voltage?: number;
+  size?: Size;
   /** Part number, given when two versions have the same speed. */
   code?: string;
 };
 
 /** `8GB / 16GB Kit (8GB*2)`, `32GB (2 x 16GB)`: every size, a kit counting all its modules. */
 function readSizes(text = ""): Size[] {
-  const items = [...text.matchAll(/(\d+)GB(?:\s*Kit)?\s*(?:\(([^)]*)\))?/g)];
+  const items = [...text.matchAll(/(\d+)GB(?:\s*Kit)?\s*(?:\(([^)]*)(?:\)|$))?/g)];
   // Next to kits, a capacity alone is a single module
   const hasKits = items.some(([, , modules]) => modules);
   return items.map(([, capacity, modules]) => {
@@ -46,7 +47,7 @@ const readVoltages = (text = "") =>
 /** Split `5600:1.25V 6000:1.35V` or `CL40 (4800MT/s) CL46 (5600MT/s)` by the known speeds. */
 function splitBySpeed(text: string, speeds: number[]): Map<number, string> | undefined {
   const speed = `(${speeds.join("|")})`;
-  const prefixes = [...text.matchAll(new RegExp(`${speed}(?:MT/s)?\\s*[:：]`, "g"))];
+  const prefixes = [...text.matchAll(new RegExp(`${speed}(?:MT/s|MHz)?\\s*[:：]`, "g"))];
   if (prefixes.length > 0) {
     return new Map(
       prefixes.map((match, index) => [
@@ -59,6 +60,57 @@ function splitBySpeed(text: string, speeds: number[]): Map<number, string> | und
   return suffixes.length > 0
     ? new Map(suffixes.map(([, value, name]) => [Number(name), value]))
     : undefined;
+}
+
+/**
+ * The versions of each kit, under a line with its size:
+ * `32GB Kit (2 x 16GB)`, `6000MT/s: CL26-36-36-68 /1.45V; CL28-36-36-68 /1.4V`.
+ */
+function readKits(record: RecordReader, context: MapContext): Variant[] {
+  const lines = record.lines("CAS Latency & Voltage", "CAS Latency / Voltage");
+  if (lines.length === 0) return [];
+  const texts = lines.map((line) => line.replace(/）/g, ")"));
+  const isSize = (line: string) => /^\d+GB/.test(line);
+  // Read together, because a capacity alone is a single module only next to kits
+  const sizes = readSizes(texts.filter(isSize).join("\n"));
+  const variants = new Map<string, Variant>();
+  let index = -1;
+
+  for (const line of texts) {
+    if (isSize(line)) {
+      index++;
+      continue;
+    }
+    const speed = Number(line.match(/^(\d{4})MT\/s/)?.[1]);
+    const versions = [...line.matchAll(/((?:\d\d-\s*){3}\d{2,3})\s*\/?\s*(\d(?:\.\d+)?)V/g)];
+    if (!speed || versions.length === 0) context.issue("ram_spec.latency", "not read", line);
+    for (const [, timings, voltage] of speed ? versions : []) {
+      const latency = timings.split("-").map(Number);
+      const variant = { size: sizes[index], speed, latency, voltage: Number(voltage) };
+      variants.set(JSON.stringify(variant), variant); // One page repeats a version
+    }
+  }
+
+  record.ignore("Speed");
+  for (const { capacity } of readSizes(record.text("Capacity"))) {
+    if (!sizes.some((size) => size.capacity === capacity)) {
+      context.issue("ram_spec.latency", "no version of this capacity", `${capacity}GB`);
+    }
+  }
+  return [...variants.values()];
+}
+
+/** The sizes of each speed in `4800MT/s — 8GB/16GB`, `5600MT/s — 8GB/32GB Kit (16GBx2)`. */
+function readSizesBySpeed(lines: string[]): Map<number, Size[]> | undefined {
+  const items = lines.map((line) => line.match(/^(\d{4})MT\/s\s*[-–—:]\s*(.+)$/));
+  if (items.length === 0 || items.some((item) => !item)) return undefined;
+  const hasKits = readSizes(lines.join("\n")).some(({ kit }) => kit);
+  return new Map(
+    items.map((item) => [
+      Number(item![1]),
+      readSizes(item![2]).map((size) => ({ ...size, kit: size.kit ?? (hasKits ? 1 : undefined) })),
+    ])
+  );
 }
 
 const isSame = (a?: number[], b?: number[]) => a?.join() === b?.join();
@@ -115,8 +167,8 @@ function readLabelled(
 
 /** One variant for each speed, with its latency and voltage. */
 function readVariants(record: RecordReader, context: MapContext): Variant[] {
-  const speedText = record.text("Speed", "Performance");
   const latencyText = record.text("CAS Latency") ?? "";
+  const speedText = record.text("Speed", "Performance") ?? latencyText;
   const voltageText = record.text("Voltage") ?? "";
   // With `JEDEC / XMP 2.0`, the lists follow the profiles and not the speeds
   const isByProfile = /JEDEC \/ XMP/.test(record.text("Standard") ?? "");
@@ -163,33 +215,49 @@ function sharedValues(variants: Variant[], context: MapContext): Variant {
   return { speed: shared("speed"), latency: shared("latency"), voltage: shared("voltage") };
 }
 
+/** The versions with their size, when the page has the sizes apart from the latencies. */
+function readSizedVariants(record: RecordReader, context: MapContext): Variant[] {
+  const listed = readSizes(record.text("Capacity"));
+  if (listed.length === 0) context.issue("ram_spec.capacity", "not given");
+  const variants = readVariants(record, context);
+  const bySpeed = readSizesBySpeed(record.lines("Capacity"));
+  if (bySpeed) {
+    return variants.flatMap((variant) =>
+      (bySpeed.get(variant.speed ?? NaN) ?? []).map((size) => ({ ...variant, size }))
+    );
+  }
+
+  const sizes: Size[] = listed.length > 0 ? listed : [{}];
+  const isGrid = sizes.length > 1 && variants.length > 1;
+  const shared = isGrid ? [sharedValues(variants, context)] : variants;
+  return sizes.flatMap((size) => shared.map((variant) => ({ ...variant, size })));
+}
+
 const RAM: MapperSource = {
   file: "parts/lexar/ram.json",
   product: Products.RAM,
   map(record, context) {
     const url = record.text("url");
     const image_url = record.text("img");
-    const fullTitle = readTitle(url);
+    const fullTitle = readTitle(record.text("name"), url);
     if (!fullTitle) return null;
 
     const pins = record.text("Interface");
     const form_factor =
       ramFormFactor(fullTitle) ?? (/Desktop/.test(fullTitle) ? "DIMM" : undefined);
-    if (form_factor === "DIMM" && !pins?.startsWith("288")) {
+    if (form_factor === "DIMM" && !/\b288/.test(pins ?? "")) {
       context.issue("ram_spec.form_factor", "the pin count is not the one of a DIMM", pins);
     }
 
-    const listed = readSizes(record.text("Capacity"));
-    if (listed.length === 0) context.issue("ram_spec.capacity", "not given");
-    const sizes: Size[] = listed.length > 0 ? listed : [{}];
-    const speeds = readVariants(record, context);
-    const isGrid = sizes.length > 1 && speeds.length > 1;
-    const variants = isGrid ? [sharedValues(speeds, context)] : speeds;
+    const kits = readKits(record, context);
+    const variants = kits.length > 0 ? kits : readSizedVariants(record, context);
 
     record.ignore(
       "Color",
       /^(?:Operating|Storage) Temperature/,
       /^(?:Dimension|Module Size)/,
+      "Weight",
+      "Standard",
       "Warranty",
       "Application"
     );
@@ -199,28 +267,39 @@ const RAM: MapperSource = {
     const model = title.replace(/ (?:Desktop|Laptop) Memory$/, "");
     const type = memoryType(record.text("Memory Type")) ?? memoryType(title);
 
-    return sizes.flatMap(({ capacity, kit }) =>
-      variants.map(({ speed, latency, voltage, code }) => {
-        const modules = capacity && kit && `(${capacity / kit}GBx${kit})`;
-        const size = [capacity && `${capacity}GB`, modules, speed && `${speed}MT/s`];
-        return {
-          name: [title, ...size, latency && `CL${latency[0]}`, code].filter(Boolean).join(" "),
-          code_name: code ?? [model, ...size].filter(Boolean).join(" "),
-          series: title.match(/\b(?:ARES|THOR|HADES)\b/)?.[0],
-          url,
-          image_url,
-          [Infos.RAM_SPEC]: {
-            speed,
-            capacity,
-            kit,
-            voltage,
-            latency,
-            form_factor,
-            interface: type,
-          },
-        };
-      })
-    );
+    const nameOf = ({ size: { capacity, kit } = {}, speed }: Variant) =>
+      [
+        capacity && `${capacity}GB`,
+        capacity && kit && `(${capacity / kit}GBx${kit})`,
+        speed && `${speed}MT/s`,
+      ]
+        .filter(Boolean)
+        .join(" ");
+    const names = kits.map(nameOf);
+
+    return variants.map((variant) => {
+      const { size, speed, latency, voltage, code } = variant;
+      const label = nameOf(variant);
+      const cas = latency && `CL${latency[0]}`;
+      // Versions of a kit can only differ by their latency
+      const isRepeated = names.filter((name) => name === label).length > 1;
+      return {
+        name: [title, label, cas, code].filter(Boolean).join(" "),
+        code_name: code ?? [model, label, isRepeated && cas].filter(Boolean).join(" "),
+        series: title.match(/\b(?:ARES|THOR|HADES)\b/)?.[0],
+        url,
+        image_url,
+        [Infos.RAM_SPEC]: {
+          speed,
+          capacity: size?.capacity,
+          kit: size?.kit,
+          voltage,
+          latency,
+          form_factor,
+          interface: type,
+        },
+      };
+    });
   },
 };
 
