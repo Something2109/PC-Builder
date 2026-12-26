@@ -40,14 +40,14 @@ const GENERIC = words(`
 /** Words that make another product, or another offer, wherever they are in the name. */
 const VARIANT = words(`
   white black silver pink red blue green grey gray gold purple ice snow
-  oc ti super xt xtx gre pro plus max lite evo mini slim extreme elite edition limited
+  reverse wood oc ti super xt xtx gre pro plus max lite evo mini slim extreme elite edition limited
   ii iii iv v2 v3 v4 v5 wifi ax argb rgb lcd d4 d5
   csm oem mobile
   cu used renew refurbished second 2nd combo laptop notebook sodimm
 `);
 
 /** Generic for a fan, but `3 fan` tells one graphic card from another. */
-const FAN_WORDS = words("quat fan");
+const FAN_WORDS = words("quat fan uni blade canh single");
 const PSU_WORDS = words("80plus full modular");
 const GRADES = words("bronze silver gold platinum titanium");
 
@@ -79,11 +79,13 @@ function clean(text: string): string {
       .toLowerCase()
       .replace(/đ/g, "d")
       .replace(/\bg\.\s?skill\b/g, "gskill")
+      .replace(/\blian[\s-]li\b/g, "lianli")
       .replace(/\bwi-fi/g, "wifi")
       .replace(/\bm\.2\b/g, "nvme")
       .replace(/\bmau (trang|den)\b/g, "$1")
       .replace(/\btrang\b/g, "white")
       .replace(/\bden\b/g, "black")
+      .replace(/\bmat go\b/g, "wood")
       .replace(/\bwh\b/g, "white")
       .replace(/\bbk\b/g, "black")
       // A box of fans: `3 in 1`, `3 Pack` or `bộ 3`.
@@ -101,7 +103,14 @@ function clean(text: string): string {
 function cleanFor(product: string, text: string): string {
   if (product === Products.FAN) {
     // `TL-S12 X3` and `(3 Fan)` are boxes too
-    return clean(text.replace(/\bx([2-9])\b|\b([2-9])\s*(?:fans?|quạt)\b/gi, "$1$2 pack"));
+    return clean(
+      text
+        .replace(/\bx([2-9])\b|\b([2-9])\s*(?:fans?|quạt)\b/gi, "$1$2 pack")
+        .replace(/\b(?:pack|bộ)\s(\d)c\b/gi, "$1 pack")
+        .replace(/\btriple(?:\s*pack)?\b/gi, "3 pack")
+        .replace(/\bsingle\s*pack\b/gi, "single")
+        .replace(/\breversed\b|ngược|đảo chiều/gi, "reverse")
+    );
   }
   if (product !== Products.PSU) return clean(text);
   return (

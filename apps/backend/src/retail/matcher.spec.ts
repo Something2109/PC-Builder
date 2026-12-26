@@ -55,10 +55,14 @@ const CATALOG = {
     part("Jonsbo", "Jonsbo ZF-120B", "ZF-120B"),
     part("Jonsbo", "Jonsbo ZF-120B(3 in 1)", "ZF-120B(3 in 1)"),
     part("Thermalright", "Thermalright TL-S12W X3", "TL-S12W X3"),
+    part("Lian Li", "Lian Li UNI FAN TL 120 Black", "12TL1B"),
+    part("Lian Li", "Lian Li UNI FAN TL 120 Black (3 Pack)", "12TL3B"),
+    part("Lian Li", "Lian Li UNI FAN TL 120 REVERSE BLADE Black (3 Pack)", "12RTL3B"),
   ],
   [Products.CASE]: [
     part("Deepcool", "CH780", "R-CH780-BKADE41-G-1"),
     part("Deepcool", "CH780 WH", "R-CH780-WHADE41-G-1"),
+    part("Lian Li", "Lian Li O11 Vision Black", "O11VX"),
   ],
 };
 
@@ -123,6 +127,12 @@ describe("PartMatcher", () => {
     [Products.FAN, "Quạt Jonsbo ZF-120B", "ZF-120B"],
     [Products.FAN, "Bộ 3 quạt Jonsbo ZF-120B", "ZF-120B(3 in 1)"],
     [Products.FAN, "Quạt Jonsbo ZF-120B (3 Pack)", "ZF-120B(3 in 1)"],
+    [Products.FAN, "Quạt Máy Tính Lian Li UNI FAN TL120 Black Triple Pack", "12TL3B"],
+    [Products.FAN, "Fan Case LIAN-LI UNI FAN TL 120 Black (Pack 3c)", "12TL3B"],
+    [Products.FAN, "Fan LIAN LI UNI FAN TL 120 Black Single pack", "12TL1B"],
+    [Products.FAN, "Fan LIAN LI TL Reverse 120 Black (Bộ 3c - Cánh ngược)", "12RTL3B"],
+    [Products.CASE, "Vỏ máy tính Lian Li O11 Vision Black", "O11VX"],
+    [Products.CASE, "Vỏ Case LIAN-LI O11 Vision Black", "O11VX"],
     [Products.CASE, "Vỏ case Deepcool CH780 White", "R-CH780-WHADE41-G-1"],
     [Products.CASE, "Vỏ case Deepcool CH780 WH (Màu Trắng)", "R-CH780-WHADE41-G-1"],
   ] as const)("%s: %s", (product, name, id) => {
@@ -152,6 +162,16 @@ describe("PartMatcher", () => {
     ["a plus version", Products.PSU, "Nguồn Thermalright TP-850 Plus"],
     ["a box by its count", Products.FAN, "Quạt Jonsbo SL-120B (x3)"],
     ["a set of a fan", Products.FAN, "Bộ 3 quạt Jonsbo SL-120B"],
+    ["a reversed fan", Products.FAN, "Fan LIAN LI TL120 Triple Pack Black Ngược (12TL3B)"],
+    ["a reversed fan by its name", Products.FAN, "Fan LIAN LI TL120 Reverse Black"],
+    ["a box of an unknown fan", Products.FAN, "Fan LIAN LI TL120 Triple White"],
+    ["a case with wood", Products.CASE, "Vỏ case Lian Li O11 Vision - Black Wood (ATX)"],
+    [
+      "a case with a wooden front",
+      Products.CASE,
+      "Vỏ case Lian Li O11 Vision Black (Mặt gỗ trước)",
+    ],
+    ["a longer name", Products.CASE, "Vỏ máy tính Lian Li O11 Vision Compact Black"],
     ["a fan of another color", Products.FAN, "Quạt Jonsbo SL-120B WH"],
     ["nothing known", Products.CPU, "Quạt mini để bàn"],
   ] as const)("does not match %s", (_, product, name) => {
