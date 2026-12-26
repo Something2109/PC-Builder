@@ -8,6 +8,10 @@ import { getPart } from "@/features/part/server";
 import ComparePage from "./page";
 
 vi.mock("@/lib/axios", () => ({ default: { get: vi.fn().mockResolvedValue({ data: {} }) } }));
+vi.mock("next/headers", () => ({
+  cookies: async () => new Map(),
+  headers: async () => new Headers({ "accept-language": "en-US" }),
+}));
 vi.mock("@/features/part/server", () => ({ getPart: vi.fn() }));
 
 const cpu = (id: string) => ({ id, name: `CPU ${id}`, code_name: id, slug: `cpu-${id}` });

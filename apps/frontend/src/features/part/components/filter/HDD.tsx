@@ -14,7 +14,7 @@ const Components: FilterMapping<HDD.Filter> = {
       product={product}
       context={context}
       defaultValue={defaultValue as string[]}
-      placeholder="Select HDD Form Factor"
+      placeholder="selectHDDFormFactor"
     />
   ),
   capacity: ({ value: _, defaultValue, ...props }) => (
@@ -34,7 +34,7 @@ const Components: FilterMapping<HDD.Filter> = {
       product={product}
       context={context}
       defaultValue={defaultValue as string[]}
-      placeholder="Select Interface"
+      placeholder="selectInterface"
     />
   ),
   read_speed: ({ value: _, defaultValue, ...props }) => (

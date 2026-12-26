@@ -14,7 +14,7 @@ const Components: FilterMapping<SSD.Filter> = {
       product={product}
       context={context}
       defaultValue={defaultValue as string[]}
-      placeholder="Select memory_type"
+      placeholder="selectMemoryType"
     />
   ),
   form_factor: ({ defaultValue, product, context }) => (
@@ -24,7 +24,7 @@ const Components: FilterMapping<SSD.Filter> = {
       product={product}
       context={context}
       defaultValue={defaultValue as string[]}
-      placeholder="Select SSD Form Factor"
+      placeholder="selectSSDFormFactor"
     />
   ),
   capacity: ({ value: _, defaultValue, ...props }) => (
@@ -44,7 +44,7 @@ const Components: FilterMapping<SSD.Filter> = {
       product={product}
       context={context}
       defaultValue={defaultValue as string[]}
-      placeholder="Select Interface"
+      placeholder="selectInterface"
     />
   ),
   read_speed: ({ value: _, defaultValue, ...props }) => (

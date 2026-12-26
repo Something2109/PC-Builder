@@ -7,6 +7,7 @@ import {
   TdHTMLAttributes,
 } from "react";
 
+import { Label } from "@/i18n/Label";
 import { mergeClass } from "@/ui/mergeClass";
 
 export const Table = {
@@ -81,14 +82,11 @@ export function InfoComponent<T extends Record<string, unknown>>(
 
           return (
             <Table.Row key={key}>
-              <Table.Cell className="font-bold">{Labels[key]}</Table.Cell>
+              <Table.Cell className="font-bold">
+                <Label of={Labels[key]} />
+              </Table.Cell>
               <Table.Cell>
-                <Component
-                  name={key}
-                  title={Labels[key]}
-                  placeholder={Labels[key]}
-                  defaultValue={value}
-                />
+                <Component name={key} defaultValue={value} />
               </Table.Cell>
             </Table.Row>
           );

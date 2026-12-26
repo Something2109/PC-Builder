@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { FunctionComponent, InputHTMLAttributes, SelectHTMLAttributes } from "react";
 
 import { TransformedChangeEvent } from "@/components/ui/Input/base";
+import { useLabels, useT } from "@/i18n/client";
 import axiosInstance from "@/lib/axios";
 import { VerticalCollapsible } from "@/ui/Layout/Collapsible";
 import { Toggler } from "@/ui/Toggle";
@@ -30,26 +31,31 @@ export function GenericFilterBar<T extends Record<string, unknown>>(
   Components: FilterMapping<T>,
   Labels: InfoLabel<T>
 ) {
-  const FilterBar = ({ product, context }: { product: Products; context: URLSearchParams }) => (
-    <>
-      {Object.entries(Components).map(([key, Component]) => (
-        <Toggler
-          className="w-full"
-          key={`Filter-${key}`}
-          label={`Add ${Labels[key]} Filter`}
-          defaultToggle={context.getAll(key).length > 0}
-        >
-          <FilterAttributeComponent
-            product={product}
-            context={context}
-            attribute={key}
-            label={Labels[key]}
-            Component={Component}
-          />
-        </Toggler>
-      ))}
-    </>
-  );
+  const FilterBar = ({ product, context }: { product: Products; context: URLSearchParams }) => {
+    const t = useT("part");
+    const label = useLabels();
+
+    return (
+      <>
+        {Object.entries(Components).map(([key, Component]) => (
+          <Toggler
+            className="w-full"
+            key={`Filter-${key}`}
+            label={t("addFilter", { name: label.inline(Labels[key]) })}
+            defaultToggle={context.getAll(key).length > 0}
+          >
+            <FilterAttributeComponent
+              product={product}
+              context={context}
+              attribute={key}
+              label={label(Labels[key])}
+              Component={Component}
+            />
+          </Toggler>
+        ))}
+      </>
+    );
+  };
 
   return FilterBar;
 }
@@ -67,6 +73,7 @@ function FilterAttributeComponent<Value>({
   label: string;
   Component: CustomFilterComponent<Value>;
 }>) {
+  const t = useT("part");
   const { data: state = null, isLoading } = useQuery<Value | null>({
     queryKey: ["partFilter", product, attribute, context.toString()],
     queryFn: async () => {
@@ -81,7 +88,7 @@ function FilterAttributeComponent<Value>({
     },
   });
 
-  if (isLoading || !state) return "Loading";
+  if (isLoading || !state) return t("loadingFilter");
 
   return (
     <VerticalCollapsible className="w-full">

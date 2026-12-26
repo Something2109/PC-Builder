@@ -14,7 +14,7 @@ const Components: FilterMapping<{
       product={product}
       context={context}
       defaultValue={defaultValue as unknown as string[]}
-      placeholder="Select Brand"
+      placeholder="selectBrand"
     />
   ),
   series: ({ defaultValue, product, context }) => (
@@ -24,7 +24,7 @@ const Components: FilterMapping<{
       product={product}
       context={context}
       defaultValue={defaultValue as unknown as string[]}
-      placeholder="Select Series"
+      placeholder="selectSeries"
     />
   ),
 };

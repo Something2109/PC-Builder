@@ -5,6 +5,7 @@ import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 
+import { useT } from "@/i18n/client";
 import { RedirectButton } from "@/ui/Button";
 
 /** The row of the part categories. The open one is marked, and brought into view on phones. */
@@ -12,6 +13,7 @@ export function CategoryNav({
   path,
   categories,
 }: Readonly<{ path: string; categories: { part: Products; title: string }[] }>) {
+  const t = useT("part");
   const pathname = usePathname();
   const nav = useRef<HTMLElement>(null);
   const current = categories.find(({ part }) => {
@@ -28,7 +30,7 @@ export function CategoryNav({
   return (
     <nav
       ref={nav}
-      aria-label="Part categories"
+      aria-label={t("categories")}
       className="relative flex flex-row gap-2 overflow-x-auto p-1 pb-2 md:flex-wrap md:overflow-visible"
     >
       {categories.map(({ part, title }) => (

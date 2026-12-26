@@ -1,10 +1,13 @@
 "use client";
 
+import type { ClientTexts } from "@/i18n/messages";
+
 import { Products } from "@pc-builder/shared/part";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 
 import { useDebounceValue } from "@/hooks/useDebounce";
+import { useT } from "@/i18n/client";
 import axiosInstance from "@/lib/axios";
 import { DropdownWrapper } from "@/ui/Input";
 
@@ -111,6 +114,7 @@ function ScrollSelectPanel({
   selectedIds,
   toggleOption,
 }: Readonly<ScrollSelectPanelProps>) {
+  const t = useT("part");
   const [searchQuery, setSearchQuery] = useState("");
   const searchInputRef = useRef<HTMLInputElement>(null);
 
@@ -152,7 +156,7 @@ function ScrollSelectPanel({
         <input
           ref={searchInputRef}
           type="text"
-          placeholder="Search..."
+          placeholder={t("search")}
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           className="w-full bg-transparent border-none text-sm text-text placeholder-text/40 focus:outline-none focus:ring-0 p-0"
@@ -163,7 +167,7 @@ function ScrollSelectPanel({
             onClick={() => setSearchQuery("")}
             className="text-text/65 hover:text-text/80 text-sm p-1"
           >
-            Clear
+            {t("clear")}
           </button>
         )}
       </div>
@@ -174,9 +178,9 @@ function ScrollSelectPanel({
         className="max-h-60 overflow-y-auto p-2 space-y-1 custom-scrollbar"
       >
         {isLoading && options.length === 0 ? (
-          <div className="py-8 text-center text-sm text-text/65">Loading options...</div>
+          <div className="py-8 text-center text-sm text-text/65">{t("loadingOptions")}</div>
         ) : options.length === 0 ? (
-          <div className="py-8 text-center text-sm text-text/65">No options found</div>
+          <div className="py-8 text-center text-sm text-text/65">{t("noOptions")}</div>
         ) : (
           options.map((option) => {
             const optId =
@@ -209,7 +213,7 @@ function ScrollSelectPanel({
         {isFetchingNextPage && (
           <div className="py-2 text-center text-sm text-text/65 flex items-center justify-center gap-2">
             <div className="w-3.5 h-3.5 border-2 border-primary border-t-transparent rounded-full animate-spin"></div>
-            Loading more...
+            {t("loadingMore")}
           </div>
         )}
       </div>
@@ -225,7 +229,8 @@ interface ScrollSelectProps {
   defaultValue?: string[];
   value?: string[];
   onChange?: (value: string[]) => void;
-  placeholder?: string;
+  /** One of the texts which start with "select". */
+  placeholder: Extract<keyof ClientTexts["part"], `select${string}`>;
 }
 
 export default function ScrollSelect({
@@ -238,6 +243,7 @@ export default function ScrollSelect({
   onChange,
   placeholder,
 }: Readonly<ScrollSelectProps>) {
+  const t = useT("part");
   const [isOpen, setIsOpen] = useState(false);
 
   // Extract initial selected IDs directly from the query context (which is always correct)
@@ -280,7 +286,7 @@ export default function ScrollSelect({
 
   const getButtonText = () => {
     if (selectedIds.length === 0) {
-      return placeholder ?? `Select ${attribute}`;
+      return t(placeholder);
     }
     const names = selectedIds.map((id) => selectedNames.get(id) || `ID: ${id}`);
     return names.join(", ");

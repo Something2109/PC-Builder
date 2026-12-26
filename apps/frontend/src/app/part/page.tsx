@@ -6,6 +6,7 @@ import Link from "next/link";
 
 import PartPanel from "@/features/part/components/catalog/PartPanel";
 import { DatedProducts } from "@/features/part/components/utils/dated";
+import { getLabels, getLocale, getT } from "@/i18n/server";
 import { PageHeader } from "@/layout/Page";
 import { SearchBar } from "@/layout/SearchBar";
 import { getBackendUrl } from "@/utils/api";
@@ -27,12 +28,13 @@ async function getPreview(product: Products) {
   return { product, ...((await response.json()) as API.Payload<Part.Summary>) };
 }
 
-export const metadata: Metadata = {
-  title: "Hardware Directory",
-  description: "Browse PC parts by category, with their full specifications.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT("catalog");
+  return { title: t("directory"), description: t("directoryMeta") };
+}
 
 export default async function DirectoryPage() {
+  const [t, label, locale] = await Promise.all([getT("catalog"), getLabels(), getLocale()]);
   const products = await getAvailableProducts();
   const previews = (await Promise.all(products.map(getPreview))).filter(({ total }) => total > 0);
   const total = previews.reduce((sum, preview) => sum + preview.total, 0);
@@ -40,8 +42,8 @@ export default async function DirectoryPage() {
   return (
     <div className="w-full space-y-8">
       <PageHeader
-        title="Hardware Directory"
-        description={`${total.toLocaleString("en")} components in ${previews.length} categories.`}
+        title={t("directory")}
+        description={t("directoryText", { total, categories: previews.length })}
       />
 
       <div className="max-w-2xl">
@@ -52,14 +54,17 @@ export default async function DirectoryPage() {
         <section key={product} className="space-y-4">
           <div className="flex items-end justify-between gap-4">
             <h2 className="text-xl font-bold text-text">
-              {Product.Label[product]}{" "}
-              <span className="text-sm font-normal text-text/70">{total.toLocaleString("en")}</span>
+              {label(Product.Label[product])}{" "}
+              <span className="text-sm font-normal text-text/70">
+                {total.toLocaleString(locale)}
+              </span>
             </h2>
             <Link
               href={`/part/${product}`}
               className="shrink-0 text-sm font-semibold text-accent-link hover:underline"
             >
-              See all<span className="sr-only"> {Product.Label[product]}</span> &rarr;
+              {t("seeAll")}
+              <span className="sr-only"> {label(Product.Label[product])}</span> &rarr;
             </Link>
           </div>
           <div className="flex gap-4 overflow-x-auto pt-1 pb-2 *:w-44 *:shrink-0 lg:grid lg:grid-cols-5 lg:overflow-visible lg:*:w-auto">

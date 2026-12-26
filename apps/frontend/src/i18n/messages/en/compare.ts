@@ -1,0 +1,35 @@
+export default {
+  chosenParts: "Parts to compare",
+  chosen: "{count} of {max} chosen",
+  oneMore: "choose one more to compare",
+  removeName: "Remove {name} from the comparison",
+  remove: "Remove",
+  clear: "Clear",
+  compare: "Compare",
+  compareName: "Compare {name}",
+  atMost: "You can compare {max} parts at most",
+
+  add: "Add to Compare",
+  removeFromCompare: "Remove from Compare",
+  full: "Already {max} Parts to Compare",
+
+  // The table
+  loading: "Loading the parts",
+  failed: "Cannot compare the parts right now...",
+  comparison: "Comparison",
+  caption: "The specifications of the parts, side by side",
+  onlyDifferences: "Only show differences",
+  part: "Part",
+  cheapest: "Cheapest in stock",
+  differs: "Differs",
+  notKnown: "Not known for all",
+  nothingKnown: "No specification of these parts is known yet.",
+  allSame: "Every known specification of these parts is the same.",
+
+  general: "General",
+  noData: "No data",
+  notListed: "Not listed",
+  listed: "Listed",
+  yes: "Yes",
+  no: "No",
+} as const;

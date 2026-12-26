@@ -1,12 +1,27 @@
 import answers from "./answers";
 import build from "./build";
+import catalog from "./catalog";
+import compare from "./compare";
 import home from "./home";
 import issue from "./issue";
 import labels from "./labels";
 import layout from "./layout";
+import part from "./part";
 import retail from "./retail";
 import ui from "./ui";
 
-const en = { answers, build, home, issue, labels, layout, retail, ui } as const;
+const en = {
+  answers,
+  build,
+  catalog,
+  compare,
+  home,
+  issue,
+  labels,
+  layout,
+  part,
+  retail,
+  ui,
+} as const;
 
 export default en;

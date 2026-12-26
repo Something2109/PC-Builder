@@ -2,6 +2,7 @@ import { ColumnDef } from "@tanstack/react-table";
 import { FunctionComponent, HTMLAttributes } from "react";
 import React from "react";
 
+import { Label } from "@/i18n/Label";
 import { RowWrapper } from "@/ui/Layout/FlexWrapper";
 import { mergeClass } from "@/ui/mergeClass";
 
@@ -52,14 +53,16 @@ export function GenericSummaryCells<T extends Record<string, unknown>>(
 
     return {
       id: attr,
-      header: () => label,
+      header: () => <Label of={label} />,
       cell: ({ row }) => {
         const val = row.original[attr];
         const empty = val === undefined || val === null || (Array.isArray(val) && val.length === 0);
         if (!Component || empty) return null;
         return (
           <RowWrapper className="flex-wrap">
-            <p className="lg:hidden text-text/70">{label}:</p>
+            <p className="lg:hidden text-text/70">
+              <Label of={label} />:
+            </p>
             <Component value={val as T[string]} />
           </RowWrapper>
         );

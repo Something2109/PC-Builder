@@ -15,6 +15,24 @@ const retail: TextsOf<typeof en> = {
   budgetPlaceholder: "Ví dụ 20000000",
   overBudget: "Vượt ngân sách {price}",
   budgetLeft: "Còn lại {price}",
+
+  prices: "Giá bán",
+  pricesFailed: "Không tải được giá.",
+  pricesLoading: "Đang tải giá...",
+  noShop: "Chưa có cửa hàng nào có giá cho linh kiện này.",
+  priceOf: "Giá ngày {date}",
+  inStock: "Còn hàng",
+  outOfStock: "Hết hàng",
+
+  history: "Lịch sử giá",
+  historyText: "Giá của cửa hàng còn hàng rẻ nhất mỗi ngày.",
+  down: "Giảm",
+  up: "Tăng",
+  change: "{change} so với {price}.",
+  lowest: "Thấp nhất: {price} vào ngày {date}.",
+  showTable: "Xem dạng bảng",
+  from: "Từ ngày",
+  fromDate: "Từ ngày {date}",
 };
 
 export default retail;

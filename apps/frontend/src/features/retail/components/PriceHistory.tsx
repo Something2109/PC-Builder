@@ -1,21 +1,33 @@
 "use client";
 
+import type { Locale } from "@/i18n/locale";
 import type { PriceHistory as History } from "@pc-builder/shared/retailer/history";
 
 import { useQuery } from "@tanstack/react-query";
 import { KeyboardEvent, PointerEvent, useState } from "react";
 
+import { useLocale, useT } from "@/i18n/client";
 import axiosInstance from "@/lib/axios";
+import { formatDate } from "@/utils/date";
 
 import { describeHistory, plotHistory } from "../utils/history";
 import { formatPrice } from "../utils/price";
 
-const percentFormat = new Intl.NumberFormat("en", { style: "percent", maximumFractionDigits: 1 });
 const percent = (value: number) => `${value * 100}%`;
-const priceText = (price: number | null) => (price === null ? "Out of stock" : formatPrice(price));
+
+const formatPercent = (value: number, locale: Locale) =>
+  value.toLocaleString(locale, { style: "percent", maximumFractionDigits: 1 });
+
+function usePriceText() {
+  const t = useT("retail");
+  return (price: number | null) => (price === null ? t("outOfStock") : formatPrice(price));
+}
 
 /** How the cheapest price of a part changed. Shows nothing before a second price. */
 export default function PriceHistory({ partId }: { partId: string }) {
+  const t = useT("retail");
+  const locale = useLocale();
+  const priceText = usePriceText();
   const { data } = useQuery({
     queryKey: ["price-history", partId],
     queryFn: async () => {
@@ -32,33 +44,38 @@ export default function PriceHistory({ partId }: { partId: string }) {
 
   return (
     <section className="mt-4 pt-4 border-t border-border">
-      <h3 className="font-bold text-text/90">Price history</h3>
-      <p className="text-sm text-text/70">The cheapest shop in stock on each day.</p>
+      <h3 className="font-bold text-text/90">{t("history")}</h3>
+      <p className="text-sm text-text/70">{t("historyText")}</p>
       <p className="mt-2 text-sm text-text">
         {change !== undefined && (
           <>
-            <span className={`font-semibold ${change < 0 ? "text-success" : ""}`}>
-              {change < 0 ? "▼ Down" : "▲ Up"} {percentFormat.format(Math.abs(change))}
-            </span>{" "}
-            from {formatPrice(previous.price)}.{" "}
+            {t.rich("change", {
+              change: (
+                <span className={`font-semibold ${change < 0 ? "text-success" : ""}`}>
+                  {change < 0 ? `▼ ${t("down")}` : `▲ ${t("up")}`}{" "}
+                  {formatPercent(Math.abs(change), locale)}
+                </span>
+              ),
+              price: formatPrice(previous.price),
+            })}{" "}
           </>
         )}
-        Lowest: {formatPrice(lowest.price)} on {lowest.date}.
+        {t("lowest", { price: formatPrice(lowest.price), date: formatDate(lowest.date, locale) })}
       </p>
       <Chart history={data} />
       <details className="mt-3 text-sm">
-        <summary className="cursor-pointer text-accent-link">Show as a table</summary>
+        <summary className="cursor-pointer text-accent-link">{t("showTable")}</summary>
         <table className="mt-2 w-full max-w-sm">
           <thead>
             <tr className="text-left text-text/65">
-              <th className="py-1 font-semibold">From</th>
-              <th className="py-1 font-semibold text-right">Price</th>
+              <th className="py-1 font-semibold">{t("from")}</th>
+              <th className="py-1 font-semibold text-right">{t("price")}</th>
             </tr>
           </thead>
           <tbody>
             {data.points.map(({ date, price }) => (
               <tr key={date} className="border-t border-border">
-                <td className="py-1">{date}</td>
+                <td className="py-1">{formatDate(date, locale)}</td>
                 <td className="py-1 text-right tabular-nums">{priceText(price)}</td>
               </tr>
             ))}
@@ -70,6 +87,9 @@ export default function PriceHistory({ partId }: { partId: string }) {
 }
 
 function Chart({ history }: { history: History }) {
+  const t = useT("retail");
+  const locale = useLocale();
+  const priceText = usePriceText();
   const { low, high, marks, path } = plotHistory(history);
   const [active, setActive] = useState<number>();
   const shown = active === undefined ? undefined : marks[active];
@@ -103,11 +123,11 @@ function Chart({ history }: { history: History }) {
         <div
           role="slider"
           tabIndex={0}
-          aria-label="Price history"
+          aria-label={t("history")}
           aria-valuemin={0}
           aria-valuemax={marks.length - 1}
           aria-valuenow={active ?? marks.length - 1}
-          aria-valuetext={`${(shown ?? marks.at(-1)!).date}: ${priceText((shown ?? marks.at(-1)!).price)}`}
+          aria-valuetext={`${formatDate((shown ?? marks.at(-1)!).date, locale)}: ${priceText((shown ?? marks.at(-1)!).price)}`}
           onPointerMove={follow}
           onPointerDown={follow}
           onPointerLeave={() => setActive(undefined)}
@@ -156,14 +176,14 @@ function Chart({ history }: { history: History }) {
               style={{ left: percent(shown.x), transform: `translateX(-${percent(shown.x)})` }}
             >
               <p className="text-sm font-bold text-text">{priceText(shown.price)}</p>
-              <p>From {shown.date}</p>
+              <p>{t("fromDate", { date: formatDate(shown.date, locale) })}</p>
             </div>
           )}
         </div>
       </div>
       <div className="mt-3 flex justify-between">
-        <span>{marks[0].date}</span>
-        <span>{history.until}</span>
+        <span>{formatDate(marks[0].date, locale)}</span>
+        <span>{history.until && formatDate(history.until, locale)}</span>
       </div>
     </div>
   );

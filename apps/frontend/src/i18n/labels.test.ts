@@ -1,3 +1,4 @@
+import { Case, ExternalPorts, InternalConnectors } from "@pc-builder/shared/interface";
 import Part, { Information, Product } from "@pc-builder/shared/part";
 import { describe, expect, it } from "vitest";
 
@@ -19,7 +20,14 @@ const names = new Set([
   ...Object.values(Information.Label),
   ...Object.values(Information.Labels).flatMap((labels) => Object.values(labels)),
   ...Object.values(Part.Label),
+  // Values which are plain words.
+  ...Case.HardDrivePlace.options,
+  ...ExternalPorts.Type.options,
+  ...InternalConnectors.PCIe.Controller.options,
 ]);
+
+/** The names shown together, in one table. */
+const tables = [...Object.values(Product.AttributeLabels), ...Object.values(Information.Labels)];
 
 describe("the Vietnamese names", () => {
   const { labels } = messagesOf("vi");
@@ -27,6 +35,14 @@ describe("the Vietnamese names", () => {
   it("has every name of the shared package, or keeps it in English on purpose", () => {
     const untranslated = [...names].filter((name) => !(name in labels));
     expect(untranslated.sort()).toEqual(KEPT_IN_ENGLISH.sort());
+  });
+
+  it("never gives one name to two rows of a table", () => {
+    for (const table of tables) {
+      const english = new Set(Object.values(table));
+      const vietnamese = new Set([...english].map((name) => labels[name] ?? name));
+      expect(english.size, [...vietnamese].join()).toBe(vietnamese.size);
+    }
   });
 
   it("has no name left from an older version", () => {

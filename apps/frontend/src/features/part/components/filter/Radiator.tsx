@@ -11,7 +11,7 @@ const Components: FilterMapping<Radiator.Filter> = {
       product={product}
       context={context}
       defaultValue={defaultValue as string[]}
-      placeholder="Select Radiator Form Factor"
+      placeholder="selectRadiatorFormFactor"
     />
   ),
   material: ({ defaultValue, product, context }) => (
@@ -21,7 +21,7 @@ const Components: FilterMapping<Radiator.Filter> = {
       product={product}
       context={context}
       defaultValue={defaultValue as string[]}
-      placeholder="Select Material"
+      placeholder="selectMaterial"
     />
   ),
 };

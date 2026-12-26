@@ -1,8 +1,25 @@
 import Part, { Infos, Products } from "@pc-builder/shared/part";
 import { describe, expect, it } from "vitest";
 
+import { createLabels } from "@/i18n/labels";
+import { Locale } from "@/i18n/locale";
+import { ClientTexts, messagesOf } from "@/i18n/messages";
+import { createTranslator } from "@/i18n/translate";
+
 import { compareHref, parseSlugs } from "./address";
-import { compareParts, ComparisonGroup } from "./comparison";
+import { compareParts as compareIn, ComparisonGroup } from "./comparison";
+
+function wordsOf(locale: Locale) {
+  const { compare, labels } = messagesOf(locale);
+  return {
+    t: createTranslator<ClientTexts["compare"]>(compare, locale),
+    label: createLabels(labels, locale),
+    locale,
+  };
+}
+
+const compareParts = (product: Products, parts: Part.Model[], locale: Locale = "en") =>
+  compareIn(product, parts, wordsOf(locale));
 
 const part = (name: string, info: object) => ({ name, code_name: name, ...info }) as Part.Model;
 
@@ -116,6 +133,33 @@ describe("compareParts", () => {
       "different",
       "240, 360",
       "240",
+    ]);
+  });
+});
+
+describe("compareParts in Vietnamese", () => {
+  it("names the specifications, the places and the missing values", () => {
+    const groups = compareParts(
+      Products.CASE,
+      [
+        part("A", {
+          launch_date: "2020-11-04T17:00:00.000Z",
+          [Infos.CASE_RADIATOR]: [{ case_side: "Front", form_factor: "240" }],
+        }),
+        part("B", { [Infos.CASE_RADIATOR]: [] }),
+      ],
+      "vi"
+    );
+
+    expect(read(groups, "Thông tin chung", "Ngày ra mắt")).toEqual([
+      "unknown",
+      "05/11/2020",
+      "Chưa có dữ liệu",
+    ]);
+    expect(read(groups, "Radiator lắp được", "Mặt trước")).toEqual([
+      "unknown",
+      "240",
+      "Chưa có dữ liệu",
     ]);
   });
 });

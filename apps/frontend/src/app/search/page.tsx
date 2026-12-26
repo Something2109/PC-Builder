@@ -6,6 +6,7 @@ import { notFound, redirect } from "next/navigation";
 import { ServerTablePagination } from "@/components/ui/Table";
 import { NoResults } from "@/features/part/components/catalog/NoResults";
 import PartPanel from "@/features/part/components/catalog/PartPanel";
+import { getT } from "@/i18n/server";
 import { PageHeader } from "@/layout/Page";
 import { SearchBar } from "@/layout/SearchBar";
 import { getBackendUrl } from "@/utils/api";
@@ -25,7 +26,8 @@ export async function generateMetadata({
   searchParams: SearchParams;
 }): Promise<Metadata> {
   const search = toSearchParams(await searchParams).get("q");
-  return { title: search ? `Results for “${search}”` : "Search", robots: { index: false } };
+  const t = await getT("catalog");
+  return { title: search ? t("resultsFor", { search }) : t("search"), robots: { index: false } };
 }
 
 export default async function Page({
@@ -33,6 +35,7 @@ export default async function Page({
 }: Readonly<{
   searchParams: SearchParams;
 }>) {
+  const t = await getT("catalog");
   const params = toSearchParams(await searchParams);
   const search = params.get("q") ?? "";
   const page = parsePositive(params.get("page"), 1);
@@ -56,8 +59,8 @@ export default async function Page({
   return (
     <div className="w-full space-y-6">
       <PageHeader
-        title={search ? `Results for “${search}”` : "Search"}
-        description={`${data.total.toLocaleString("en")} result${data.total === 1 ? "" : "s"}`}
+        title={search ? t("resultsFor", { search }) : t("search")}
+        description={t("resultCount", { count: data.total })}
       />
       <div className="max-w-2xl">
         <SearchBar key={search} q={search} />
@@ -74,7 +77,7 @@ export default async function Page({
         page={page}
         pageSize={limit}
         total={data.total}
-        entryLabel="results"
+        entryLabel={t("results")}
       />
     </div>
   );

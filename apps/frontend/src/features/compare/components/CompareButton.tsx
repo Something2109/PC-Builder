@@ -2,6 +2,7 @@
 
 import Part from "@pc-builder/shared/part";
 
+import { useT } from "@/i18n/client";
 import { Button } from "@/ui/Button";
 
 import { useCompare } from "../hooks/useCompare";
@@ -13,12 +14,13 @@ export default function CompareButton({
 }: {
   part: Pick<Part.BasicInfo, "id" | "name" | "slug" | "part">;
 }) {
+  const t = useT("compare");
   const { has, full, toggle } = useCompare(part.part);
   const chosen = has(part.id);
 
-  let label = "Add to Compare";
-  if (chosen) label = "Remove from Compare";
-  else if (full) label = `Already ${MAX_COMPARED} Parts to Compare`;
+  let label = t("add");
+  if (chosen) label = t("removeFromCompare");
+  else if (full) label = t("full", { max: MAX_COMPARED });
 
   return (
     <Button

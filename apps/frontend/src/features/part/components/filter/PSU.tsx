@@ -13,7 +13,7 @@ const Components: FilterMapping<PSU.Filter> = {
       product={product}
       context={context}
       defaultValue={defaultValue as string[]}
-      placeholder="Select PSU Form Factor"
+      placeholder="selectPSUFormFactor"
     />
   ),
   wattage: ({ value: _, defaultValue, ...props }) => (
@@ -26,7 +26,7 @@ const Components: FilterMapping<PSU.Filter> = {
       product={product}
       context={context}
       defaultValue={defaultValue as string[]}
-      placeholder="Select Efficiency Rating"
+      placeholder="selectEfficiencyRating"
     />
   ),
   modular: ({ defaultValue, product, context }) => (
@@ -36,7 +36,7 @@ const Components: FilterMapping<PSU.Filter> = {
       product={product}
       context={context}
       defaultValue={defaultValue as string[]}
-      placeholder="Select Modularity"
+      placeholder="selectModularity"
     />
   ),
 };

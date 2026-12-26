@@ -11,7 +11,7 @@ const Components: FilterMapping<AIO.Filter> = {
       product={product}
       context={context}
       defaultValue={defaultValue as string[]}
-      placeholder="Select Socket"
+      placeholder="selectSocket"
     />
   ),
   form_factor: ({ defaultValue, product, context }) => (
@@ -21,7 +21,7 @@ const Components: FilterMapping<AIO.Filter> = {
       product={product}
       context={context}
       defaultValue={defaultValue as string[]}
-      placeholder="Select Form Factor"
+      placeholder="selectFormFactor"
     />
   ),
   cpu_plate: ({ defaultValue, product, context }) => (
@@ -31,7 +31,7 @@ const Components: FilterMapping<AIO.Filter> = {
       product={product}
       context={context}
       defaultValue={defaultValue as string[]}
-      placeholder="Select CPU Plate"
+      placeholder="selectCPUPlate"
     />
   ),
 };

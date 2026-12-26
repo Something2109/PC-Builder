@@ -3,13 +3,14 @@ import { ColumnDef } from "@tanstack/react-table";
 import Link from "next/link";
 
 import { RowWrapper } from "@/components/ui/Layout/FlexWrapper";
+import { Label } from "@/i18n/Label";
 
 import PartPicture from "../catalog/PartPicture";
 
 export const PartColumns: ColumnDef<Part.BasicInfo>[] = [
   {
     id: "name",
-    header: () => Part.Label.name,
+    header: () => <Label of={Part.Label.name} />,
     cell: ({ row }) => {
       const { slug, name, part, image_url } = row.original;
       return (
@@ -27,10 +28,12 @@ export const PartColumns: ColumnDef<Part.BasicInfo>[] = [
   },
   {
     id: "brand",
-    header: () => Part.Label.brand,
+    header: () => <Label of={Part.Label.brand} />,
     cell: ({ row }) => (
       <RowWrapper className="lg:max-w-full lg:overflow-hidden lg:truncate">
-        <p className="lg:hidden text-text/70">Brand:</p>
+        <p className="lg:hidden text-text/70">
+          <Label of={Part.Label.brand} />:
+        </p>
         {row.original.brand}
       </RowWrapper>
     ),
@@ -40,11 +43,13 @@ export const PartColumns: ColumnDef<Part.BasicInfo>[] = [
   },
   {
     id: "series",
-    header: () => Part.Label.series,
+    header: () => <Label of={Part.Label.series} />,
     cell: ({ row }) =>
       row.original.series ? (
         <RowWrapper className="lg:max-w-full lg:overflow-hidden lg:truncate">
-          <p className="lg:hidden text-text/70">Series:</p>
+          <p className="lg:hidden text-text/70">
+            <Label of={Part.Label.series} />:
+          </p>
           {row.original.series}
         </RowWrapper>
       ) : null,

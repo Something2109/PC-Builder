@@ -14,7 +14,7 @@ const Components: FilterMapping<CPU.Filter> = {
       product={product}
       context={context}
       defaultValue={defaultValue as string[]}
-      placeholder="Select Socket"
+      placeholder="selectSocket"
     />
   ),
   total_cores: ({ value: _, defaultValue, ...props }) => (

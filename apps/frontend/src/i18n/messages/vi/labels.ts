@@ -146,6 +146,20 @@ const labels: Readonly<Record<string, string>> = {
   "Max Cooler Height": "Chiều cao tản nhiệt tối đa",
   "Max PSU Length": "Chiều dài nguồn tối đa",
   "Max Graphic Card Length": "Chiều dài card đồ họa tối đa",
+
+  // The places in a case, the kinds of ports, and who drives a slot
+  Top: "Mặt trên",
+  Bottom: "Mặt dưới",
+  Front: "Mặt trước",
+  Rear: "Mặt sau",
+  Side: "Mặt bên",
+  "Drive Bay": "Khay ổ cứng",
+  Network: "Mạng",
+  Peripheral: "Ngoại vi",
+  Display: "Xuất hình",
+  Audio: "Âm thanh",
+  Interaction: "Nút bấm",
+  Unknown: "Chưa rõ",
 };
 
 export default labels;

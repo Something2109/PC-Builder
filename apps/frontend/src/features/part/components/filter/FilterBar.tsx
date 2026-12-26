@@ -4,6 +4,7 @@ import { Products } from "@pc-builder/shared/part";
 import { useRouter } from "next/navigation";
 import { lazy, FormHTMLAttributes, LazyExoticComponent, FunctionComponent, Suspense } from "react";
 
+import { useT } from "@/i18n/client";
 import { Button } from "@/ui/Button";
 import { LoadingSpinner } from "@/ui/Feedback/LoadingSpinner";
 import { Input } from "@/ui/Input";
@@ -44,6 +45,7 @@ export function FilterBar({
   /** Called by the Reset button instead of opening the unfiltered part list. */
   onClear?: () => void;
 } & FormHTMLAttributes<HTMLFormElement>) {
+  const t = useT("part");
   const router = useRouter();
 
   if (!FilterComponents[part]) return;
@@ -93,12 +95,12 @@ export function FilterBar({
             className="focus:outline-none bg-transparent text-sm w-full"
             name="q"
             defaultValue={options.get("q") || ""}
-            placeholder="Search parts..."
+            placeholder={t("searchParts")}
           />
         </div>
 
         <fieldset>
-          <legend className="text-sm font-semibold text-text/75 mb-1.5">Price in stock (₫)</legend>
+          <legend className="text-sm font-semibold text-text/75 mb-1.5">{t("priceInStock")}</legend>
           <div className="flex items-center gap-2">
             {(["min", "max"] as const).map((limit) => (
               <Input
@@ -108,9 +110,9 @@ export function FilterBar({
                 min={0}
                 step="any"
                 name={`price_${limit}`}
-                aria-label={limit === "min" ? "Lowest price" : "Highest price"}
+                aria-label={limit === "min" ? t("lowestPrice") : t("highestPrice")}
                 defaultValue={options.get(`price_${limit}`) ?? ""}
-                placeholder={limit === "min" ? "From" : "To"}
+                placeholder={limit === "min" ? t("priceFrom") : t("priceTo")}
               />
             ))}
           </div>
@@ -119,7 +121,7 @@ export function FilterBar({
         {/* Filters wrapping and stacking container */}
         <div className="flex flex-wrap gap-2.5">
           <PartFilter product={part} context={options} />
-          <Suspense fallback={<LoadingSpinner text="loading filter options..." />}>
+          <Suspense fallback={<LoadingSpinner text={t("loadingFilters")} />}>
             <Component product={part} context={options} />
           </Suspense>
         </div>
@@ -132,10 +134,10 @@ export function FilterBar({
           onClick={() => (onClear ? onClear() : router.push(`/part/${part}`))}
           className="flex-1 py-2 text-sm"
         >
-          Reset
+          {t("reset")}
         </Button>
         <Button type="submit" className="btn-primary flex-1">
-          Filter
+          {t("filter")}
         </Button>
       </div>
     </form>

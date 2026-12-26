@@ -10,6 +10,7 @@ import { InfoTable } from "@/features/part/components/detail/InfoTable";
 import { PartTable } from "@/features/part/components/detail/Part";
 import { getPart } from "@/features/part/server";
 import PartOffers from "@/features/retail/components/PartOffers";
+import { getLabels, getT } from "@/i18n/server";
 import { PageHeader } from "@/layout/Page";
 
 type Params = Promise<{ part: Products; slug: string }>;
@@ -17,9 +18,11 @@ type Params = Promise<{ part: Products; slug: string }>;
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { part, slug } = await params;
   const data = await getPart(part, slug);
-  if (!data) return { title: "Part not found" };
+  const [t, label] = await Promise.all([getT("catalog"), getLabels()]);
+  if (!data) return { title: t("partNotFound") };
 
-  const description = `Specifications of the ${data.name} ${Product.Label[part]}. Check that it fits your PC build.`;
+  const product = label.inline(Product.Label[part]);
+  const description = t("partMeta", { name: data.name, product });
   return {
     title: data.name,
     description,
@@ -38,10 +41,15 @@ export default async function PartDetailPage({ params }: { params: Params }) {
   const data = await getPart(part, slug);
   if (!data) return notFound();
 
+  const [t, label] = await Promise.all([getT("catalog"), getLabels()]);
+
   return (
     <div className="w-full space-y-6">
       <PageHeader
-        back={{ href: `/part/${part}`, label: `Back to ${Product.Label[part]} Directory` }}
+        back={{
+          href: `/part/${part}`,
+          label: t("backToList", { product: label.inline(Product.Label[part]) }),
+        }}
         title={data.name}
       />
 
@@ -60,9 +68,7 @@ export default async function PartDetailPage({ params }: { params: Params }) {
         <div className="lg:col-span-2 space-y-6">
           <PartOffers partId={data.id} />
           <div className="mb-4">
-            <h2 className="text-xl font-bold tracking-tight text-text">
-              Detailed Technical Specifications
-            </h2>
+            <h2 className="text-xl font-bold tracking-tight text-text">{t("specifications")}</h2>
           </div>
           <div className="space-y-4">
             {Mapping.Info[part].map((info) => (

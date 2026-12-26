@@ -11,7 +11,7 @@ const Components: FilterMapping<CPUBlock.Filter> = {
       product={product}
       context={context}
       defaultValue={defaultValue as string[]}
-      placeholder="Select Socket"
+      placeholder="selectSocket"
     />
   ),
   plate: ({ defaultValue, product, context }) => (
@@ -21,7 +21,7 @@ const Components: FilterMapping<CPUBlock.Filter> = {
       product={product}
       context={context}
       defaultValue={defaultValue as string[]}
-      placeholder="Select Plate Material"
+      placeholder="selectPlateMaterial"
     />
   ),
 };

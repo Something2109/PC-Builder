@@ -11,7 +11,7 @@ const Components: FilterMapping<Fan.Filter> = {
       product={product}
       context={context}
       defaultValue={defaultValue as string[]}
-      placeholder="Select Fan Form Factor"
+      placeholder="selectFanFormFactor"
     />
   ),
   bearing: ({ defaultValue, product, context }) => (
@@ -21,7 +21,7 @@ const Components: FilterMapping<Fan.Filter> = {
       product={product}
       context={context}
       defaultValue={defaultValue as string[]}
-      placeholder="Select Bearing Type"
+      placeholder="selectBearingType"
     />
   ),
 };
