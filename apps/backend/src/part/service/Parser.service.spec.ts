@@ -26,6 +26,17 @@ describe("ParseService", () => {
       expect(parser.options({ page: "-1", limit: "abc" })).toMatchObject({ page: 1, limit: 50 });
     });
 
+    it("parses the limits of the price, and drops the invalid ones", () => {
+      expect(parser.options({ price_min: "1000000", price_max: ["2500000", "1"] })).toMatchObject({
+        price_min: 1000000,
+        price_max: 2500000,
+      });
+
+      for (const price_max of ["", " ", "-5", "abc", "Infinity", "1 OR 1=1"]) {
+        expect(parser.options({ price_max })).not.toHaveProperty("price_max");
+      }
+    });
+
     it("forces the product of the route", () => {
       expect(parser.options({ part: "gpu" }, Products.CPU).part).toEqual({ part: [Products.CPU] });
     });

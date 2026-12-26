@@ -65,6 +65,12 @@ class ParseService implements ParseServiceInterface {
       pageOptions.q = Array.isArray(params.q) ? params.q.join("|") : params.q;
     }
 
+    for (const key of ["price_min", "price_max"] as const) {
+      const text = Array.isArray(params[key]) ? params[key][0] : params[key];
+      const price = Number(text);
+      if (text?.trim() && Number.isFinite(price) && price >= 0) pageOptions[key] = price;
+    }
+
     const filter = this.buildFilterOptions(params, part);
 
     const result: any = { ...filter.build(), ...pageOptions };

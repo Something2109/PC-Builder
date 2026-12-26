@@ -3,6 +3,7 @@ import { InjectModel } from "@nestjs/sequelize";
 import * as API from "@pc-builder/shared/API";
 import { Products } from "@pc-builder/shared/part";
 import { normalizeDomain } from "@pc-builder/shared/part/mapper/utils";
+import { cheapestByDay, PriceHistory } from "@pc-builder/shared/retailer/history";
 import { CatalogPart, PartMatcher } from "@pc-builder/shared/retailer/matcher";
 import {
   DECIDED_STATUSES,
@@ -20,6 +21,7 @@ import { Op, WhereOptions } from "sequelize";
 
 import BrandModel from "@/models/parts/Brand.entity";
 import PartInformation from "@/models/parts/PartInformation.entity";
+import RetailPrice from "@/models/sellers/RetailPrice.entity";
 import RetailProduct from "@/models/sellers/SellerProduct.entity";
 
 type Part = CatalogPart & { slug: string };
@@ -47,7 +49,9 @@ export class RetailService {
     @InjectModel(RetailProduct)
     private readonly retailModel: typeof RetailProduct,
     @InjectModel(PartInformation)
-    private readonly partModel: typeof PartInformation
+    private readonly partModel: typeof PartInformation,
+    @InjectModel(RetailPrice)
+    private readonly priceModel: typeof RetailPrice
   ) {}
 
   /** Save a list of prices, as a crawl of the shops would. */
@@ -65,24 +69,42 @@ export class RetailService {
 
   /** Save the products of the shops. The answers of a person are kept. */
   async save(items: CrawledProduct[], { keepImages = false } = {}): Promise<RetailImportResult> {
-    const decided = await this.retailModel.findAll({
-      where: { link: items.map(({ link }) => link), status: DECIDED_STATUSES },
+    const stored = await this.retailModel.findAll({
+      where: { link: items.map(({ link }) => link) },
     });
-    const kept = new Map(decided.map((row) => [row.link, row]));
+    const known = new Map(stored.map((row) => [row.link, row]));
 
-    const records = [];
+    const records: (CrawledProduct & Match)[] = [];
     for (const item of items) {
-      const { status, partId } = kept.get(item.link) ?? (await this.match(item));
+      const row = known.get(item.link);
+      const { status, partId } =
+        row && DECIDED_STATUSES.includes(row.status) ? row : await this.match(item);
       records.push({ ...item, status, partId });
     }
 
-    // INSERT ... ON DUPLICATE KEY UPDATE in MySQL
-    await this.retailModel.bulkCreate(records, {
-      updateOnDuplicate: [
-        ...(["name", "price", "availability"] as const),
-        ...(keepImages ? [] : (["img"] as const)),
-        ...(["product", "status", "partId"] as const),
-      ],
+    // Only the changes: most prices are the same from one crawl to the next.
+    const recordedAt = new Date();
+    const changes = [...new Map(items.map((item) => [item.link, item])).values()]
+      .filter(({ link, price, availability }) => {
+        const row = known.get(link);
+        return !row || row.price !== price || row.availability !== availability;
+      })
+      .map(({ link, price, availability }) => ({ link, price, availability, recordedAt }));
+
+    // Together, or a change which was not recorded would never be seen again.
+    await this.retailModel.sequelize!.transaction(async (transaction) => {
+      // INSERT ... ON DUPLICATE KEY UPDATE in MySQL
+      await this.retailModel.bulkCreate(records, {
+        updateOnDuplicate: [
+          ...(["name", "price", "availability"] as const),
+          ...(keepImages ? [] : (["img"] as const)),
+          ...(["product", "status", "partId"] as const),
+        ],
+        transaction,
+      });
+      if (changes.length) {
+        await this.priceModel.bulkCreate(changes, { ignoreDuplicates: true, transaction });
+      }
     });
 
     const counts = Object.fromEntries(
@@ -149,6 +171,24 @@ export class RetailService {
       });
     }
     return offers;
+  }
+
+  /** The cheapest price in stock of a part, day by day. */
+  async history(partId: string): Promise<PriceHistory> {
+    const products = await this.retailModel.findAll({
+      where: { partId, status: PUBLIC_STATUSES },
+      attributes: ["link", "updatedAt"],
+    });
+    if (!products.length) return { points: [], until: null };
+
+    const changes = await this.priceModel.findAll({
+      where: { link: products.map(({ link }) => link) },
+      order: [["recordedAt", "ASC"]],
+    });
+    return cheapestByDay(
+      changes,
+      products.map(({ updatedAt }) => updatedAt as Date)
+    );
   }
 
   /** Keep the answer of a person. */

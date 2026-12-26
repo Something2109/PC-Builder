@@ -5,6 +5,7 @@ import { formatDate } from "@/utils/date";
 
 import { useOffers } from "../hooks/useOffers";
 import { formatPrice } from "../utils/price";
+import PriceHistory from "./PriceHistory";
 
 /** The shops which sell a part. */
 export default function PartOffers({ partId }: { partId: string }) {
@@ -47,6 +48,7 @@ export default function PartOffers({ partId }: { partId: string }) {
           ))}
         </ul>
       )}
+      {!message && <PriceHistory partId={partId} />}
     </Surface>
   );
 }

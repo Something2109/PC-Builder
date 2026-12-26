@@ -97,6 +97,25 @@ export function FilterBar({
           />
         </div>
 
+        <fieldset>
+          <legend className="text-sm font-semibold text-text/75 mb-1.5">Price in stock (₫)</legend>
+          <div className="flex items-center gap-2">
+            {(["min", "max"] as const).map((limit) => (
+              <Input
+                key={limit}
+                className="well focus:outline-none focus:border-accent text-sm w-full min-w-0 px-3 py-2"
+                type="number"
+                min={0}
+                step="any"
+                name={`price_${limit}`}
+                aria-label={limit === "min" ? "Lowest price" : "Highest price"}
+                defaultValue={options.get(`price_${limit}`) ?? ""}
+                placeholder={limit === "min" ? "From" : "To"}
+              />
+            ))}
+          </div>
+        </fieldset>
+
         {/* Filters wrapping and stacking container */}
         <div className="flex flex-wrap gap-2.5">
           <PartFilter product={part} context={options} />

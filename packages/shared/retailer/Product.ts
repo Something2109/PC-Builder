@@ -42,6 +42,9 @@ export const RetailOffersQuerySchema = z.object({
     .pipe(z.array(z.uuid()).min(1).max(MAX_OFFER_PARTS)),
 });
 
+/** `?part=<id>` */
+export const RetailHistoryQuerySchema = z.object({ part: z.uuid() });
+
 export const RetailQuerySchema = z.object({
   status: z.enum(MatchStatus).optional(),
   product: z.enum(Products).optional(),
@@ -82,6 +85,7 @@ export type RetailImportResult = Record<MatchStatus, number>;
 export type RetailQuery = z.infer<typeof RetailQuerySchema>;
 export type RetailDecision = z.infer<typeof RetailDecisionSchema>;
 
+export type RetailHistoryQuery = z.infer<typeof RetailHistoryQuerySchema>;
 export type RetailOffersQuery = z.infer<typeof RetailOffersQuerySchema>;
 
 /** Where a part is sold. `updatedAt` is the date of the price. */

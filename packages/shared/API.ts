@@ -68,6 +68,9 @@ export type PageOptions = z.infer<typeof PaginationAndSortSchema>;
  */
 export type SearchOptions = {
   q?: string;
+  /** The limits of the cheapest price in stock, in đồng. */
+  price_min?: number;
+  price_max?: number;
 };
 
 /**

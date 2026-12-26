@@ -85,6 +85,39 @@ describe("SequelizeListService queries", () => {
     }
   });
 
+  it("sorts by the cheapest price in stock, the parts without one last", async () => {
+    for (const sort_order of ["asc", "desc"]) {
+      queries.length = 0;
+      await list(Products.CPU, { sort_key: "price", sort_order });
+
+      const [, order] = mainSelect().split(" ORDER BY ");
+      expect(order).toMatch(
+        new RegExp(
+          "^\\(SELECT MIN\\(`price`\\) FROM `retail_product` WHERE [^)]*`availability` = 1.*" +
+            `IS NULL ASC, \\(SELECT MIN.* ${sort_order.toUpperCase()}, \`part_information\`.\`name\` ASC`
+        )
+      );
+      // Not the doubtful matches.
+      expect(order).toContain("IN ('matched', 'approved')");
+    }
+  });
+
+  it("limits the price in the list and in its count", async () => {
+    await list(Products.CPU, { price_min: 1000000, price_max: 2500000 });
+
+    const selects = queries.filter((sql) => sql.includes("FROM `part_information`"));
+    expect(selects).toHaveLength(2);
+    for (const sql of selects) {
+      expect(sql).toMatch(/SELECT MIN\(`price`\).*>= 1000000/);
+      expect(sql).toMatch(/SELECT MIN\(`price`\).*<= 2500000/);
+    }
+  });
+
+  it("does not read the prices when nobody asks", async () => {
+    await list(Products.CPU);
+    expect(queries.join()).not.toContain("retail_product");
+  });
+
   it("sorts by name when no valid sort is given", async () => {
     for (const options of [{}, { sort_key: "password" }]) {
       queries.length = 0;

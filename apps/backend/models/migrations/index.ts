@@ -6,6 +6,7 @@ import * as UserSession from "./0002-user-session";
 import * as SavedBuild from "./0003-saved-build";
 import * as RetailMatch from "./0004-retail-match";
 import * as CaseGraphicCardLength from "./0005-case-graphic-card-length";
+import * as RetailPrice from "./0006-retail-price";
 
 /**
  * Every migration, in order.
@@ -22,6 +23,7 @@ const Migrations: RunnableMigration<QueryInterface>[] = [
     up: CaseGraphicCardLength.up,
     down: CaseGraphicCardLength.down,
   },
+  { name: "0006-retail-price", up: RetailPrice.up, down: RetailPrice.down },
 ];
 
 export default Migrations;

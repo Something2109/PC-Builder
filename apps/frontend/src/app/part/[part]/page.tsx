@@ -8,7 +8,7 @@ import { ServerTablePagination } from "@/components/ui/Table";
 import { Guard } from "@/features/auth";
 import { FilterBar } from "@/features/part/components/filter/FilterBar";
 import { LinkSortSelect } from "@/features/part/components/filter/SortSelect";
-import SummaryTable from "@/features/part/components/summary/SummaryTable";
+import PricedTable from "@/features/retail/components/PricedTable";
 import { PageHeader, SidebarLayout } from "@/layout/Page";
 import { PrimaryLink } from "@/ui/Button";
 import { getBackendUrl } from "@/utils/api";
@@ -88,7 +88,7 @@ export default async function PartListPage({
         </div>
 
         {/* Part List Table */}
-        <SummaryTable part={part} data={data.list} />
+        <PricedTable part={part} data={data.list} />
 
         {/* Pagination */}
         <ServerTablePagination

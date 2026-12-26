@@ -1,0 +1,62 @@
+import { cheapestByDay, PriceChange } from "@pc-builder/shared/retailer/history";
+
+const change = (day: string, link: string, price: number, availability = true): PriceChange => ({
+  ...{ link, price, availability },
+  recordedAt: new Date(day.includes("T") ? day : `${day}T05:00:00Z`),
+});
+
+describe("cheapestByDay", () => {
+  it("keeps the price of the shops which did not change", () => {
+    const { points } = cheapestByDay(
+      [
+        change("2024-09-01", "a", 500),
+        change("2024-09-01", "b", 400),
+        change("2024-10-01", "b", 600),
+        change("2024-11-01", "a", 300),
+      ],
+      []
+    );
+    expect(points).toEqual([
+      { date: "2024-09-01", price: 400 },
+      { date: "2024-10-01", price: 500 },
+      { date: "2024-11-01", price: 300 },
+    ]);
+  });
+
+  it("has one price a day, and none when nothing changed", () => {
+    const { points } = cheapestByDay(
+      [
+        change("2024-09-01T03:00:00Z", "a", 500),
+        change("2024-09-01T04:00:00Z", "b", 400),
+        // A dearer shop, which does not matter.
+        change("2024-10-01", "c", 900),
+      ],
+      []
+    );
+    expect(points).toEqual([{ date: "2024-09-01", price: 400 }]);
+  });
+
+  it("has a gap while no shop has the part, and does not start with one", () => {
+    const { points } = cheapestByDay(
+      [
+        change("2024-08-01", "a", 0),
+        change("2024-09-01", "a", 500),
+        change("2024-10-01", "a", 500, false),
+        change("2024-11-01", "a", 450),
+      ],
+      []
+    );
+    expect(points).toEqual([
+      { date: "2024-09-01", price: 500 },
+      { date: "2024-10-01", price: null },
+      { date: "2024-11-01", price: 450 },
+    ]);
+  });
+
+  it("uses the days of Vietnam, and tells the last one a shop was read", () => {
+    expect(
+      cheapestByDay([change("2024-09-01T18:00:00Z", "a", 5)], [new Date("2024-12-18T00:00:00Z")])
+    ).toEqual({ points: [{ date: "2024-09-02", price: 5 }], until: "2024-12-18" });
+    expect(cheapestByDay([], [])).toEqual({ points: [], until: null });
+  });
+});
