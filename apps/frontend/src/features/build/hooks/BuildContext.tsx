@@ -134,6 +134,8 @@ function useBuildDetails(defaultValue: Build.Details<Part.Summary>) {
 
   useEffect(() => {
     builder.replace(loadBuild());
+    // Reading it earlier would not match the page of the server.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setSaved(loadSavedRef());
     setDetails();
     setRestored(true);
