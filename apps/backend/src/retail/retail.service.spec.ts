@@ -4,6 +4,7 @@ import { MatchStatus, RetailOffersQuerySchema } from "@pc-builder/shared/retaile
 import { Op } from "sequelize";
 
 import PartInformation from "@/models/parts/PartInformation.entity";
+import RetailPrice from "@/models/sellers/RetailPrice.entity";
 import RetailProduct from "@/models/sellers/SellerProduct.entity";
 
 import { CrawledProduct, RetailService } from "./retail.service";
@@ -24,7 +25,10 @@ const item = (name: string, link = "https://shop.example/a"): CrawledProduct => 
 });
 
 describe("RetailService", () => {
-  const retail = { findAll: jest.fn(), findByPk: jest.fn(), bulkCreate: jest.fn() };
+  const transaction = {};
+  const sequelize = { transaction: jest.fn() };
+  const retail = { findAll: jest.fn(), findByPk: jest.fn(), bulkCreate: jest.fn(), sequelize };
+  const prices = { findAll: jest.fn(), bulkCreate: jest.fn() };
   const parts = { findAll: jest.fn(), findByPk: jest.fn() };
   let service: RetailService;
 
@@ -33,10 +37,12 @@ describe("RetailService", () => {
   beforeEach(() => {
     jest.resetAllMocks();
     retail.findAll.mockResolvedValue([]);
+    sequelize.transaction.mockImplementation((run) => run(transaction));
     parts.findAll.mockResolvedValue(PARTS);
     service = new RetailService(
       retail as unknown as typeof RetailProduct,
-      { unscoped: () => parts } as unknown as typeof PartInformation
+      { unscoped: () => parts } as unknown as typeof PartInformation,
+      prices as unknown as typeof RetailPrice
     );
   });
 
@@ -78,6 +84,65 @@ describe("RetailService", () => {
 
     expect(saved()).toMatchObject([{ retailer: "shop", partId: "i5-12400F" }]);
     expect(retail.bulkCreate.mock.calls[0][1].updateOnDuplicate).not.toContain("img");
+  });
+
+  it("records the new products and the changes of price or stock, once each", async () => {
+    const row = (link: string, values = {}) => ({
+      ...{ link, price: 1000, availability: true, status: MatchStatus.UNMATCHED, partId: null },
+      ...values,
+    });
+    retail.findAll.mockResolvedValue([
+      row("same"),
+      row("cheaper", { price: 1500 }),
+      row("back", { availability: false }),
+      // An answer of a person does not stop the prices.
+      row("approved", { price: 900, status: MatchStatus.APPROVED, partId: "x" }),
+    ]);
+
+    await service.save(
+      ["same", "cheaper", "back", "approved", "new", "new"].map((link) => item("Bàn phím", link))
+    );
+
+    const [changes, options] = prices.bulkCreate.mock.calls[0];
+    expect(changes).toEqual(
+      ["cheaper", "back", "approved", "new"].map((link) => ({
+        ...{ link, price: 1000, availability: true },
+        recordedAt: expect.any(Date),
+      }))
+    );
+    // With the product, in one transaction.
+    expect(options.transaction).toBe(transaction);
+    expect(retail.bulkCreate.mock.calls[0][1].transaction).toBe(transaction);
+  });
+
+  it("records nothing when no price changed", async () => {
+    const { link } = item("");
+    retail.findAll.mockResolvedValue([{ link, price: 1000, availability: true, status: "review" }]);
+
+    await service.save([item("Bàn phím")]);
+
+    expect(retail.bulkCreate).toHaveBeenCalled();
+    expect(prices.bulkCreate).not.toHaveBeenCalled();
+  });
+
+  it("gives the history of the sure links only", async () => {
+    await expect(service.history("a")).resolves.toEqual({ points: [], until: null });
+    expect(prices.findAll).not.toHaveBeenCalled();
+
+    const at = new Date("2024-09-19T00:00:00Z");
+    retail.findAll.mockResolvedValue([{ link: "1", updatedAt: at }]);
+    prices.findAll.mockResolvedValue([
+      { link: "1", price: 1000, availability: true, recordedAt: at },
+    ]);
+
+    await expect(service.history("a")).resolves.toEqual({
+      points: [{ date: "2024-09-19", price: 1000 }],
+      until: "2024-09-19",
+    });
+    expect(retail.findAll.mock.lastCall[0].where).toEqual({
+      partId: "a",
+      status: [MatchStatus.MATCHED, MatchStatus.APPROVED],
+    });
   });
 
   it("gives the offers by part, from the sure links with a price only", async () => {

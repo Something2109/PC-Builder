@@ -7,6 +7,7 @@ enum Tables {
   SAVED_BUILD = "saved_build",
   PART = "part_information",
   RETAIL_PRODUCT = "retail_product",
+  RETAIL_PRICE = "retail_price",
   ALIAS_ENTRY = "alias_entry",
   ALIAS_LEARNER_LOG = "alias_learner_log",
 }

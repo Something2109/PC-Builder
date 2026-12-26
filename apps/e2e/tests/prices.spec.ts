@@ -46,3 +46,16 @@ test("the planner compares the total with the budget, also after a reload", asyn
   await page.reload();
   await expect(page.getByText("100.000 ₫ over the budget")).toBeVisible();
 });
+
+test("a part shows how its price changed", async ({ page }) => {
+  await page.goto(CPU.path);
+  await expect(page.getByText("▼ Down 11.4%")).toBeVisible();
+  await expect(page.getByText(`Lowest: ${CHEAPEST} on 2024-12-18`)).toBeVisible();
+
+  const chart = page.getByRole("slider", { name: "Price history" });
+  await chart.press("ArrowLeft");
+  await expect(chart).toHaveAttribute("aria-valuetext", "2024-09-19: 3.500.000 ₫");
+
+  await page.getByText("Show as a table").click();
+  await expect(page.getByRole("row", { name: "2024-09-19 3.500.000 ₫" })).toBeVisible();
+});

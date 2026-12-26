@@ -2,6 +2,8 @@ import { Body, Controller, Get, HttpCode, Post, Query } from "@nestjs/common";
 import {
   RetailDecision,
   RetailDecisionSchema,
+  RetailHistoryQuery,
+  RetailHistoryQuerySchema,
   RetailImport,
   RetailImportSchema,
   RetailOffersQuery,
@@ -25,6 +27,13 @@ export class RetailController {
     @Query(new ZodValidationPipe(RetailOffersQuerySchema)) { parts }: RetailOffersQuery
   ) {
     return this.service.offers(parts);
+  }
+
+  @Get("history")
+  async history(
+    @Query(new ZodValidationPipe(RetailHistoryQuerySchema)) { part }: RetailHistoryQuery
+  ) {
+    return this.service.history(part);
   }
 
   @Role(Roles.ADMIN)

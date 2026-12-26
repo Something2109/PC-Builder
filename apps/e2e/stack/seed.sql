@@ -8,3 +8,7 @@ insert ignore into retail_product (link, retailer, name, price, availability, pr
   ('https://one.example/cpu', 'shop-one', 'CPU Test 5600', 3290000, 1, 'cpu', 'matched', '0b0f1c1e-7f0a-4b6e-9d53-0d6c2f1f0a01', now(), now()),
   ('https://two.example/cpu', 'shop-two', 'CPU Test 5600', 3100000, 1, 'cpu', 'approved', '0b0f1c1e-7f0a-4b6e-9d53-0d6c2f1f0a01', now(), now()),
   ('https://three.example/cpu', 'shop-three', 'CPU Test 5600', 2000000, 0, 'cpu', 'matched', '0b0f1c1e-7f0a-4b6e-9d53-0d6c2f1f0a01', now(), now());
+
+insert ignore into retail_price (link, recorded_at, price, availability) values
+  ('https://two.example/cpu', '2024-09-19 05:00:00', 3500000, 1),
+  ('https://two.example/cpu', '2024-12-18 05:00:00', 3100000, 1);
