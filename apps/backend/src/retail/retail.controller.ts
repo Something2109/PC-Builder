@@ -2,6 +2,8 @@ import { Body, Controller, Get, HttpCode, Post, Query } from "@nestjs/common";
 import {
   RetailDecision,
   RetailDecisionSchema,
+  RetailImport,
+  RetailImportSchema,
   RetailQuery,
   RetailQuerySchema,
 } from "@pc-builder/shared/retailer/Product";
@@ -30,6 +32,13 @@ export class RetailController {
   @HttpCode(204)
   async decide(@Body(new ZodValidationPipe(RetailDecisionSchema)) body: RetailDecision) {
     await this.service.decide(body);
+  }
+
+  @Role(Roles.ADMIN)
+  @Post("import")
+  @HttpCode(200)
+  async import(@Body(new ZodValidationPipe(RetailImportSchema)) { items }: RetailImport) {
+    return this.service.import(items);
   }
 
   @Role(Roles.ADMIN)

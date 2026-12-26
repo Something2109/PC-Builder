@@ -40,6 +40,31 @@ export const RetailDecisionSchema = z.object({
   partId: z.uuid().nullable(),
 });
 
+/** One row of a list of prices. */
+export const RetailImportItemSchema = z.object({
+  product: z.enum(Products),
+  name: z.string().trim().min(1, "The name is missing.").max(255, "The name is too long."),
+  // The column of the database is a signed integer.
+  price: z.number().int().positive().max(2_147_483_647, "The price is too high."),
+  // It becomes a link of a page: no `javascript:`.
+  link: z
+    .url({ protocol: /^https?$/, error: "The link has to start with https://." })
+    .max(255, "The link is too long."),
+  availability: z.boolean(),
+});
+
+/** The rows are sent in batches of this size. */
+export const IMPORT_BATCH = 500;
+
+export const RetailImportSchema = z.object({
+  items: z.array(RetailImportItemSchema).min(1).max(IMPORT_BATCH),
+});
+
+export type RetailImportItem = z.infer<typeof RetailImportItemSchema>;
+export type RetailImport = z.infer<typeof RetailImportSchema>;
+/** How many products have each status. */
+export type RetailImportResult = Record<MatchStatus, number>;
+
 export type RetailQuery = z.infer<typeof RetailQuerySchema>;
 export type RetailDecision = z.infer<typeof RetailDecisionSchema>;
 

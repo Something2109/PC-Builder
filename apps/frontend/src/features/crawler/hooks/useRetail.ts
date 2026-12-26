@@ -1,7 +1,10 @@
 import * as API from "@pc-builder/shared/API";
 import {
+  IMPORT_BATCH,
   MatchStatus,
   RetailDecision,
+  RetailImportItem,
+  RetailImportResult,
   RetailProductRecord,
 } from "@pc-builder/shared/retailer/Product";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -38,6 +41,29 @@ export function useRetailDecision(notify: Notify) {
       return queryClient.invalidateQueries({ queryKey: [RETAIL_KEY] });
     },
     onError: () => notify("error", "Failed to save the answer."),
+  });
+}
+
+/** Send a list of prices, in batches. Sending it again after a failure is safe. */
+export function useRetailImport(notify: Notify) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (items: RetailImportItem[]) => {
+      const total: Partial<RetailImportResult> = {};
+      for (let start = 0; start < items.length; start += IMPORT_BATCH) {
+        const { data } = await axiosInstance.post<RetailImportResult>("/retail/import", {
+          items: items.slice(start, start + IMPORT_BATCH),
+        });
+        for (const status of Object.values(MatchStatus)) {
+          total[status] = (total[status] ?? 0) + data[status];
+        }
+      }
+      return total as RetailImportResult;
+    },
+    onError: () => notify("error", "The import stopped. Import the same file again to finish it."),
+    // Also after a failure: the first batches may be saved.
+    onSettled: () => queryClient.invalidateQueries({ queryKey: [RETAIL_KEY] }),
   });
 }
 

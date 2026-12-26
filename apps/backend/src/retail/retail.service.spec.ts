@@ -66,6 +66,19 @@ describe("RetailService", () => {
     expect(saved()).toMatchObject([{ price: 1000, status, partId }]);
   });
 
+  it("imports a list, without touching the pictures", async () => {
+    const {
+      retailer: _,
+      img: __,
+      ...row
+    } = item("CPU Intel Core i5-12400F", "https://www.shop.vn/a");
+
+    await expect(service.import([row])).resolves.toMatchObject({ matched: 1, review: 0 });
+
+    expect(saved()).toMatchObject([{ retailer: "shop", partId: "i5-12400F" }]);
+    expect(retail.bulkCreate.mock.calls[0][1].updateOnDuplicate).not.toContain("img");
+  });
+
   it("tries again after the catalog could not be read", async () => {
     parts.findAll.mockRejectedValueOnce(new Error("down"));
 

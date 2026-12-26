@@ -16,6 +16,7 @@ const LARGE_BODY_PATHS = [
   "/api/crawler/ingest",
   "/api/crawler/trace",
   "/api/mapper",
+  "/api/retail/import",
   /^\/api\/part\/[^/]+\/bulk\/?$/,
 ];
 
