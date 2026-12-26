@@ -182,7 +182,7 @@ function ArticleComponent({ article }: { article: Article }) {
           />
         ) : (
           <div className="w-full h-full bg-accent flex items-center justify-center">
-            <span className="text-text font-mono tracking-widest text-sm select-none">
+            <span className="text-on-accent font-mono tracking-widest text-sm select-none">
               PC BUILDER HUB
             </span>
           </div>

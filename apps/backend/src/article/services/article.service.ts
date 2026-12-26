@@ -30,6 +30,9 @@ export class ArticleService {
     const query: Record<string, unknown> = { ...filter };
     if (!query.status) {
       query.status = ArticleStatus.Published;
+    } else if (query.status === ArticleStatus.Draft) {
+      // The oldest articles have no status: null also matches a missing field.
+      query.status = { $in: [ArticleStatus.Draft, null] };
     }
 
     const sortConfig: Record<string, 1 | -1> = {};
@@ -61,7 +64,16 @@ export class ArticleService {
       .skip((page - 1) * limit)
       .limit(limit);
 
-    return instances.map(this.toArticleType.bind(this));
+    // The content is not selected, so these are not whole articles.
+    return instances.flatMap((instance) => {
+      const { data, error } = Summary.safeParse(this.toPlainObject(instance));
+      if (data) return data;
+
+      // One broken article must not hide all the others.
+      const fields = error.issues.map(({ path }) => path.join(".")).join(", ");
+      this.logger.warn(`Article ${instance._id} is not listed, invalid: ${fields}`);
+      return [];
+    });
   }
 
   /**
@@ -98,17 +110,7 @@ export class ArticleService {
    * @returns The new article object.
    */
   async create(dto: ArticleDto): Promise<Article> {
-    // Ensure slug uniqueness in the database
-    let slug = slugify(dto.title);
-    if (!slug) {
-      slug = Math.random().toString(36).substring(2, 9);
-    }
-    const baseSlug = slug;
-    let counter = 1;
-    while (await this.articleModel.findOne({ slug })) {
-      slug = `${baseSlug}-${counter}`;
-      counter++;
-    }
+    const slug = await this.createSlug(dto.title);
 
     const instance = await this.articleModel.create({
       ...dto,
@@ -138,6 +140,7 @@ export class ArticleService {
     if (dto.status === ArticleStatus.Published && instance.status !== ArticleStatus.Published) {
       updates.publishedAt = new Date();
     }
+    if (!instance.slug) updates.slug = await this.createSlug(dto.title);
 
     await instance.set(updates).save();
     return this.toArticleType(instance);
@@ -167,9 +170,24 @@ export class ArticleService {
 
     instance.status = ArticleStatus.Published;
     instance.publishedAt = new Date();
+    if (!instance.slug) instance.slug = await this.createSlug(instance.title);
     await instance.save();
 
     return this.toArticleType(instance);
+  }
+
+  /**
+   * Create a slug which no other article has.
+   * @param title The title to make the slug of.
+   */
+  private async createSlug(title: string): Promise<string> {
+    const baseSlug = slugify(title) || Math.random().toString(36).substring(2, 9);
+
+    let slug = baseSlug;
+    for (let counter = 1; await this.articleModel.findOne({ slug }); counter++) {
+      slug = `${baseSlug}-${counter}`;
+    }
+    return slug;
   }
 
   /**
@@ -179,9 +197,15 @@ export class ArticleService {
    * @returns The corresponding article type object.
    */
   private toArticleType(instance: Document<unknown, {}, ArticleClass>): Article {
+    return Article.parse(this.toPlainObject(instance));
+  }
+
+  private toPlainObject(instance: Document<unknown, {}, ArticleClass>) {
     const json = instance.toJSON();
     const { _id, __v, ...obj } = json;
+    const id = _id.toString();
 
-    return Article.parse({ id: _id.toString(), ...obj });
+    // The oldest articles have no status, and no slug until they are saved again: their id opens them too.
+    return { id, ...obj, slug: obj.slug || id, status: obj.status ?? ArticleStatus.Draft };
   }
 }

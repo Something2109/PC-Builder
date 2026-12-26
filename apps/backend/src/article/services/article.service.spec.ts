@@ -1,3 +1,4 @@
+import { Logger } from "@nestjs/common";
 import { getModelToken } from "@nestjs/mongoose";
 import { Test, TestingModule } from "@nestjs/testing";
 import { ArticleStatus } from "@pc-builder/shared/article";
@@ -363,6 +364,77 @@ describe("ArticleService", () => {
       expect(mockDoc.publishedAt).toBeInstanceOf(Date);
       expect(mockDoc.save).toHaveBeenCalled();
       expect(result?.status).toBe(ArticleStatus.Published);
+    });
+  });
+
+  describe("the oldest articles, without status nor slug", () => {
+    const id = "67ace10589ccd1654816748e";
+    const oldArticle = () =>
+      createMockDocument({
+        _id: id,
+        title: "Old Article",
+        standfirst: "Just a test",
+        createdAt: new Date(),
+        status: ArticleStatus.Draft, // The default of the schema
+        topic: [],
+        part: [],
+      });
+
+    it("are listed with the drafts", async () => {
+      const summary = oldArticle();
+      // The list does not select the content.
+      const { content: _, ...selected } = summary.toJSON();
+      summary.toJSON.mockReturnValue(selected);
+      modelMock.find.mockReturnValue(new MockQuery([summary]));
+
+      const [article] = await service.list({ page: 1, limit: 10, status: ArticleStatus.Draft });
+
+      expect(modelMock.find).toHaveBeenCalledWith({ status: { $in: [ArticleStatus.Draft, null] } });
+      expect(article).toMatchObject({ id, slug: id, title: "Old Article" });
+    });
+
+    it("are drafts when their status is null", async () => {
+      modelMock.find.mockReturnValue(new MockQuery([{ ...oldArticle(), status: null }]));
+
+      const [article] = await service.list({ page: 1, limit: 10, status: ArticleStatus.Draft });
+
+      expect(article.status).toBe(ArticleStatus.Draft);
+    });
+
+    it("do not hide the others when they are broken", async () => {
+      const warn = jest.spyOn(Logger.prototype, "warn").mockImplementation();
+      const broken = createMockDocument({ _id: "broken-id", title: "Hi", topic: [], part: [] });
+      modelMock.find.mockReturnValue(new MockQuery([broken, oldArticle()]));
+
+      const articles = await service.list({ page: 1, limit: 10, status: ArticleStatus.Draft });
+
+      expect(articles.map((article) => article.id)).toEqual([id]);
+      expect(warn).toHaveBeenCalledWith(expect.stringMatching(/broken-id.*title/));
+      warn.mockRestore();
+    });
+
+    it("can be previewed", async () => {
+      modelMock.findOne.mockResolvedValue(oldArticle());
+
+      expect(await service.getByIdOrSlug(id, true)).toMatchObject({ id, slug: id });
+    });
+
+    it("get a free slug when they are saved or published", async () => {
+      const taken = (query: { slug: string }) =>
+        Promise.resolve(query.slug === "old-article" ? {} : null);
+      modelMock.findOne.mockImplementation(taken);
+      modelMock.findById.mockImplementation(async () => oldArticle());
+
+      const dto = {
+        title: "Old Article",
+        standfirst: "Just a test",
+        topic: [],
+        part: [],
+        content: [],
+        status: ArticleStatus.Draft,
+      };
+      expect((await service.update(id, dto))?.slug).toBe("old-article-1");
+      expect((await service.publish(id))?.slug).toBe("old-article-1");
     });
   });
 });

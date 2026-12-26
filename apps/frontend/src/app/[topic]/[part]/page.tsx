@@ -1,13 +1,11 @@
 import type { Metadata } from "next";
 
-import { Summary } from "@pc-builder/shared/article";
 import { Products } from "@pc-builder/shared/part";
 import { Label } from "@pc-builder/shared/part/product";
 import { notFound } from "next/navigation";
 
 import { ArticleIndex } from "@/features/article/components/ArticleIndex";
-import { verifyToken } from "@/features/auth/server";
-import { getBackendUrl } from "@/utils/api";
+import { getArticleLists } from "@/features/article/server";
 import { isTopic } from "@/utils/topics";
 
 export async function generateMetadata({
@@ -31,24 +29,16 @@ export default async function PartTopicPage({
     return notFound();
   }
 
-  const query = new URLSearchParams({ topic, part });
-  const response = await fetch(getBackendUrl(`/api/article?${query}`), {
-    cache: "no-store",
-  });
-
-  if (!response.ok) return notFound();
-
-  const articleSummaries = (await response.json()) as Summary[];
-
-  // Only the signed in users can write.
-  const user = await verifyToken();
+  const lists = await getArticleLists({ topic, part });
+  if (!lists) return notFound();
 
   return (
     <ArticleIndex
       title={<span className="capitalize">{`${Label[part]} ${topic}`}</span>}
       description={`Articles on assembling, configuring and optimizing the ${Label[part]}.`}
-      articles={articleSummaries}
-      newHref={user ? `/article/new?${query}` : undefined}
+      articles={lists.articles}
+      drafts={lists.drafts}
+      newHref={lists.isEditor ? `/article/new?${new URLSearchParams({ topic, part })}` : undefined}
       empty={{
         title: `There isn't any article about ${Label[part]} under ${topic} yet.`,
         description: "Please come back later or contribute a new article.",

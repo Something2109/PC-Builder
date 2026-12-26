@@ -43,7 +43,7 @@ function ArticleLink({
           />
         ) : (
           <div className="w-full h-full bg-accent flex items-center justify-center">
-            <span className="text-xs text-text font-mono select-none">PC BUILDER</span>
+            <span className="text-xs text-on-accent font-mono select-none">PC BUILDER</span>
           </div>
         )}
         <div className="absolute inset-0 bg-black/5" />

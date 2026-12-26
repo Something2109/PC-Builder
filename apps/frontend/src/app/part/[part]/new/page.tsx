@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 
 import { Products } from "@pc-builder/shared/part";
+import { Label as ProductLabel } from "@pc-builder/shared/part/product";
 import { Roles } from "@pc-builder/shared/user";
 
 import { AuthRole } from "@/features/auth";
 import PartForm from "@/features/part/components/input/Part";
-import { ColumnWrapper, ResponsiveWrapper } from "@/ui/Layout/FlexWrapper";
+import { PageHeader } from "@/layout/Page";
+import { Surface } from "@/ui/Surface";
 
 export const metadata: Metadata = { title: "Add a part" };
 
@@ -22,12 +24,16 @@ export default async function PartDetailNewPage({
 
   return (
     <AuthRole roles={roles}>
-      <PartForm path={SaveLink} part={part} />
-      <ResponsiveWrapper className="w-full align-top">
-        <ColumnWrapper className="basis-1/2">
-          <h1 className="text-4xl font-bold">Raw</h1>
-        </ColumnWrapper>
-      </ResponsiveWrapper>
+      <div className="max-w-4xl mx-auto space-y-6">
+        <PageHeader
+          title={`Add a ${ProductLabel[part]}`}
+          description="Its specifications can be filled in after it is saved."
+          back={{ href: `/part/${part}`, label: `${ProductLabel[part]} Directory` }}
+        />
+        <Surface>
+          <PartForm path={SaveLink} part={part} />
+        </Surface>
+      </div>
     </AuthRole>
   );
 }
