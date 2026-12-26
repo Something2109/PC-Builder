@@ -12,7 +12,7 @@ test("a protected page asks to sign in, then opens", async ({ page, account }) =
 
 test("a wrong password is refused", async ({ page, context, account }) => {
   await page.goto("/auth/login");
-  const answer = await signIn(page, { ...account, password: "not-the-password" });
+  const answer = await signIn(page, { ...account, password: `${account.password}x` });
 
   const { password: message } = await answer.json();
   await expect(page.getByText(message)).toBeVisible();

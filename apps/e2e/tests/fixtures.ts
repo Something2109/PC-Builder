@@ -24,7 +24,7 @@ export const test = base.extend<Fixtures>({
   ],
 
   account: async ({ playwright, baseURL }, use) => {
-    const account = { username: `e2e-${randomUUID().slice(0, 13)}`, password: "e2e-password" };
+    const account = { username: `e2e-${randomUUID().slice(0, 13)}`, password: randomUUID() };
 
     const api = await playwright.request.newContext({ baseURL });
     // The limit of nginx again, see signIn.

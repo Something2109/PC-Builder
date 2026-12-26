@@ -12,18 +12,21 @@ const compose = [
   ...["--file", "compose.yaml", "--file", "apps/e2e/stack/compose.yaml"],
 ];
 
+// Nothing outside of this machine reaches the stack, so one value protects it all.
+const throwaway = "e2e";
+
 // These win over the .env file: no real secret gets into the tests.
 const env = {
   ...process.env,
   E2E_PORT: process.env.E2E_PORT || "3100",
-  DATABASE_ROOT_PASSWORD: "e2e-root",
-  DATABASE_PASSWORD: "e2e-password",
+  DATABASE_ROOT_PASSWORD: throwaway,
+  DATABASE_PASSWORD: throwaway,
   DATABASE_NAME: "e2e",
   DATABASE_USERNAME: "e2e",
-  JWT_SECRET: "e2e-jwt",
-  CSRF_SECRET: "e2e-csrf",
-  CRAWLER_INGEST_TOKEN: "e2e-crawler",
-  MCP_AUTH_TOKEN: "e2e-mcp",
+  JWT_SECRET: throwaway,
+  CSRF_SECRET: throwaway,
+  CRAWLER_INGEST_TOKEN: throwaway,
+  MCP_AUTH_TOKEN: throwaway,
 };
 
 const docker = (args, input) =>
