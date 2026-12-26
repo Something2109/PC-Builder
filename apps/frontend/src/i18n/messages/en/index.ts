@@ -11,6 +11,7 @@ import labels from "./labels";
 import layout from "./layout";
 import part from "./part";
 import retail from "./retail";
+import shop from "./shop";
 import ui from "./ui";
 
 const en = {
@@ -27,6 +28,7 @@ const en = {
   layout,
   part,
   retail,
+  shop,
   ui,
 } as const;
 

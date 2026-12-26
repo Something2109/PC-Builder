@@ -13,7 +13,7 @@ export type Texts = Omit<typeof en, SharedName>;
 export type Messages = Readonly<{ [Name in keyof Texts]: TextsOf<Texts[Name]> }> & SharedMessages;
 
 /** Only read by the server components, so they are not sent to the browser. */
-type ServerName = "brand" | "catalog" | "home";
+type ServerName = "brand" | "catalog" | "home" | "shop";
 export type ClientTexts = Omit<Texts, ServerName>;
 export type ClientMessages = Readonly<{
   [Name in keyof ClientTexts]: TextsOf<ClientTexts[Name]>;
@@ -28,6 +28,6 @@ export function messagesOf(locale: Locale): Messages {
 
 /** The texts to give to the browser. */
 export function clientMessagesOf(locale: Locale): ClientMessages {
-  const { brand: _brand, catalog: _catalog, home: _home, ...rest } = messages[locale];
+  const { brand: _brand, catalog: _catalog, home: _home, shop: _shop, ...rest } = messages[locale];
   return rest;
 }

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { Product } from "@pc-builder/shared/part";
+import { shopName } from "@pc-builder/shared/retailer/shops";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ReactNode } from "react";
@@ -118,7 +119,7 @@ export default async function BrandPage({ params }: { params: Params }) {
                 ...{ id: part.id, name: part.name, href: `/part/${part.part}/${part.slug}` },
                 ...{ price: offer.price, link: offer.link, title: offer.name },
                 details: label(Product.Label[part.part]),
-                note: `${offer.retailer} · ${formatDate(offer.updatedAt, locale)}`,
+                note: `${shopName(offer.retailer)} · ${formatDate(offer.updatedAt, locale)}`,
               }))}
             />
           ) : (
