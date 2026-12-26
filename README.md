@@ -145,6 +145,7 @@ The project is structured as an **npm workspaces monorepo**:
   - **[backend/](./apps/backend)**: NestJS backend API.
   - **[crawler/](./apps/crawler)**: Parts catalog crawler script.
   - **[mcp-server/](./apps/mcp-server)**: MCP server exposing PC Builder tools over Streamable HTTP or stdio.
+  - **[e2e/](./apps/e2e)**: End-to-end tests of the production images, in a browser.
 - **[packages/](./packages)**: Shared library modules.
   - **[shared/](./packages/shared)**: Common schemas (Zod), rules, and interfaces.
 - **[docker/](./docker)**: Service-specific Docker configurations and profiles.
@@ -164,9 +165,20 @@ For coding standards, syntax formatting rules, and folder structure guidelines, 
   docker compose logs -f nestjs-dev
   ```
 - Rebuild a service after dependency changes (example Next.js):
+
   ```bash
   docker compose build nextjs-dev && docker compose up -d nextjs-dev
   ```
+
+- Run the end-to-end tests (Playwright). They start the production images as a separate stack on
+  port 3100, with its own throwaway databases, so a running development stack is left alone:
+  ```bash
+  npm run e2e:up   # build, start and seed; run it again after changing the code
+  npm run e2e
+  npm run e2e:down # stop, and delete the data of the tests
+  ```
+  They need the browser of Playwright (`npx playwright install chromium`), or an installed one
+  named in `E2E_CHANNEL` (`chrome` or `msedge`).
 
 ## Notes and Tips
 
