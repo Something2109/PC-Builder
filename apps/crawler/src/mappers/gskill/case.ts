@@ -8,6 +8,7 @@ import {
   dimensions,
   mainboardFormFactors,
   number,
+  numbers,
   usbGeneration,
 } from "../core/values";
 import { readUrl } from "./url";
@@ -50,6 +51,16 @@ function frontPorts(text: string | undefined, context: MapContext) {
   });
 }
 
+/** `330mm230mm (w/ HDD installed)`: the drive can be left out, so the first length is the maximum. */
+function graphicCardLength(text: string | undefined, context: MapContext) {
+  const [length, ...others] = numbers(text);
+  if (others.length > 0) {
+    const field = "case_spec.max_graphic_card_length";
+    context.issue(field, "shorter with other parts installed", text);
+  }
+  return length;
+}
+
 const Case: MapperSource = {
   file: "parts/gskill/case.json",
   product: Products.CASE,
@@ -89,8 +100,7 @@ const Case: MapperSource = {
         length,
         height,
         max_cooler_height: number(record.text("Max CPU Cooler Height")),
-        // `330mm230mm (w/ HDD installed)`: the drive can be left out
-        max_graphic_card_length: number(record.text("Max GPU Length"), /mm/),
+        max_graphic_card_length: graphicCardLength(record.text("Max GPU Length"), context),
       },
       [Infos.CASE_MAIN]: mainboardFormFactors(record.text("Motherboard Compatibility")).map(
         (mainboard) => ({ form_factor: mainboard })
