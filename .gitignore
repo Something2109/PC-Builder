@@ -49,3 +49,7 @@ public/images/articles
 # Playwright
 test-results
 playwright-report
+
+# Local settings of this computer
+/mysql-ca.pem
+.claude/launch.json
