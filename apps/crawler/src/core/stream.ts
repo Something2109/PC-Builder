@@ -25,6 +25,7 @@ import {
 import { DEFAULT_TIMEOUT_MS, defaultStealthFetch } from "./fetcher";
 import { PipelineTransform } from "./pipeline-transform";
 import { HostRateLimiter } from "./rate-limiter";
+import { RefusalGuard } from "./refusal-guard";
 import { ScraperRegistry } from "./registry";
 import { withRetry } from "./retry";
 
@@ -57,6 +58,8 @@ class CrawlStream<Raw, Final = Raw, Fetched = Response> extends Duplex {
   private readonly info?: APIWebsiteInfo<Raw, Final, Fetched>;
   private readonly cache: CrawlCache;
   private readonly rateLimiter = new HostRateLimiter();
+  /** Stops the requests to a website which refuses them. */
+  public readonly refusals = new RefusalGuard();
   public readonly monitorStream: PassThrough;
   private readonly sessionId?: string;
 
@@ -312,10 +315,13 @@ class CrawlStream<Raw, Final = Raw, Fetched = Response> extends Duplex {
               if (delayMs > 0) {
                 await this.rateLimiter.wait(url, delayMs);
               }
+              this.refusals.check(url.hostname);
 
               meta.attempts = (meta.attempts ?? 0) + 1;
               attemptStartedAt = Date.now();
-              const response = await fetcher(info.data[InternalStage.Init]);
+              const response = await this.refusals.watch(url.hostname, () =>
+                fetcher(info.data[InternalStage.Init])
+              );
               const status = (response as { status?: unknown } | undefined)?.status;
               meta.statusCode = typeof status === "number" ? status : undefined;
 
