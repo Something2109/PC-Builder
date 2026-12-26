@@ -58,3 +58,30 @@ test("a build is shared with a link, until it is private again", async ({
   expect(errors, "errors thrown to the visitor").toEqual([]);
   await context.close();
 });
+
+test("a visitor starts from a sample build", async ({ page }) => {
+  await page.goto("/build");
+  await page.getByRole("link", { name: "Sample builds" }).click();
+
+  await expect(page.getByRole("heading", { name: "Office and study" })).toBeVisible();
+  const sample = page.getByRole("link", { name: "Quiet office PC" });
+  await expect(sample).toContainText("3.100.000");
+  await sample.click();
+
+  await page.getByRole("button", { name: "Open in the planner" }).click();
+  await expect(page).toHaveURL("/build");
+  await expect(page.getByText(CPU.name)).toBeVisible();
+});
+
+test("only an admin shows a build to everybody", async ({ page, account }) => {
+  await chooseCpu(page);
+  await page.getByRole("link", { name: "Sign in to save" }).click();
+  await signIn(page, account);
+  await page.getByLabel("Name", { exact: true }).fill("Not a sample");
+  await page.getByRole("button", { name: "Save build" }).click();
+  await expect(page.getByText("Build saved.")).toBeVisible();
+
+  await page.goto("/build/saved");
+  await expect(page.getByRole("heading", { name: "Not a sample" })).toBeVisible();
+  await expect(page.getByLabel("Show to everybody as a sample")).toHaveCount(0);
+});

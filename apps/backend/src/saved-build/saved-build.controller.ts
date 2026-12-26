@@ -12,6 +12,8 @@ import {
 import {
   CreateSavedBuildDto,
   CreateSavedBuildSchema,
+  PublishSampleDto,
+  PublishSampleSchema,
   UpdateSavedBuildDto,
   UpdateSavedBuildSchema,
 } from "@pc-builder/shared/build/saved";
@@ -30,7 +32,13 @@ const SignedIn = () => Role(...Object.values(Roles));
 export class SavedBuildController {
   constructor(private readonly service: SavedBuildService) {}
 
-  /** The only public route: the link is the permission. */
+  /** Public: the builds the admins show to everybody. */
+  @Get("samples")
+  async listSamples() {
+    return this.service.listSamples();
+  }
+
+  /** Public: the link is the permission. */
   @Get("shared/:shareId")
   async getShared(@Param("shareId") shareId: string) {
     return this.service.getShared(shareId);
@@ -78,6 +86,22 @@ export class SavedBuildController {
   @Post(":id/share")
   async share(@AuthUser("id") userId: string, @Param("id", IdPipe) id: string) {
     return this.service.share(userId, id);
+  }
+
+  @Role(Roles.ADMIN)
+  @Post(":id/sample")
+  async publish(
+    @AuthUser("id") userId: string,
+    @Param("id", IdPipe) id: string,
+    @Body(new ZodValidationPipe(PublishSampleSchema)) { use }: PublishSampleDto
+  ) {
+    return this.service.publish(userId, id, use);
+  }
+
+  @Role(Roles.ADMIN)
+  @Delete(":id/sample")
+  async unpublish(@AuthUser("id") userId: string, @Param("id", IdPipe) id: string) {
+    return this.service.unpublish(userId, id);
   }
 
   @SignedIn()

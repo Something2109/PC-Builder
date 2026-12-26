@@ -1,6 +1,7 @@
 import {
   BuildParts,
   CreateSavedBuildDto,
+  SampleUse,
   SavedBuildDetail,
   SavedBuildSummary,
   UpdateSavedBuildDto,
@@ -70,6 +71,14 @@ export const useShareBuild = () =>
     shared
       ? axiosInstance.post<SavedBuildSummary>(`${URL}/${id}/share`)
       : axiosInstance.delete<SavedBuildSummary>(`${URL}/${id}/share`)
+  );
+
+/** Show a build to everybody as a sample, or take it out with no use. Only for the admins. */
+export const usePublishBuild = () =>
+  useSavedBuildAction(({ id, use }: { id: string; use: SampleUse | null }) =>
+    use
+      ? axiosInstance.post<SavedBuildSummary>(`${URL}/${id}/sample`, { use })
+      : axiosInstance.delete<SavedBuildSummary>(`${URL}/${id}/sample`)
   );
 
 /** Tell how many parts are gone from the catalog. */

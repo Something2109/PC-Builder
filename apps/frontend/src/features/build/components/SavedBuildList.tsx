@@ -1,8 +1,10 @@
 "use client";
 
-import { SavedBuildSummary } from "@pc-builder/shared/build/saved";
+import { SampleUse, SavedBuildSummary } from "@pc-builder/shared/build/saved";
+import { Roles } from "@pc-builder/shared/user";
 import { useState } from "react";
 
+import { Guard } from "@/features/auth/components/provider/Guard";
 import { useNotice } from "@/hooks/useNotice";
 import { Button, PrimaryButton } from "@/ui/Button";
 import { EmptyState } from "@/ui/Feedback/EmptyState";
@@ -17,9 +19,11 @@ import {
   getActionError,
   useDeleteBuild,
   useOpenBuild,
+  usePublishBuild,
   useSavedBuilds,
   useShareBuild,
 } from "../hooks/useSavedBuilds";
+import { SAMPLE_USES } from "../utils/samples";
 import { ShareLink } from "./ShareLink";
 
 /** The builds of the account. */
@@ -59,6 +63,7 @@ function SavedBuildCard({ build }: { build: SavedBuildSummary }) {
   const openBuild = useOpenBuild();
   const { mutateAsync: share, isPending: sharing } = useShareBuild();
   const { mutateAsync: remove, isPending: removing } = useDeleteBuild();
+  const { mutateAsync: publish, isPending: publishing } = usePublishBuild();
   const [opening, setOpening] = useState(false);
   const { notice, notify } = useNotice();
 
@@ -81,7 +86,11 @@ function SavedBuildCard({ build }: { build: SavedBuildSummary }) {
 
   const handleShare = () => {
     const shared = !build.shareId;
-    if (!shared && !confirm("The link will stop working for everyone. Make this build private?"))
+    const warning = build.sample ? " It also leaves the sample builds." : "";
+    if (
+      !shared &&
+      !confirm(`The link will stop working for everyone.${warning} Make this build private?`)
+    )
       return;
     void run(() => share({ id: build.id, shared }), "Could not change the sharing.");
   };
@@ -118,6 +127,27 @@ function SavedBuildCard({ build }: { build: SavedBuildSummary }) {
         </div>
       </div>
       {build.shareId && <ShareLink shareId={build.shareId} />}
+      <Guard roles={Roles.ADMIN}>
+        <label className="flex flex-wrap items-center gap-2 text-sm text-muted">
+          Show to everybody as a sample
+          <select
+            value={build.sample ?? ""}
+            disabled={publishing}
+            onChange={({ target }) => {
+              const use = (target.value || null) as SampleUse | null;
+              void run(() => publish({ id: build.id, use }), "Could not change the samples.");
+            }}
+            className="rounded-lg border border-border bg-card px-3 py-2 text-text"
+          >
+            <option value="">No</option>
+            {Object.values(SampleUse).map((use) => (
+              <option key={use} value={use}>
+                {SAMPLE_USES[use]}
+              </option>
+            ))}
+          </select>
+        </label>
+      </Guard>
       <NoticeBanner notice={notice} />
     </Surface>
   );

@@ -33,3 +33,15 @@ export async function getTopicsWithArticles(): Promise<string[]> {
   );
   return topics.flat();
 }
+
+/** Whether there is a sample build to show. */
+export async function hasSampleBuilds(): Promise<boolean> {
+  try {
+    const response = await fetch(getBackendUrl("/api/saved-build/samples"), {
+      next: { revalidate: 60 },
+    });
+    return response.ok && (await response.json()).length > 0;
+  } catch {
+    return false;
+  }
+}

@@ -5,7 +5,7 @@ import React from "react";
 
 import { SearchBar } from "@/layout/SearchBar";
 import { SurfaceLink } from "@/ui/Surface";
-import { getAvailableProducts, getTopicsWithArticles } from "@/utils/catalog";
+import { getAvailableProducts, getTopicsWithArticles, hasSampleBuilds } from "@/utils/catalog";
 
 const categories = [
   {
@@ -59,7 +59,11 @@ const categories = [
 ];
 
 export default async function Page() {
-  const [products, topics] = await Promise.all([getAvailableProducts(), getTopicsWithArticles()]);
+  const [products, topics, hasSamples] = await Promise.all([
+    getAvailableProducts(),
+    getTopicsWithArticles(),
+    hasSampleBuilds(),
+  ]);
   const hasGuides = topics.includes("guide");
 
   return (
@@ -91,6 +95,17 @@ export default async function Page() {
             compatibility flags.
           </p>
         </SurfaceLink>
+
+        {hasSamples && (
+          <SurfaceLink href="/build/samples" className="p-8">
+            <h3 className="text-xl font-bold mb-2 group-hover:text-accent-link transition-colors">
+              Sample Builds &rarr;
+            </h3>
+            <p className="text-sm text-text/70 leading-relaxed">
+              Start from a complete PC for games, work or study, then change what you want.
+            </p>
+          </SurfaceLink>
+        )}
 
         <SurfaceLink href="/part" className="p-8">
           <h3 className="text-xl font-bold mb-2 group-hover:text-accent-link transition-colors">

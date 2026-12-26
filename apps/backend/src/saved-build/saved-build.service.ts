@@ -5,6 +5,8 @@ import {
   BuildParts,
   CreateSavedBuildDto,
   MAX_SAVED_BUILDS,
+  SampleBuild,
+  SampleUse,
   SavedBuildDetail,
   SavedBuildSummary,
   SharedBuild,
@@ -12,6 +14,7 @@ import {
   partIds,
 } from "@pc-builder/shared/build/saved";
 import { randomBytes } from "node:crypto";
+import { Op } from "sequelize";
 import { BuildService } from "src/build/build.service";
 
 import SavedBuildModel from "@/models/user/SavedBuild.entity";
@@ -20,7 +23,8 @@ import SavedBuildModel from "@/models/user/SavedBuild.entity";
 const newShareId = () => randomBytes(16).toString("base64url");
 
 /**
- * The builds kept in the accounts. Every method but {@link getShared} takes the owner,
+ * The builds kept in the accounts. Every method but {@link getShared} and
+ * {@link listSamples} takes the owner,
  * and the build of somebody else is not found, the same as one that does not exist.
  */
 @Injectable()
@@ -82,9 +86,37 @@ export class SavedBuildService {
     return this.summary(await this.find(userId, id));
   }
 
+  /** The builds shown to everybody. */
+  async listSamples(): Promise<SampleBuild[]> {
+    const builds = await this.model.findAll({
+      where: { sample: { [Op.ne]: null }, shareId: { [Op.ne]: null } },
+      order: [["updatedAt", "DESC"]],
+    });
+    return builds.map(({ name, shareId, sample, parts, updatedAt }) => ({
+      ...{ name, shareId: shareId!, use: sample!, partIds: partIds(parts) },
+      updatedAt: (updatedAt as Date).toISOString(),
+    }));
+  }
+
+  /** Show a build to everybody, which gives it a link. */
+  async publish(userId: string, id: string, use: SampleUse): Promise<SavedBuildSummary> {
+    await this.share(userId, id);
+    await this.model.update({ sample: use }, { where: { id, userId }, silent: true });
+    return this.summary(await this.find(userId, id));
+  }
+
+  /** Take a build out of the samples. Its link still works. */
+  async unpublish(userId: string, id: string): Promise<SavedBuildSummary> {
+    await this.model.update({ sample: null }, { where: { id, userId }, silent: true });
+    return this.summary(await this.find(userId, id));
+  }
+
   /** Make the build private. Its link never works again: sharing it later gives a new one. */
   async unshare(userId: string, id: string): Promise<SavedBuildSummary> {
-    await this.model.update({ shareId: null }, { where: { id, userId }, silent: true });
+    await this.model.update(
+      { shareId: null, sample: null },
+      { where: { id, userId }, silent: true }
+    );
     return this.summary(await this.find(userId, id));
   }
 
@@ -101,6 +133,7 @@ export class SavedBuildService {
       shareId: build.shareId ?? null,
       partCount: partIds(build.parts).length,
       updatedAt: (build.updatedAt as Date).toISOString(),
+      sample: build.sample ?? null,
     };
   }
 

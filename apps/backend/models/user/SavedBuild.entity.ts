@@ -1,4 +1,5 @@
 import Build from "@pc-builder/shared/build";
+import { SampleUse } from "@pc-builder/shared/build/saved";
 import {
   AllowNull,
   Column,
@@ -41,4 +42,8 @@ export default class SavedBuildModel extends Model {
   @Index({ unique: true })
   @Column(DataType.CHAR(22))
   declare shareId: string | null;
+
+  /** What the build is made for, when it is one of the sample builds. It then has a link. */
+  @Column(DataType.STRING(16))
+  declare sample: SampleUse | null;
 }

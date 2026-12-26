@@ -3,9 +3,11 @@ import {
   CreateSavedBuildSchema,
   MAX_BUILD_PARTS,
   MAX_SAVED_BUILDS,
+  SampleUse,
   UpdateSavedBuildSchema,
 } from "@pc-builder/shared/build/saved";
 import { Products } from "@pc-builder/shared/part";
+import { Op } from "sequelize";
 import { BuildService } from "src/build/build.service";
 
 import SavedBuildModel from "@/models/user/SavedBuild.entity";
@@ -16,12 +18,25 @@ const CPU = "0b0f1c1e-7f0a-4b6e-9d53-0d6c2f1f0a01";
 const RAM = "0b0f1c1e-7f0a-4b6e-9d53-0d6c2f1f0a02";
 const parts = { [Products.CPU]: CPU, [Products.RAM]: [RAM, RAM] };
 
-type Row = { id: string; userId: string; name: string; parts: object; shareId: string | null };
+type Row = {
+  id: string;
+  userId: string;
+  name: string;
+  parts: object;
+  shareId: string | null;
+  sample?: SampleUse | null;
+};
 
 /** A table in memory with the few queries the service uses. */
 function fakeModel(rows: Row[]) {
   const match = (where: Partial<Row>) =>
-    rows.filter((row) => Object.entries(where).every(([k, v]) => row[k as keyof Row] === v));
+    rows.filter((row) =>
+      Object.entries(where).every(([k, v]) => {
+        const value = row[k as keyof Row];
+        // The only other test the service does: "not null".
+        return v && typeof v === "object" && Op.ne in v ? value != null : value === v;
+      })
+    );
   const instance = (row: Row) => ({
     ...row,
     updatedAt: new Date(0),
@@ -79,6 +94,8 @@ describe("SavedBuildService", () => {
       () => service.delete("other", "a"),
       () => service.share("other", "a"),
       () => service.unshare("other", "a"),
+      () => service.publish("other", "a", SampleUse.GAMING),
+      () => service.unpublish("other", "a"),
     ])
       await expect(action()).rejects.toThrow(NotFoundException);
 
@@ -100,6 +117,31 @@ describe("SavedBuildService", () => {
     expect((await service.unshare("owner", "a")).shareId).toBeNull();
     await expect(service.getShared(first.shareId!)).rejects.toThrow(NotFoundException);
     expect((await service.share("owner", "a")).shareId).not.toBe(first.shareId);
+  });
+
+  it("shows the samples to everybody, without the owner", async () => {
+    await service.share("owner", "a");
+    expect(await service.listSamples()).toEqual([]);
+
+    const { shareId } = await service.publish("owner", "a", SampleUse.GAMING);
+    expect(await service.listSamples()).toEqual([
+      {
+        ...{ name: "Gaming", use: "gaming", shareId, partIds: [CPU, RAM, RAM] },
+        updatedAt: new Date(0).toISOString(),
+      },
+    ]);
+
+    // Its link was given before, so it stays.
+    expect(await service.unpublish("owner", "a")).toMatchObject({ sample: null, shareId });
+    expect(await service.listSamples()).toEqual([]);
+  });
+
+  it("takes a build made private out of the samples", async () => {
+    await service.publish("owner", "a", SampleUse.OFFICE);
+    expect(await service.unshare("owner", "a")).toMatchObject({ sample: null, shareId: null });
+
+    await service.share("owner", "a");
+    expect(await service.listSamples()).toEqual([]);
   });
 
   it("limits the builds of an account", async () => {
