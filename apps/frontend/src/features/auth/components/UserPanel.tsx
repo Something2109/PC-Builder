@@ -21,13 +21,17 @@ export function UserPanel() {
 
   return (
     <div className="relative text-center">
-      <Button className="w-28 border-2 py-1" onClick={() => setDisplay(!display)}>
-        {user.username}
+      <Button
+        className="w-28 border-2 px-2 py-1"
+        title={user.username}
+        onClick={() => setDisplay(!display)}
+      >
+        <span className="truncate">{user.username}</span>
       </Button>
       <ColumnWrapper
         className={`absolute transition-nav h-fit overflow-y-hidden ${
           display ? "max-h-28" : "max-h-0"
-        }  z-5 top-9 w-28 rounded bg-accent`}
+        }  z-5 top-full w-28 rounded bg-accent`}
       >
         <RedirectButton
           href="/account"
