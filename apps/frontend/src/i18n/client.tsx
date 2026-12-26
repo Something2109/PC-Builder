@@ -5,6 +5,8 @@ import type { ClientMessages, ClientTexts } from "./messages";
 
 import { createContext, ReactNode, useContext, useMemo } from "react";
 
+import { createAnswers } from "./answers";
+import { createLabels } from "./labels";
 import { createTranslator, Translator } from "./translate";
 
 type I18n = Readonly<{ locale: Locale; messages: ClientMessages }>;
@@ -29,7 +31,8 @@ export function I18nProvider({
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
 }
 
-function useI18n(): I18n {
+/** The language with all of its texts. */
+export function useI18n(): I18n {
   const i18n = useContext(I18nContext) ?? fallback;
   if (!i18n) throw new Error("The texts must be read inside of an I18nProvider");
   return i18n;
@@ -47,4 +50,16 @@ export function useT<Name extends keyof ClientTexts>(name: Name): Translator<Cli
     () => createTranslator<ClientTexts[Name]>(messages[name], locale),
     [messages, name, locale]
   );
+}
+
+/** The names of the products and of the specifications. */
+export function useLabels() {
+  const { locale, messages } = useI18n();
+  return useMemo(() => createLabels(messages.labels, locale), [messages, locale]);
+}
+
+/** Translates the messages which the backend and the shared schemas give in English. */
+export function useAnswers() {
+  const { locale, messages } = useI18n();
+  return useMemo(() => createAnswers(messages.answers, locale), [messages, locale]);
 }

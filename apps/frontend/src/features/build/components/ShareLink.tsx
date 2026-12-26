@@ -2,11 +2,13 @@
 
 import { useEffect, useRef, useState } from "react";
 
+import { useT } from "@/i18n/client";
 import { Button } from "@/ui/Button";
 import { Input } from "@/ui/Input";
 
 /** The public address of a shared build, with a button to copy it. */
 export function ShareLink({ shareId }: { shareId: string }) {
+  const t = useT("build");
   const input = useRef<HTMLInputElement>(null);
   const [copied, setCopied] = useState(false);
   const url = `${window.location.origin}/build/shared/${shareId}`;
@@ -33,12 +35,12 @@ export function ShareLink({ shareId }: { shareId: string }) {
         ref={input}
         readOnly
         value={url}
-        aria-label="Sharing link"
+        aria-label={t("shareLink")}
         onFocus={(event) => event.target.select()}
         className="min-w-0 flex-1"
       />
       <Button type="button" onClick={copy}>
-        <span aria-live="polite">{copied ? "Copied" : "Copy link"}</span>
+        <span aria-live="polite">{copied ? t("copied") : t("copy")}</span>
       </Button>
     </div>
   );

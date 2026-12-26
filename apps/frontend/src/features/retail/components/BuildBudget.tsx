@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 
+import { useT } from "@/i18n/client";
 import { Input } from "@/ui/Input";
 
 import { formatPrice } from "../utils/price";
@@ -43,6 +44,7 @@ function subscribe(onChange: () => void) {
 export default function BuildBudget({ total }: { total?: number }) {
   // The server cannot read it: the field is empty in the first render.
   const text = useSyncExternalStore(subscribe, read, () => "");
+  const t = useT("retail");
 
   const budget = Number(text);
   const left = budget > 0 && total !== undefined ? budget - total : undefined;
@@ -50,20 +52,22 @@ export default function BuildBudget({ total }: { total?: number }) {
   return (
     <div className="mt-3 pt-3 border-t border-border">
       <label className="block text-sm text-text/65">
-        Budget (₫)
+        {t("budget")}
         <Input
           type="number"
           min={0}
           step="any"
           value={text}
           onChange={(event) => write(event.target.value)}
-          placeholder="For example 20000000"
+          placeholder={t("budgetPlaceholder")}
           className="block w-full mt-1 px-3 py-2 rounded-lg bg-card border border-border text-sm text-text focus:outline-none focus:border-accent"
         />
       </label>
       {left !== undefined && (
         <p className={`mt-1.5 text-sm font-semibold ${left < 0 ? "text-danger" : "text-text"}`}>
-          {left < 0 ? `${formatPrice(-left)} over the budget` : `${formatPrice(left)} left`}
+          {left < 0
+            ? t("overBudget", { price: formatPrice(-left) })
+            : t("budgetLeft", { price: formatPrice(left) })}
         </p>
       )}
     </div>

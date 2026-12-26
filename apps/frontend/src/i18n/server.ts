@@ -1,5 +1,6 @@
 import { cookies, headers } from "next/headers";
 
+import { createLabels } from "./labels";
 import { detectLocale, LOCALE_COOKIE } from "./locale";
 import { messagesOf, Texts } from "./messages";
 import { createTranslator, Translator } from "./translate";
@@ -14,4 +15,10 @@ export async function getLocale() {
 export async function getT<Name extends keyof Texts>(name: Name): Promise<Translator<Texts[Name]>> {
   const locale = await getLocale();
   return createTranslator<Texts[Name]>(messagesOf(locale)[name], locale);
+}
+
+/** The names of the products and of the specifications, in a server component. */
+export async function getLabels() {
+  const locale = await getLocale();
+  return createLabels(messagesOf(locale).labels, locale);
 }

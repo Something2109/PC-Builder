@@ -1,6 +1,8 @@
 import Part from "@pc-builder/shared/part";
 import { ColumnDef } from "@tanstack/react-table";
 
+import { useT } from "@/i18n/client";
+
 import { OffersState } from "../hooks/useOffers";
 import { bestOffer, formatPrice } from "../utils/price";
 
@@ -12,9 +14,10 @@ export function PartPrice({
   partId: string;
   state: OffersState;
 }) {
+  const t = useT("retail");
   const offer = bestOffer(offers[partId]);
   if (!offer) {
-    const text = failed ? "Unknown price" : pending ? "Loading..." : "No price";
+    const text = failed ? t("unknownPrice") : pending ? t("loading") : t("noPrice");
     return <span className="whitespace-nowrap text-text/65">{text}</span>;
   }
 
@@ -36,9 +39,13 @@ export const PRICE_COLUMN_CLASS =
   "text-right p-3 lg:sticky lg:right-0 lg:[td&]:bg-card lg:[th&]:bg-well";
 
 /** The price of each part of a table. */
-export const priceColumn = (state: OffersState): ColumnDef<Part.Summary> => ({
-  id: "price",
-  header: () => "Price",
-  cell: ({ row }) => <PartPrice partId={row.original.id} state={state} />,
-  meta: { className: PRICE_COLUMN_CLASS },
-});
+export function usePriceColumn(state: OffersState): ColumnDef<Part.Summary> {
+  const t = useT("retail");
+
+  return {
+    id: "price",
+    header: () => t("price"),
+    cell: ({ row }) => <PartPrice partId={row.original.id} state={state} />,
+    meta: { className: PRICE_COLUMN_CLASS },
+  };
+}

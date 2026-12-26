@@ -15,6 +15,7 @@ import LoadingPanel from "@/ui/Feedback/LoadingPanel";
 import ErrorPanel from "@/ui/Feedback/ErrorPanel";
 import { ColumnDef } from "@tanstack/react-table";
 import { TablePagination } from "@/components/ui/Table";
+import { useLabels, useLocale, useT } from "@/i18n/client";
 
 export default function BuildProductSummary({
   params: productParams,
@@ -35,6 +36,10 @@ export default function BuildProductSummary({
     setIncludeBuild,
     refetch,
   } = useProductSummary(product);
+  const t = useT("build");
+  const label = useLabels();
+  const locale = useLocale();
+  const name = Product.Label[product];
 
   const clearFilters = () => setParams(new URLSearchParams());
 
@@ -57,7 +62,7 @@ export default function BuildProductSummary({
           cell: ({ row }) => {
             const defaultValue = row.original;
             if (!defaultValue || !addable) return null;
-            return <PrimaryButton onClick={() => add(defaultValue)}>Select</PrimaryButton>;
+            return <PrimaryButton onClick={() => add(defaultValue)}>{t("select")}</PrimaryButton>;
           },
           meta: {
             className: "col-span-2 lg:w-px lg:whitespace-nowrap",
@@ -66,17 +71,22 @@ export default function BuildProductSummary({
         ...cols,
       ];
     },
-    [add, addable]
+    [add, addable, t]
   );
 
   if (loading)
-    return <LoadingPanel className="h-[70vh]" text={`Loading ${Product.Label[product]}s`} />;
+    return (
+      <LoadingPanel
+        className="h-[70vh]"
+        text={t("loadingProducts", { products: label.plural(name) })}
+      />
+    );
 
   if (!data)
     return (
       <ErrorPanel
         className="h-[70vh]"
-        text={`Cannot find any ${Product.Label[product]} right now...`}
+        text={t("noProduct", { product: label.inline(name) })}
         reset={refetch}
       />
     );
@@ -84,13 +94,13 @@ export default function BuildProductSummary({
   return (
     <div className="w-full space-y-6">
       <PageHeader
-        back={{ href: "/build", label: "Back to Build Planner" }}
-        title={`Select ${Product.Label[product]}`}
-        description={`Showing ${data.total} ${includeBuild ? "compatible " : ""}components based on your search and filters.`}
+        back={{ href: "/build", label: t("backToPlanner") }}
+        title={t("selectTitle", { product: label.inline(name) })}
+        description={t(includeBuild ? "showingCompatible" : "showing", { total: data.total })}
       />
 
       <SidebarLayout
-        title="Filters"
+        title={t("filters")}
         sidebar={
           <FilterBar
             key={params.toString()}
@@ -118,11 +128,9 @@ export default function BuildProductSummary({
               </div>
               <div className="flex flex-col">
                 <span className="text-sm font-bold text-text group-hover:text-accent-link transition-colors">
-                  Compatible Parts Only
+                  {t("compatibleOnly")}
                 </span>
-                <span className="text-sm text-text/70">
-                  Hide components that violate compatibility rules
-                </span>
+                <span className="text-sm text-text/70">{t("compatibleOnlyText")}</span>
               </div>
             </label>
           </div>
@@ -138,7 +146,7 @@ export default function BuildProductSummary({
           page={page}
           totalPages={countPages(data.total, DEFAULT_PAGE_SIZE)}
           getHref={getHref}
-          entryLabel={`${Product.Label[product].toLowerCase()}s`}
+          entryLabel={locale === "en" ? `${name.toLowerCase()}s` : label.inline(name)}
         />
       </SidebarLayout>
     </div>

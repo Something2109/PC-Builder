@@ -2,10 +2,12 @@
 
 import { PrimaryButton } from "@/ui/Button";
 import { useValidation } from "@/features/build/hooks/Validation";
+import { useT } from "@/i18n/client";
 
 /** The state of the automatic check, with a button to run it again when it failed. */
 export default function BuildValidateForm() {
   const { revalidate, pending, error } = useValidation();
+  const t = useT("build");
 
   if (!pending && !error) return null;
 
@@ -28,10 +30,10 @@ export default function BuildValidateForm() {
               d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
             />
           </svg>
-          <span>Checking...</span>
+          <span>{t("checking")}</span>
         </div>
       ) : (
-        <PrimaryButton onClick={revalidate}>Try again</PrimaryButton>
+        <PrimaryButton onClick={revalidate}>{t("tryAgain")}</PrimaryButton>
       )}
     </div>
   );

@@ -3,14 +3,19 @@ import type { Metadata } from "next";
 import { Product, Products } from "@pc-builder/shared/part";
 import { notFound } from "next/navigation";
 
+import { getLabels, getT } from "@/i18n/server";
+
 export async function generateMetadata({
   params,
 }: {
   params: Promise<{ product: Products }>;
 }): Promise<Metadata> {
   const { product } = await params;
-  const label = Product.Label[product];
-  return { title: label ? `Select ${label}` : "Page not found" };
+  const name = Product.Label[product];
+  if (!name) return { title: (await getT("ui"))("notFoundTitle") };
+
+  const [t, label] = await Promise.all([getT("build"), getLabels()]);
+  return { title: t("selectTitle", { product: label.inline(name) }) };
 }
 
 export default async function BuildSummaryLayout({

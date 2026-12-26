@@ -1,7 +1,12 @@
 import type { Messages } from "..";
 
+import answers from "./answers";
+import build from "./build";
 import home from "./home";
+import issue from "./issue";
+import labels from "./labels";
 import layout from "./layout";
+import retail from "./retail";
 import ui from "./ui";
 
 /*
@@ -17,6 +22,6 @@ import ui from "./ui";
  *   visitor = bạn
  * CPU, GPU, RAM, SSD, mainboard, socket, chipset, TDP, PCIe... stay in English, as in the shops.
  */
-const vi: Messages = { home, layout, ui };
+const vi: Messages = { answers, build, home, issue, labels, layout, retail, ui };
 
 export default vi;

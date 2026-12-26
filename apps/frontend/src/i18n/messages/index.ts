@@ -4,14 +4,21 @@ import type { TextsOf } from "../translate";
 import en from "./en";
 import vi from "./vi";
 
+/** Not texts of the interface: keyed by the English text, or the code, of something shared. */
+type SharedName = "answers" | "issue" | "labels";
+type SharedMessages = Pick<typeof en, SharedName>;
+
 /** The English texts, which are the source of the others. */
-export type Texts = typeof en;
-export type Messages = Readonly<{ [Name in keyof Texts]: TextsOf<Texts[Name]> }>;
+export type Texts = Omit<typeof en, SharedName>;
+export type Messages = Readonly<{ [Name in keyof Texts]: TextsOf<Texts[Name]> }> & SharedMessages;
 
 /** Only read by the server components, so they are not sent to the browser. */
 type ServerName = "home";
 export type ClientTexts = Omit<Texts, ServerName>;
-export type ClientMessages = Omit<Messages, ServerName>;
+export type ClientMessages = Readonly<{
+  [Name in keyof ClientTexts]: TextsOf<ClientTexts[Name]>;
+}> &
+  SharedMessages;
 
 const messages: Readonly<Record<Locale, Messages>> = { en, vi };
 

@@ -7,6 +7,7 @@ import BuildResultList from "@/features/build/components/Result";
 import SaveBuildPanel from "@/features/build/components/SaveBuildPanel";
 import { BuildProducts, useBuildContext } from "@/features/build/hooks/BuildContext";
 import BuildTotal from "@/features/retail/components/BuildTotal";
+import { useT } from "@/i18n/client";
 import { PageHeader } from "@/layout/Page";
 import { RedirectButton } from "@/ui/Button";
 import { Surface, Well } from "@/ui/Surface";
@@ -16,6 +17,7 @@ import Part, { Products } from "@pc-builder/shared/part";
 /** @param available The products with parts to choose from. */
 export default function BuildPlanner({ available }: { available: Products[] }) {
   const { details, list, clear } = useBuildContext();
+  const t = useT("build");
 
   // Selected count
   const selectedCount = Object.keys(details).length;
@@ -57,14 +59,14 @@ export default function BuildPlanner({ available }: { available: Products[] }) {
   return (
     <div className="w-full space-y-6 pb-16 lg:pb-0">
       <PageHeader
-        title="PC Build Planner"
-        description="Choose your parts. Their compatibility is checked as you go."
+        title={t("planner")}
+        description={t("plannerText")}
         actions={
           <>
-            <RedirectButton href="/build/samples">Sample builds</RedirectButton>
+            <RedirectButton href="/build/samples">{t("samples")}</RedirectButton>
             {/* Loaded ahead by a visitor, it would be the sign in page, and still be once signed in. */}
             <RedirectButton href="/build/saved" prefetch={false}>
-              My builds
+              {t("myBuilds")}
             </RedirectButton>
           </>
         }
@@ -80,13 +82,13 @@ export default function BuildPlanner({ available }: { available: Products[] }) {
         <div className="lg:col-span-1 lg:sticky lg:top-24 space-y-6">
           {/* Build Overview Card */}
           <Surface>
-            <h2 className="text-xl font-bold tracking-tight mb-4 text-text">Build Summary</h2>
+            <h2 className="text-xl font-bold tracking-tight mb-4 text-text">{t("summary")}</h2>
 
             <div className="space-y-4">
               {/* Progress Bar */}
               <div>
                 <div className="flex justify-between text-sm font-semibold text-text/75 mb-1.5">
-                  <span>Selected Parts</span>
+                  <span>{t("selectedParts")}</span>
                   <span>
                     {selectedCount} / {totalCategories}
                   </span>
@@ -104,11 +106,11 @@ export default function BuildPlanner({ available }: { available: Products[] }) {
               {/* Stats Grid */}
               <div className="grid grid-cols-2 gap-3 text-sm">
                 <Well>
-                  <span className="text-sm text-text/65 block mb-0.5">CPU TDP</span>
+                  <span className="text-sm text-text/65 block mb-0.5">{t("cpuTdp")}</span>
                   <span className="font-bold text-text">{cpuTdp > 0 ? `${cpuTdp} W` : "—"}</span>
                 </Well>
                 <Well>
-                  <span className="text-sm text-text/65 block mb-0.5">Min. PSU Required</span>
+                  <span className="text-sm text-text/65 block mb-0.5">{t("minimumPsu")}</span>
                   <span className="font-bold text-text">
                     {maxMinPsu > 0 ? `${maxMinPsu} W` : "—"}
                   </span>
@@ -117,24 +119,24 @@ export default function BuildPlanner({ available }: { available: Products[] }) {
 
               {/* PSU Sufficiency Check */}
               {selectedPsuWattage > 0 && (
-                <div className="well p-3.5 text-sm flex items-center justify-between">
+                <div className="well p-3.5 text-sm flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <span className="text-text/65 block mb-0.5">Selected PSU Capacity</span>
+                    <span className="text-text/65 block mb-0.5">{t("selectedPsu")}</span>
                     <span className="font-bold text-sm text-text">{selectedPsuWattage} W</span>
                   </div>
                   {hasPsuWarning && (
                     <span className="px-2.5 py-1 rounded-full bg-danger/10 border border-danger/20 text-danger font-bold">
-                      Underpowered (Min {maxMinPsu}W)
+                      {t("underpowered", { power: String(maxMinPsu) })}
                     </span>
                   )}
                   {hasPsuSuccess && (
                     <span className="px-2.5 py-1 rounded-full bg-success/10 border border-success/20 text-success font-bold">
-                      Sufficient
+                      {t("sufficient")}
                     </span>
                   )}
                   {!hasPsuWarning && !hasPsuSuccess && (
                     <span className="px-2.5 py-1 rounded-full bg-text/10 border border-text/20 text-text/70 font-semibold">
-                      Selected
+                      {t("selected")}
                     </span>
                   )}
                 </div>
@@ -148,7 +150,7 @@ export default function BuildPlanner({ available }: { available: Products[] }) {
                     onClick={clear}
                     className="w-full text-center py-2.5 px-3 border border-danger/20 hover:border-danger/40 text-danger/80 hover:text-danger bg-danger/5 hover:bg-danger/10 rounded-xl text-sm font-bold transition-all duration-200 cursor-pointer"
                   >
-                    Reset Builder / Clear Parts
+                    {t("reset")}
                   </button>
                 </div>
               )}
@@ -160,7 +162,7 @@ export default function BuildPlanner({ available }: { available: Products[] }) {
           {/* Validation Form and Results */}
           <Surface id="compatibility" className="scroll-mt-24 space-y-4">
             <div className="flex items-center justify-between">
-              <h2 className="text-xl font-bold tracking-tight text-text">Compatibility</h2>
+              <h2 className="text-xl font-bold tracking-tight text-text">{t("compatibility")}</h2>
               <BuildValidateForm />
             </div>
             <BuildResultList />

@@ -45,13 +45,13 @@ export function fill(text: Text, locale: Locale, params?: Readonly<Record<string
 }
 
 export function createTranslator<Texts>(
-  texts: { readonly [Key in keyof Texts]: Text },
+  texts: Readonly<Record<string, Text>>,
   locale: Locale
 ): Translator<Texts> {
-  const translate = (key: keyof Texts, params?: Readonly<Record<string, unknown>>) =>
+  const translate = (key: string, params?: Readonly<Record<string, unknown>>) =>
     fill(texts[key], locale, params);
 
-  const rich = (key: keyof Texts, params: Readonly<Record<string, ReactNode>> = {}) =>
+  const rich = (key: string, params: Readonly<Record<string, ReactNode>> = {}) =>
     formOf(texts[key], params)
       .split(/(\{\w+\})/)
       .map((part, index) => {

@@ -5,6 +5,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
 import { createContext, useContext } from "react";
 
+import { useAnswers, useT } from "@/i18n/client";
 import axiosInstance from "@/lib/axios";
 
 import { useBuildContext } from "./BuildContext";
@@ -31,18 +32,24 @@ const ValidationContext = createContext<Validation>({
   },
 });
 
-function getErrorMessage(err: unknown) {
-  if (isAxiosError(err)) {
-    const message = err.response?.data?.message;
-    if (typeof message === "string") return message;
-    if (!err.response) return "Cannot reach the server. Please try again.";
-  }
-  return "Failed to validate the build. Please try again.";
+function useErrorMessage() {
+  const t = useT("build");
+  const answer = useAnswers();
+
+  return (err: unknown) => {
+    if (isAxiosError(err)) {
+      const message = err.response?.data?.message;
+      if (typeof message === "string") return answer(message);
+      if (!err.response) return t("cannotReach");
+    }
+    return t("validateFailed");
+  };
 }
 
 /** Validates the build of the BuildProvider every time its parts change. */
 function ValidationProvider({ children }: Readonly<{ children: React.ReactNode }>) {
   const { list } = useBuildContext();
+  const getErrorMessage = useErrorMessage();
   const isEmpty = Object.keys(list).length === 0;
 
   const { data, error, isFetching, refetch } = useQuery({
