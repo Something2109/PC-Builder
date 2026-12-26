@@ -35,6 +35,7 @@ const PRODUCTS: Partial<Record<Products, string[]>> = {
   [Products.COOLER]: ["tan nhiet khi", "air cooler"],
   [Products.AIO]: ["tan nhiet nuoc", "tan nhiet nuoc aio"],
   [Products.FAN]: ["quat", "quat tan nhiet"],
+  [Products.ACCESSORY]: ["phu kien"],
 };
 
 const YES = ["1", "true", "yes", "x", "co", "con", "con hang", "in stock", "available"];

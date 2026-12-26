@@ -22,8 +22,8 @@ const simplify = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, "")
  * the others (`GV-N407TSAI-TOP-16GD`). Without any, the model name is used.
  */
 function partNumber(model: string, slug = "") {
-  if (/^G[VPBZ]-/.test(model) || !slug || simplify(slug) === simplify(model)) return model;
-  return /^G[VPBZ]-/.test(slug) || /^[A-Z]+\d[A-Z\d]*$/.test(slug) ? slug : model;
+  if (/^G[CVPBZ]-/.test(model) || !slug || simplify(slug) === simplify(model)) return model;
+  return /^G[CVPBZ]-/.test(slug) || /^[A-Z]+\d[A-Z\d]*$/.test(slug) ? slug : model;
 }
 
 /** The revisions of `...-rev-10-11` or `(rev. 1.0/1.1)`, e.g. `1.0/1.1`. */

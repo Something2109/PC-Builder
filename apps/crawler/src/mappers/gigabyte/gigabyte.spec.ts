@@ -363,13 +363,15 @@ describe("Gigabyte graphic cards", () => {
     expect(unread).toEqual([]);
   });
 
-  it("skips the SLI bridges", () => {
+  it("maps the SLI bridges as accessories", () => {
     const { parts, issues, unread } = map(GraphicCard, {
       url: "https://www.gigabyte.com/Graphics-Card/GC-ANVLINK",
       Model: "AORUS GeForce RTX NVLINK™ BRIDGE FOR 30 SERIES",
     });
 
-    expect(parts).toEqual([]);
+    expect(parts).toMatchObject([
+      { part: "accessory", code_name: "GC-ANVLINK", accessory_spec: { type: "GPU Bridge" } },
+    ]);
     expect(issues).toEqual([]);
     expect(unread).toEqual([]);
   });
@@ -769,7 +771,7 @@ describe("Gigabyte SSDs", () => {
     expect(unread).toEqual([]);
   });
 
-  it("skips the adaptors without storage", () => {
+  it("maps the adaptors without storage as accessories", () => {
     const { parts, issues, unread } = map(SSD, {
       url: "https://www.gigabyte.com/SSD/AORUS-Gen5-AIC-Adaptor",
       Model: "AORUS Gen5 AIC Adaptor",
@@ -780,7 +782,13 @@ describe("Gigabyte SSDs", () => {
       Dimension: "27.86cm x 13.49 x 1.98 cm",
     });
 
-    expect(parts).toEqual([]);
+    expect(parts).toMatchObject([
+      {
+        part: "accessory",
+        name: "AORUS Gen5 AIC Adaptor",
+        accessory_spec: { type: "Storage Adapter", interface: "PCIe x16" },
+      },
+    ]);
     expect(issues).toEqual([]);
     expect(unread).toEqual([]);
   });

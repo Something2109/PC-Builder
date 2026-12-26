@@ -1,6 +1,7 @@
 import { ExternalPorts, InternalConnectors } from "@pc-builder/shared/interface";
 import { Infos, Products } from "@pc-builder/shared/part";
 
+import { accessory } from "../core/accessory";
 import { analogDisplayPort, powerConnector } from "../core/names";
 import { RecordReader } from "../core/reader";
 import { MapContext, MapperSource, PartDraft } from "../core/types";
@@ -234,7 +235,8 @@ const GraphicCard: MapperSource = {
     // SLI bridges, a riser cable and a front panel; then the external Thunderbolt boxes
     if (!gpu || read(record, "Graphics card")) {
       record.ignore(/./);
-      return null;
+      if (gpu) return null;
+      return accessory(basicInfo(record), { interface: read(record, "Interface") });
     }
     record.ignore(...IGNORED);
 

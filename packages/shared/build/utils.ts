@@ -19,8 +19,7 @@ namespace Info {
 
 namespace Attribute {
   export type Tuple<P extends Products, I extends Infos, A extends string> =
-    | [P, I, A]
-    | readonly [P, I, A];
+    [P, I, A] | readonly [P, I, A];
 
   export type Validate<I extends Infos, A extends string> = Part.Infer.AttributeType<I, A>;
 
@@ -44,6 +43,7 @@ const BuildPartSchema = z
     [Products.CPU_BLOCK]: Primitive.String,
     [Products.PUMP]: Primitive.String,
     [Products.RADIATOR]: Primitive.String,
+    [Products.ACCESSORY]: z.array(Primitive.String),
   })
   .partial();
 

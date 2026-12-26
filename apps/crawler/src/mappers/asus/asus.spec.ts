@@ -265,13 +265,31 @@ describe("other cells", () => {
     expect(
       map("asus-test/aio.json", { Model: "ROG RG-07 PERFORMANCE THERMAL PASTE" }).skipped
     ).toBe(true);
-    expect(
-      map("parts/odinapiasus/case.json", { Model: "ROG Herculx", "Loading Capacity": "15kg" })
-        .skipped
-    ).toBe(true);
-    expect(map("parts/odinapiasus/mainboard.json", { Model: "ThunderboltEX 4" }).skipped).toBe(
+    expect(map("parts/odinapiasus/mainboard.json", { Model: "PRIME H570-PLUS" }).skipped).toBe(
       true
     );
+  });
+
+  it("maps the accessories listed with other products", () => {
+    const holder = { Model: "ROG Herculx", "Loading Capacity": "15kg" };
+    expect(map("parts/odinapiasus/case.json", holder).parts).toMatchObject([
+      { part: "accessory", accessory_spec: { type: "GPU Holder" } },
+    ]);
+    const card = {
+      Model: "THUNDERBOLTEX 3-TR",
+      Chipset: "Intel® Thunderbolt™ 3 JHL7540 Controller",
+      Interface: "PCIe 3.0 x4 interface",
+    };
+    expect(map("parts/odinapiasus/mainboard.json", card).parts).toMatchObject([
+      {
+        part: "accessory",
+        accessory_spec: {
+          type: "Thunderbolt Card",
+          interface: "PCIe 3.0 x4",
+          controller: "Intel Thunderbolt 3 JHL7540",
+        },
+      },
+    ]);
   });
 });
 

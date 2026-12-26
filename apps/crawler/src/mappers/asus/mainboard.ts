@@ -1,5 +1,6 @@
 import { Infos, Products } from "@pc-builder/shared/part";
 
+import { accessory } from "../core/accessory";
 import { RecordReader } from "../core/reader";
 import { MapContext, MapperSource, RecordMapper } from "../core/types";
 import { chipset, mainboardFormFactors, memoryType, ramFormFactor, socket } from "../core/values";
@@ -95,7 +96,11 @@ const map: RecordMapper = (record, context) => {
   // Expansion cards, and pages without any specification
   if (!internal && !record.text("CPU")) {
     record.ignore(/./);
-    return null;
+    const spec = record.text("Spec");
+    return accessory(basics(record), {
+      interface: record.text("Interface") ?? spec,
+      controller: record.text("Chipset") ?? spec?.match(/^Chipset(.*?)Controller/)?.[1],
+    });
   }
   record.ignore(
     "Note",

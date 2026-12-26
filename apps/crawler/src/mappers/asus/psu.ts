@@ -1,5 +1,6 @@
 import { Infos, Products } from "@pc-builder/shared/part";
 
+import { accessory } from "../core/accessory";
 import { powerConnector, psuFormFactor } from "../core/names";
 import { MapContext, MapperSource, PartDraft } from "../core/types";
 import { dimensions, efficiency, number } from "../core/values";
@@ -39,7 +40,7 @@ const PSU: MapperSource = {
     );
     if (record.text("Product Type") === "Uninterruptible Power Supply") {
       record.ignore(/./);
-      return null;
+      return accessory(basics(record));
     }
 
     const size = record.text("Dimensions");

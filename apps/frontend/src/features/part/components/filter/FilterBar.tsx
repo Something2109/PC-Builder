@@ -31,6 +31,7 @@ const FilterComponents: {
   [Products.CPU_BLOCK]: lazy(() => import("@/features/part/components/filter/CPUBlock")),
   [Products.PUMP]: lazy(() => import("@/features/part/components/filter/Pump")),
   [Products.RADIATOR]: lazy(() => import("@/features/part/components/filter/Radiator")),
+  [Products.ACCESSORY]: lazy(() => import("@/features/part/components/filter/Accessory")),
 };
 
 export function FilterBar({

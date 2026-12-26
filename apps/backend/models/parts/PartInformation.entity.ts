@@ -22,6 +22,7 @@ import {
 import { ModelScopes, Tables, defaultFilter } from "@/models/interface";
 
 import BrandModel from "./Brand.entity";
+import AccessorySpecModel from "./info/AccessorySpec.entity";
 import CaseFanSupportModel from "./info/CaseFanSupport.entity";
 import CaseHardDriveSupportModel from "./info/CaseHardDriveSupport.entity";
 import CaseMainboardSupportModel from "./info/CaseMainboardSupport.entity";
@@ -354,4 +355,7 @@ export default class PartInformation extends Model implements Part.Model {
 
   @HasMany(() => PartExternalPortModel)
   declare [Infos.EXTERNAL_PORTS]: PartExternalPortModel[];
+
+  @HasOne(() => AccessorySpecModel)
+  declare [Infos.ACCESSORY_SPEC]: AccessorySpecModel;
 }

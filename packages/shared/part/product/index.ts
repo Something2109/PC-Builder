@@ -1,5 +1,6 @@
 import { ZodObject, ZodSchema } from "zod";
 
+import * as AccessoryProduct from "./Accessory";
 import * as AIOProduct from "./AIO";
 import * as CaseProduct from "./Case";
 import * as CoolerProduct from "./Cooler";
@@ -32,6 +33,7 @@ export enum Name {
   CPU_BLOCK = "cpu_block",
   PUMP = "pump",
   RADIATOR = "radiator",
+  ACCESSORY = "accessory",
 }
 
 /**
@@ -53,6 +55,7 @@ export const Label: { [key in Name]: string } = {
   [Name.CPU_BLOCK]: CPUBlock.Label,
   [Name.PUMP]: PumpProduct.Label,
   [Name.RADIATOR]: RadiatorProduct.Label,
+  [Name.ACCESSORY]: AccessoryProduct.Label,
 };
 
 export const AttributeLabels: {
@@ -73,6 +76,7 @@ export const AttributeLabels: {
   [Name.CPU_BLOCK]: CPUBlock.AttributeLabels,
   [Name.PUMP]: PumpProduct.AttributeLabels,
   [Name.RADIATOR]: RadiatorProduct.AttributeLabels,
+  [Name.ACCESSORY]: AccessoryProduct.AttributeLabels,
 };
 
 export type Attribute = {
@@ -91,6 +95,7 @@ export type Attribute = {
   [Name.CPU_BLOCK]: CPUBlock.Attribute;
   [Name.PUMP]: PumpProduct.Attribute;
   [Name.RADIATOR]: RadiatorProduct.Attribute;
+  [Name.ACCESSORY]: AccessoryProduct.Attribute;
 };
 
 /**
@@ -115,6 +120,7 @@ export const Summary: {
   [Name.CPU_BLOCK]: CPUBlock.Summary,
   [Name.PUMP]: PumpProduct.Summary,
   [Name.RADIATOR]: RadiatorProduct.Summary,
+  [Name.ACCESSORY]: AccessoryProduct.Summary,
 };
 
 /**
@@ -142,4 +148,5 @@ export const FilterOptions: {
   [Name.CPU_BLOCK]: CPUBlock.Filter,
   [Name.PUMP]: PumpProduct.Filter,
   [Name.RADIATOR]: RadiatorProduct.Filter,
+  [Name.ACCESSORY]: AccessoryProduct.Filter,
 };

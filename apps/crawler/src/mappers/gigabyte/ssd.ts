@@ -1,6 +1,7 @@
 import { InternalConnectors } from "@pc-builder/shared/interface";
 import { Infos, Products } from "@pc-builder/shared/part";
 
+import { accessory } from "../core/accessory";
 import { memoryCell, ssdFormFactor } from "../core/names";
 import { MapContext, MapperSource, PartDraft } from "../core/types";
 import { driveCapacity, megabytes, megabytesPerSecond, memoryType, number } from "../core/values";
@@ -39,7 +40,7 @@ const SSD: MapperSource = {
     // The cards that take M.2 drives have no storage
     if (read(record, "Storage Interface")) {
       record.ignore(/./);
-      return null;
+      return accessory(basicInfo(record), { interface: read(record, "Interface") });
     }
     record.ignore(/^(Power Consumption|Temperature|Random |Mean time)/);
     record.ignore("Max. Operating Power", "Test Configuration", "Compatibility");

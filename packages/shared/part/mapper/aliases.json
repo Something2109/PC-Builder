@@ -546,5 +546,13 @@
       "fpi": ["finspitch"],
       "material": ["finmaterial", "tubematerial"]
     }
+  },
+  "accessory": {
+    "accessory_spec": {
+      "_self": [],
+      "type": [],
+      "interface": ["businterface", "hostinterface"],
+      "controller": ["chipset"]
+    }
   }
 }
