@@ -1,7 +1,7 @@
 import { JSDOM } from "jsdom";
 
 import { Products } from "../../types/Enum";
-import { APIWebsiteInfo } from "../../types/interface";
+import { APIWebsiteInfo, RequestObject, RequestOptions } from "../../types/interface";
 
 const domain = "https://www.gskill.com";
 const mapping: { [key in Products]?: string } = {
@@ -19,15 +19,18 @@ const CrawlInfo: APIWebsiteInfo<Element, Record<string, string>> = {
     if (mapping[product]) {
       const url = new URL(`${domain}/ajax.php`);
 
-      const formBody = new FormData();
-      formBody.set("Func", "firstGetProduct");
-      formBody.set("Val", `${mapping[product]}|||${page}`);
+      // As text: the crawler compares it to tell the pages apart
+      const body = new URLSearchParams({
+        Func: "asfirstGetProduct",
+        Val: `${mapping[product]}|||${page}`,
+      }).toString();
 
       return {
         request: {
           url,
           method: "POST",
-          body: formBody,
+          headers: { "Content-Type": "application/x-www-form-urlencoded" },
+          body,
         },
         product,
       };
@@ -42,9 +45,12 @@ const CrawlInfo: APIWebsiteInfo<Element, Record<string, string>> = {
     );
     if (requestUrl.toString().includes("ajax.php")) {
       const data = await response.json();
+      if (typeof data.html !== "string") {
+        throw new Error(`There's possibly a change in the API of ${domain}`);
+      }
 
       const html = new JSDOM(data["html"]).window.document;
-      const next = [...html.querySelectorAll(".list")].map((raw) => {
+      const next: RequestOptions[] = [...html.querySelectorAll(".list")].map((raw) => {
         const url = `${domain}${raw.querySelector(".item")!.getAttribute("href")}`;
 
         const nextUrl = new URL(`${url.replace("product", "specification")}-Specification`);
@@ -60,16 +66,13 @@ const CrawlInfo: APIWebsiteInfo<Element, Record<string, string>> = {
         };
       });
 
-      // Pagination logic not needed as logic doesn't recurse?
-      // Old code calculated pages but didn't return recursive links for pages.
-      // gskill uses POST with page param.
-      // If we want to crawl next page, we must return next request.
-      // But `raw` here is empty (just links).
-      // We need to implement pagination if we want to crawl all pages.
-      // Current implementation only crawls based on input page?
-      // "pages" return in old code was useless if Crawler didn't use it to loop.
-      // Assuming we just process what is requested.
-
+      // After the last page the website gives the first one again
+      const { body } = info.request as RequestObject;
+      const page = Number(new URLSearchParams(body as string).get("Val")!.split("|").pop());
+      const pages = [...new JSDOM(data.page).window.document.querySelectorAll(".num")];
+      if (pages.some((link) => Number(link.textContent) > page)) {
+        next.push(this.path!(info.product, page + 1)!);
+      }
       return { raw: [], next };
     }
 
