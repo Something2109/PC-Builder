@@ -17,4 +17,6 @@ test("the planner shows the price of the parts and the total", async ({ page }) 
   await expect(page.getByRole("link", { name: CHEAPEST })).toBeVisible();
   // The price of the part, and the total.
   await expect(page.getByText(CHEAPEST)).toHaveCount(2);
+  // The price must not push the button out of the table.
+  await expect(page.getByRole("button", { name: "Remove" })).toBeInViewport({ ratio: 1 });
 });

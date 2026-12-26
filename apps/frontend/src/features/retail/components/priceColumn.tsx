@@ -4,29 +4,41 @@ import { ColumnDef } from "@tanstack/react-table";
 import { OffersState } from "../hooks/useOffers";
 import { bestOffer, formatPrice } from "../utils/price";
 
-/** The cheapest price in stock of each part, with a link to its shop. */
-export function priceColumn({ offers, pending, failed }: OffersState): ColumnDef<Part.Summary> {
-  return {
-    id: "price",
-    header: () => "Price",
-    cell: ({ row }) => {
-      const offer = bestOffer(offers[row.original.id]);
-      if (!offer) {
-        const text = failed ? "Unknown price" : pending ? "Loading..." : "No price";
-        return <span className="text-text/65">{text}</span>;
-      }
-      return (
-        <a
-          href={offer.link}
-          title={`${offer.name} (${offer.retailer})`}
-          target="_blank"
-          rel="noopener noreferrer nofollow"
-          className="font-semibold whitespace-nowrap text-accent-link hover:underline"
-        >
-          {formatPrice(offer.price)}
-        </a>
-      );
-    },
-    meta: { className: "p-3" },
-  };
+/** The cheapest price in stock of a part, with a link to its shop. */
+export function PartPrice({
+  partId,
+  state: { offers, pending, failed },
+}: {
+  partId: string;
+  state: OffersState;
+}) {
+  const offer = bestOffer(offers[partId]);
+  if (!offer) {
+    const text = failed ? "Unknown price" : pending ? "Loading..." : "No price";
+    return <span className="whitespace-nowrap text-text/65">{text}</span>;
+  }
+
+  return (
+    <a
+      href={offer.link}
+      title={`${offer.name} (${offer.retailer})`}
+      target="_blank"
+      rel="noopener noreferrer nofollow"
+      className="font-semibold whitespace-nowrap text-accent-link hover:underline"
+    >
+      {formatPrice(offer.price)}
+    </a>
+  );
 }
+
+/** Keeps the column of the price in sight when the table is wider than its card. */
+export const PRICE_COLUMN_CLASS =
+  "text-right p-3 lg:sticky lg:right-0 lg:[td&]:bg-card lg:[th&]:bg-well";
+
+/** The price of each part of a table. */
+export const priceColumn = (state: OffersState): ColumnDef<Part.Summary> => ({
+  id: "price",
+  header: () => "Price",
+  cell: ({ row }) => <PartPrice partId={row.original.id} state={state} />,
+  meta: { className: PRICE_COLUMN_CLASS },
+});
