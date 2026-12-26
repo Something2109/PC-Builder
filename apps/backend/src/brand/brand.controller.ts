@@ -31,6 +31,22 @@ export class BrandController {
     return await this.brandService.list(options);
   }
 
+  /** The brands with parts, for the visitors. */
+  @Get("catalog")
+  async catalog() {
+    return await this.brandService.catalog();
+  }
+
+  @Get("catalog/:slug")
+  async catalogBrand(@Param("slug") slug: string) {
+    return await this.brandService.catalogBrand(slug);
+  }
+
+  @Get("catalog/:slug/series/:series")
+  async catalogSeries(@Param("slug") slug: string, @Param("series") series: string) {
+    return await this.brandService.catalogSeries(slug, series);
+  }
+
   @Get(":id")
   async get(@Param("id", ParseIntPipe) id: number) {
     return await this.brandService.get(id);
