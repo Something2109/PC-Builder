@@ -8,6 +8,7 @@ import { CatalogPart, PartMatcher } from "@pc-builder/shared/retailer/matcher";
 import {
   DECIDED_STATUSES,
   MatchStatus,
+  PRICE_DAYS,
   PUBLIC_STATUSES,
   RetailDecision,
   RetailImportItem,
@@ -96,9 +97,11 @@ export class RetailService {
       // INSERT ... ON DUPLICATE KEY UPDATE in MySQL
       await this.retailModel.bulkCreate(records, {
         updateOnDuplicate: [
-          ...(["name", "price", "availability"] as const),
+          ...(["retailer", "name", "price", "availability"] as const),
           ...(keepImages ? [] : (["img"] as const)),
           ...(["product", "status", "partId"] as const),
+          // Sequelize leaves it out of an update: the price would keep its first date.
+          "updatedAt",
         ],
         transaction,
       });
@@ -162,13 +165,20 @@ export class RetailService {
       ],
     });
 
+    const oldest = Date.now() - PRICE_DAYS * 24 * 60 * 60 * 1000;
     const offers: RetailOffers = {};
     for (const { partId, name, price, link, availability, retailer, updatedAt } of rows) {
       if (!partId) continue;
+      const readAt = updatedAt as Date;
       (offers[partId] ??= []).push({
-        ...{ name, price, link, availability, retailer },
-        updatedAt: (updatedAt as Date).toISOString(),
+        ...{ name, price, link, retailer },
+        availability: availability && readAt.getTime() > oldest,
+        updatedAt: readAt.toISOString(),
       });
+    }
+    // The old prices go after the ones in stock. The rest keeps its order.
+    for (const list of Object.values(offers)) {
+      list.sort((a, b) => Number(b.availability) - Number(a.availability));
     }
     return offers;
   }
@@ -187,7 +197,7 @@ export class RetailService {
     });
     return cheapestByDay(
       changes,
-      products.map(({ updatedAt }) => updatedAt as Date)
+      products.map(({ link, updatedAt }) => ({ link, readAt: updatedAt as Date }))
     );
   }
 

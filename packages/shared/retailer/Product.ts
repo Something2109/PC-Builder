@@ -31,6 +31,12 @@ export const DECIDED_STATUSES = [MatchStatus.APPROVED, MatchStatus.REJECTED];
 /** The links sure enough to be shown to everyone. */
 export const PUBLIC_STATUSES = [MatchStatus.MATCHED, MatchStatus.APPROVED];
 
+/**
+ * A price not read again for this many days counts as out of stock: a shop does not tell
+ * which products it removed.
+ */
+export const PRICE_DAYS = 14;
+
 /** The most parts one request can ask the prices of: as many as a saved build has. */
 export const MAX_OFFER_PARTS = 100;
 

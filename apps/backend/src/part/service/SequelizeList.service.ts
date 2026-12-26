@@ -1,7 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import * as API from "@pc-builder/shared/API";
 import Part, { Infos } from "@pc-builder/shared/part";
-import { PUBLIC_STATUSES } from "@pc-builder/shared/retailer/Product";
+import { PRICE_DAYS, PUBLIC_STATUSES } from "@pc-builder/shared/retailer/Product";
 import {
   col,
   DataTypes,
@@ -54,6 +54,7 @@ function idSubQuery(model: ModelStatic<Model>, where: WhereOptions) {
 const CHEAPEST_PRICE =
   `(SELECT MIN(\`price\`) FROM \`${Tables.RETAIL_PRODUCT}\` ` +
   "WHERE `part_id` = `part_information`.`id` AND `availability` = 1 AND `price` > 0 " +
+  `AND \`updated_at\` > UTC_TIMESTAMP() - INTERVAL ${PRICE_DAYS} DAY ` +
   `AND \`status\` IN (${PUBLIC_STATUSES.map((status) => `'${status}'`).join(", ")}))`;
 
 const filterToWhereMap: Record<string, ReturnType<typeof col>> = {

@@ -115,6 +115,11 @@ describe("RetailService", () => {
     expect(retail.bulkCreate.mock.calls[0][1].transaction).toBe(transaction);
   });
 
+  it("moves the date of a price read again, even when it is the same", async () => {
+    await service.save([item("Bàn phím")]);
+    expect(retail.bulkCreate.mock.calls[0][1].updateOnDuplicate).toContain("updatedAt");
+  });
+
   it("records nothing when no price changed", async () => {
     const { link } = item("");
     retail.findAll.mockResolvedValue([{ link, price: 1000, availability: true, status: "review" }]);
@@ -145,10 +150,26 @@ describe("RetailService", () => {
     });
   });
 
+  it("counts an old price as out of stock, after the ones in stock", async () => {
+    const DAY = 24 * 60 * 60 * 1000;
+    const row = (link: string, price: number, days: number) => ({
+      ...{ partId: "a", link, price, availability: true, name: link, retailer: "shop" },
+      updatedAt: new Date(Date.now() - days * DAY),
+    });
+    retail.findAll.mockResolvedValue([row("old", 100, 15), row("new", 200, 13)]);
+
+    const { a } = await service.offers(["a"]);
+    expect(a.map(({ link, availability }) => [link, availability])).toEqual([
+      ["new", true],
+      ["old", false],
+    ]);
+  });
+
   it("gives the offers by part, from the sure links with a price only", async () => {
+    const readAt = new Date();
     const row = (partId: string, link: string) => ({
       ...item("CPU", link),
-      ...{ partId, status: MatchStatus.MATCHED, updatedAt: new Date(0) },
+      ...{ partId, status: MatchStatus.MATCHED, updatedAt: readAt },
     });
     retail.findAll.mockResolvedValue([row("a", "1"), row("b", "2"), row("a", "3")]);
 
@@ -160,7 +181,7 @@ describe("RetailService", () => {
     expect(offers.b).toEqual([
       {
         ...{ name: "CPU", price: 1000, link: "2", availability: true, retailer: "shop" },
-        updatedAt: "1970-01-01T00:00:00.000Z",
+        updatedAt: readAt.toISOString(),
       },
     ]);
     expect(retail.findAll.mock.calls[0][0].where).toEqual({
