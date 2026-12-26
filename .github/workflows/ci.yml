@@ -37,10 +37,10 @@ jobs:
         run: npm test
 
   docker:
-    name: Build production images
+    name: Build and test production images
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    # Placeholders: compose refuses to load without these. Nothing is started.
+    # Placeholders: compose refuses to load without these. The end-to-end tests set their own.
     env:
       DATABASE_ROOT_PASSWORD: ci-placeholder
       DATABASE_PASSWORD: ci-placeholder
@@ -60,3 +60,32 @@ jobs:
 
       - name: Build images
         run: docker compose --profile production build
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - name: Install the browser
+        run: npx playwright install --with-deps chromium
+
+      # The same images: the build above is cached.
+      - name: Start the system
+        run: npm run e2e:up
+
+      - name: End-to-end tests
+        run: npm run e2e
+
+      - name: Show the logs of the services
+        if: failure()
+        run: npm run stack:logs --workspace=apps/e2e
+
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-report
+          path: apps/e2e/playwright-report
+          if-no-files-found: ignore
+          retention-days: 7

@@ -1,0 +1,31 @@
+# Laid over the compose.yaml of the repository by stack.mjs: the production images,
+# with only nginx reachable, so it can run beside a development stack.
+services:
+  mysql:
+    ports: !reset []
+  mongo:
+    ports: !reset []
+  nestjs-prod:
+    ports: !reset []
+    healthcheck:
+      start_interval: 2s
+  nextjs-prod:
+    ports: !reset []
+    healthcheck:
+      start_interval: 2s
+  crawler-prod:
+    ports: !reset []
+    healthcheck:
+      # Any answer will do, even the refusal of a request without the token.
+      test:
+        ["CMD", "node", "-e", "fetch('http://localhost:5001/status').catch(() => process.exit(1))"]
+      start_period: 30s
+      start_interval: 2s
+  mcp-server-prod:
+    ports: !reset []
+    healthcheck:
+      start_period: 30s
+      start_interval: 2s
+  nginx-prod:
+    ports: !override
+      - "127.0.0.1:${E2E_PORT}:80"
