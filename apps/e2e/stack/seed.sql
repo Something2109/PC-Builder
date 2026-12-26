@@ -3,3 +3,8 @@ insert ignore into part_information (id, part, name, code_name, slug, created_at
   ('0b0f1c1e-7f0a-4b6e-9d53-0d6c2f1f0a01', 'cpu', 'Test CPU 5600', 'T5600', 'test-cpu-5600', now(), now()),
   ('0b0f1c1e-7f0a-4b6e-9d53-0d6c2f1f0a02', 'ram', 'Test RAM 32GB', 'TR32', 'test-ram-32', now(), now()),
   ('0b0f1c1e-7f0a-4b6e-9d53-0d6c2f1f0a03', 'psu', 'Test PSU 750W', 'TP750', 'test-psu-750', now(), now());
+
+insert ignore into retail_product (link, retailer, name, price, availability, product, status, part_id, created_at, updated_at) values
+  ('https://one.example/cpu', 'shop-one', 'CPU Test 5600', 3290000, 1, 'cpu', 'matched', '0b0f1c1e-7f0a-4b6e-9d53-0d6c2f1f0a01', now(), now()),
+  ('https://two.example/cpu', 'shop-two', 'CPU Test 5600', 3100000, 1, 'cpu', 'approved', '0b0f1c1e-7f0a-4b6e-9d53-0d6c2f1f0a01', now(), now()),
+  ('https://three.example/cpu', 'shop-three', 'CPU Test 5600', 2000000, 0, 'cpu', 'matched', '0b0f1c1e-7f0a-4b6e-9d53-0d6c2f1f0a01', now(), now());

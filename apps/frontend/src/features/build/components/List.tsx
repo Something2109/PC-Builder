@@ -5,8 +5,11 @@ import Link from "next/link";
 import { ProductHeading } from "@/features/build/components/ProductHeading";
 import { useBuildContext } from "@/features/build/hooks/BuildContext";
 import { splitIssues } from "@/features/build/utils/status";
+import { partIds } from "@pc-builder/shared/build/saved";
 import { IssueSeverity, filterIssues, formatIssue } from "@pc-builder/shared/build/issue";
 import { useValidation } from "@/features/build/hooks/Validation";
+import { priceColumn } from "@/features/retail/components/priceColumn";
+import { useOffers } from "@/features/retail/hooks/useOffers";
 import SummaryTable from "@/features/part/components/summary/SummaryTable";
 import Part, { Product, Products } from "@pc-builder/shared/part";
 import { ColumnDef } from "@tanstack/react-table";
@@ -22,7 +25,9 @@ export default function BuildProductList({ products }: { products: Products[] })
 }
 
 function ProductTypeComponent({ product }: { product: Products }) {
-  const { details: context, remove: removeProduct } = useBuildContext();
+  const { details: context, list, remove: removeProduct } = useBuildContext();
+  // The prices of the whole build: one request for every table and the total.
+  const offers = useOffers(partIds(list));
   const {
     result: { issues },
   } = useValidation();
@@ -86,7 +91,7 @@ function ProductTypeComponent({ product }: { product: Products }) {
           <SummaryTable
             part={product}
             data={details}
-            columns={[removeColumn]}
+            columns={[priceColumn(offers), removeColumn]}
             className=""
             compact
           />
