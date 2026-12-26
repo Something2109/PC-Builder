@@ -53,7 +53,7 @@ const PSU: MapperSource = {
       ...basics(record),
       [Infos.PSU_SPEC]: {
         wattage: number(record.text("Total Output"), /W/),
-        efficiency: efficiency(record.text("Efficiency")),
+        efficiency: efficiency(record.text("Efficiency", "80 PLUS Efficiency")),
         form_factor: form,
         ...(form && { length, width, height }),
       },

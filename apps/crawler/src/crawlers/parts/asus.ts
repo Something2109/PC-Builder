@@ -84,39 +84,30 @@ const CrawlInfo: APIWebsiteInfo<Element, Record<string, string>> = {
     const url = new URL(
       typeof info.request === "string" ? info.request : (info.request as any).url || info.request
     );
-    if (url.searchParams.has("originalUrl")) {
-      // url might be in result? No, we used it for link presumably?
-      // Actually existing code logic for result['Model'] below handles some of it?
-      // existing code used result from link?
-      // No, existing code used info.result for url?
-      // Actually asus.ts line 48: result: { url }.
-      // line 76: const result = info.result ?? {};
-      // line 93: result["Model"] = ...
-      // So result was accumulator.
-    }
+    const originalUrl = url.searchParams.get("originalUrl");
+    if (originalUrl) result["url"] = originalUrl;
 
-    let rowClass = ".TechSpec__rowTable__1LR9D",
-      titleClass = ".rowTableTitle",
+    // The build of the site changes the start and the end of the class names, not their middle
+    let rowClass = '[class*="__rowTable__"]',
+      titleClass = '[class*="rowTableTitle"]',
       contentClass = ".rowTableItemViewBox",
-      imgClass = ".TechSpec__rowTableItems__KYWXp.TechSpec__rowImage__35vd6 img";
+      imgClass = '[class*="__rowImage__"] img';
 
     if (raw.id !== "productTableBody") {
-      rowClass = ".ProductSpecSingle__productSpecItemRow__BKwUK";
-      titleClass = ".ProductSpecSingle__productSpecItemTitle__HKAZq";
-      contentClass = ".ProductSpecSingle__productSpecItemContent__oJI5w";
-      imgClass = ".ProductSpecSingle__productSpecItemImage__dtblM img";
+      rowClass = '[class*="__productSpecItemRow__"]';
+      titleClass = '[class*="__productSpecItemTitle__"]';
+      contentClass = '[class*="__productSpecItemContent__"]';
+      imgClass = '[class*="__productSpecItemImage__"] img';
 
-      result["Model"] = raw
-        .querySelector(".ProductSpecSingle__specProductName__bl-tB")
-        ?.textContent?.trim()!;
+      result["Model"] = raw.querySelector('[class*="__specProductName__"]')?.textContent?.trim()!;
     }
 
     result["img"] = raw.querySelector(imgClass)?.getAttribute("src")!;
     raw.querySelectorAll(rowClass).forEach((row: Element) => {
-      const title = row.querySelector(titleClass);
+      const title = row.querySelector(titleClass)?.textContent?.trim();
       const content = row.querySelector(contentClass);
-      if (title && title.textContent && content && content.textContent) {
-        result[title.textContent.trim()] = content.textContent.trim();
+      if (title && content && content.textContent) {
+        result[title] = content.textContent.trim();
       }
     });
     return result;
