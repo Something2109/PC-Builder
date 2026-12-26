@@ -1,5 +1,5 @@
 "use client";
-import { AxiosError } from "axios";
+import { AxiosError, AxiosResponse } from "axios";
 import { useRouter } from "next/navigation";
 import { useActionState, useContext, useState } from "react";
 
@@ -13,6 +13,16 @@ type LoginError = {
   username?: string;
   password?: string;
 };
+
+/** The backend explains a refused login, but nginx answers with a page of its own. */
+export function getLoginError(response?: Pick<AxiosResponse, "status" | "data">): LoginError {
+  if (!response) return { message: "Cannot connect to server." };
+  if (response.status === 429)
+    return { message: "Too many attempts. Please wait a minute and try again." };
+  if (typeof response.data !== "object" || !response.data)
+    return { message: "Could not log in. Please try again." };
+  return response.data as LoginError;
+}
 
 export function useLoginAction(pathname?: string) {
   const router = useRouter();
@@ -30,10 +40,7 @@ export function useLoginAction(pathname?: string) {
         const error = err as AxiosError;
         console.error(err);
 
-        const LoginError = error.response
-          ? (error.response.data as LoginError)
-          : { message: "Cannot connect to server." };
-        setError(LoginError);
+        setError(getLoginError(error.response));
       }
 
       return body as Record<string, string>;
