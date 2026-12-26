@@ -27,7 +27,7 @@ test("a visitor compares two parts, and shares the address", async ({ page, brow
   const visitor = await context.newPage();
   await visitor.goto(page.url());
 
-  const name = visitor.getByRole("rowheader", { name: "Total Cores" });
+  const name = visitor.getByRole("rowheader", { name: "Cheapest in stock" });
   const last = visitor.getByRole("columnheader", { name: OTHER_CPU.name });
   await last.scrollIntoViewIfNeeded();
   await expect(last).toBeInViewport();
@@ -42,7 +42,7 @@ test("a visitor compares two parts, and shares the address", async ({ page, brow
 test("a comparison leaves out the parts of another kind", async ({ page }) => {
   await page.goto("/compare/cpu?parts=test-cpu-5600,test-ram-32");
 
-  await expect(page.getByText(/left out: test-ram-32$/)).toBeVisible();
+  await expect(page.getByRole("status").getByText(/left out: test-ram-32$/)).toBeVisible();
   await expect(page.getByRole("heading", { name: "One more part is needed" })).toBeVisible();
 
   await page.getByRole("link", { name: "Choose parts" }).click();
