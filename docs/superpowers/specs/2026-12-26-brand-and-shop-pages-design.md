@@ -1,11 +1,12 @@
-# Brand and shop pages
+# Brand, series and shop pages
 
-**Status:** waiting for approval. No product code yet.
+**Status:** no product code yet. The work starts when `feat/vietnamese` is merged into
+`claude/wizardly-leavitt-08bb49`, on top of that branch.
 
 **Why:** a visitor who thinks "I want a Gigabyte board" or "what does Hacom have?" has no page to
 start from. A brand is only a filter, and a shop is only a word next to a price.
 
-**Goal:** pages which help a visitor find a part to buy, from its brand or from its shop.
+**Goal:** pages which help a visitor find a part to buy, from its brand, its series or its shop.
 **Not the goal:** telling the story of a brand, or advertising or ranking the shops.
 
 ## The data today (read on 2026-12-26)
@@ -17,7 +18,11 @@ start from. A brand is only a filter, and a shop is only a word next to a price.
 - "Live" is the rule of the site: matched or approved, in stock, price above 0, read in the last
   `PRICE_DAYS` (14) days.
 
-So the brand pages are useful at once. The shop pages are short lists, mostly CPUs and mainboards,
+- 354 series: 2 without parts, 27 with one part, 95 with 2 to 4, 230 with 5 or more. AMD 159, Intel
+  145, G.Skill 40, NVIDIA 4, Kingston 3, Lexar 3. Gigabyte, Asus and MSI have none. 29 series have a
+  live price.
+
+So the brand and series pages are useful at once. The shop pages are short lists, mostly CPUs and mainboards,
 and grow when an admin reviews more of the waiting products.
 
 ## Approaches
@@ -42,18 +47,43 @@ stock.
 
     Kinds      Mainboard 2,814 · 21 in stock    Graphic card 1,076 · 5 in stock    ...
     In stock   10 parts, cheapest first: name, kind, price, shop, date of the price
-    Series     (only when the brand has some) Core i5 212 · Core i7 198 ...  [Show all]
+    Series     (only when the brand has some) Ryzen 5000 Series 46 · Ryzen 7000 Series 42 ...
+               [Show all]
 
 - A kind opens `/part/mainboard?brand=<id>`. Its "in stock" opens the same list with
   `price_min=1&sort_key=price&sort_order=asc`.
-- A series opens the list of its kind with `brand` and `series`. The 12 largest first, the others
-  behind "Show all" (AMD has 158). No empty section for a brand without series.
+- A series opens its own page. The ones with parts in stock first, then the largest: 12, the others
+  behind "Show all". A brand without series has no such section: its kinds do that work.
 - **Newest parts are left out:** they would work for 2 brands of 11.
 - **Address:** `generateSlug(name)` of the shared package, else the id when it is empty. Nothing is
   stored, so no migration. Renaming a brand changes its address. If two names give the same slug,
   the lower id gets it and the other brand uses its id.
 - **Unknown brand:** 404. **Brand without parts:** a page which says so, `noindex`, not in the list
   or the sitemap. **Nothing in stock:** "No shop we follow has a price for these parts now."
+
+## Series pages
+
+`/brand/amd/series/ryzen-5000-series`: a series always belongs to one brand, so it nests under it.
+
+    < AMD
+    Ryzen 5000 Series
+    46 CPUs. (n) in stock at the shops we follow.
+
+    [All 46] [In stock (n)]
+    the table of the part lists: the specifications side by side, the price, "Compare"
+
+- What it adds to a filtered list: a title, an address to share and to find in a search engine, and
+  the parts of one series compared at a glance. "Filter these parts" opens the full list with
+  `brand` and `series` set.
+- One series of G.Skill has parts of two kinds: it gets a tab per kind (`?part=`). The others have
+  one kind and no tabs.
+- **Which ones:** every series with a part has a page, so a link never fails. Only those with 5 parts
+  or more (230) are in the sitemap; a smaller one is `noindex`. A series without parts is a 404.
+- **Address:** `generateSlug(name)`, as for a brand: `Legacy Intel® Core™ Processors` is
+  `legacy-intel-core-processors`. Checked on the data: no empty slug, no two equal ones in a brand.
+  If it happens, the same rule as for the brands applies. The name is shown as it is stored.
+- **No list of all series:** 354 names of 6 brands help nobody. The brand page is their list.
+- The word `series` in the address leaves `/brand/amd/family/ryzen` free for later.
 
 ## Shop pages
 
@@ -92,8 +122,11 @@ All are public `GET`s. `/api/brand` and `/api/brand/:id` stay as they are: the f
 them.
 
 - `/api/brand/catalog`: `{ id, name, slug, kinds: { part, total, inStock }[] }[]`
-- `/api/brand/catalog/:slug`: the same for one brand, with `series: { id, name, part, total }[]`.
-  Declared before `/:id`, which accepts only numbers.
+- `/api/brand/catalog/:slug`: the same for one brand, with
+  `series: { id, name, slug, total, inStock }[]`. Declared before `/:id`, which accepts only numbers.
+- `/api/brand/catalog/:slug/series/:series`:
+  `{ id, name, slug, brand: { id, name, slug }, kinds: { part, total, inStock }[] }`. The parts come
+  from `GET /api/part/:part?brand=<id>&series=<id>`.
 - `/api/retail/shops`: `{ id, updatedAt, kinds: { part, total }[] }[]`, `updatedAt` being the newest
   live price
 - `/api/retail/shops/:shop?part=&page=&limit=`: a `TablePage` of
@@ -113,44 +146,46 @@ answers for 5 minutes, so **no index and no migration for now**. If the shop que
 
 ## Links
 
-- **Part page:** the brand opens its page. In the offers, the display name replaces the raw text and
+- **Part page:** the brand and the series open their pages. In the offers, the display name replaces the raw text and
   still opens the product; a small "All parts at Hacom" opens the shop page.
 - **Home:** one row "Browse by brand" under the categories, with a link to the shops.
 - **Footer:** "Brands" and "Shops" under Platform. **Header:** no change, it is already full.
 - **`/part`:** a link to the brands beside the title.
-- **Search:** when the words are exactly the name of a brand or a shop, a link to its page on top.
-- **Sitemap:** the two lists, the brands with parts, the shops with live prices. Before the parts, as
+- **Search:** when the words are exactly the name of a brand, a series or a shop, a link to its page on top.
+- **Sitemap:** the two lists, the brands with parts, the series with 5 parts or more, the shops with live prices. Before the parts, as
   the sitemap is cut at 50,000 addresses.
 - **Metadata:** title, description and canonical for each page. `/shop/hacom?part=cpu` and the next
   pages have the canonical of the shop.
 
 ## Steps
 
-One commit each. Every step ends with type check, lint and the tests of the app it touches.
+One commit each, on top of the merged Vietnamese interface. The texts of the new pages are in English
+and Vietnamese from the start: new `brand.ts` and `shop.ts` in
+`apps/frontend/src/i18n/messages/{en,vi}`. Every step ends with type check, lint and the tests of the
+app it touches.
 
-- [ ] **1. API of the brands.** `apps/backend/src/brand/{brand.controller,brand.service,brand.module}.ts`,
+- [ ] **1. API of the brands and series.** `apps/backend/src/brand/{brand.controller,brand.service,brand.module}.ts`,
       new `brand.service.spec.ts`, new `apps/backend/models/sellers/live.ts`, types in new
-      `packages/shared/part/brand.ts`. Tests: counts, slugs (`G.Skill` is `g-skill`), equal slugs,
-      unknown brand, old price not counted.
+      `packages/shared/part/brand.ts`. Tests: counts, slugs (`G.Skill` is `g-skill`, ® and ™),
+      equal slugs, unknown brand, series of another brand, series without parts, old price not
+      counted.
 - [ ] **2. Brand pages.** New `apps/frontend/src/app/brand/page.tsx`, `app/brand/[slug]/page.tsx`,
       `features/brand/`. Tests: with and without series, nothing in stock, prices which fail to load.
-- [ ] **3. Shops and their API.** New `packages/shared/retailer/shops.ts`,
+- [ ] **3. Series pages.** New `app/brand/[slug]/series/[series]/page.tsx`, reusing `CompareTable`.
+      Tests: one and two kinds, in stock only, `noindex` below 5 parts, unknown series.
+- [ ] **4. Shops and their API.** New `packages/shared/retailer/shops.ts`,
       `apps/backend/src/retail/{retail.controller,retail.service}.ts` and its spec. Tests: one row
       per part, cheapest with 1, 2 and equal shops, old and out of stock left out, unknown shop. A
       test checks that each website gives its `id` through `normalizeDomain`.
-- [ ] **4. Shop pages.** New `app/shop/page.tsx`, `app/shop/[shop]/page.tsx`, `features/shop/`.
+- [ ] **5. Shop pages.** New `app/shop/page.tsx`, `app/shop/[shop]/page.tsx`, `features/shop/`.
       Tests: the tabs of the kinds, pages, empty shop, badge.
-- [ ] **5. Links, sitemap, metadata.** `PartOffers.tsx`, `detail/Part.tsx`, `Footer.tsx`,
-      `app/page.tsx`, `app/part/page.tsx`, `app/search/page.tsx`, `app/sitemap.ts`. Small edits, best
-      made after `feat/vietnamese` is merged, as it changes some of the same files.
-- [ ] **6. Vietnamese and English texts.** After that merge: new `messages/{en,vi}/brand.ts` and
-      `shop.ts` in `apps/frontend/src/i18n`. If it is merged before step 2, steps 2 and 4 use it at
-      once and this step goes away.
+- [ ] **6. Links, sitemap, metadata.** `PartOffers.tsx`, `detail/Part.tsx`, `Footer.tsx`,
+      `app/page.tsx`, `app/part/page.tsx`, `app/search/page.tsx`, `app/sitemap.ts`.
 - [ ] **7. End-to-end tests.** New `apps/e2e/tests/brands-and-shops.spec.ts`, and new rows in
-      `apps/e2e/stack/seed.sql` (a brand, a part, offers of `hacom` and `gearvn`), so the existing
-      tests keep their prices.
+      `apps/e2e/stack/seed.sql` (a brand, a series, a part, offers of `hacom` and `gearvn`), so the
+      existing tests keep their prices.
 
-Steps 1-2 and 3-4 are independent: the brand pages can go out alone.
+Steps 1-3 and 4-5 are independent: the brand and series pages can go out alone.
 
 ## Risks
 
@@ -160,9 +195,12 @@ Steps 1-2 and 3-4 are independent: the brand pages can go out alone.
   and the counts by brand stay.
 - **A wrong match shows a wrong price at a named shop.** Same risk as on the part page today. The
   link to the product and the date are always beside the price.
-- **Conflicts with `feat/vietnamese`.** New files first, shared files last.
+- **Shared pages change under us.** New files first, small edits of shared files last.
 
 ## Left out
 
 Logos, addresses and phones of the shops, texts about a brand, reviews and ratings, ranking of the
-shops, newest parts, a page per series, admin forms, new crawls, the MCP server.
+shops, newest parts, admin forms, new crawls, the MCP server.
+
+**Family pages:** a family is a product line for AMD (Ryzen, EPYC) but mostly a market segment for
+Intel (Server, Mobile), where one series can be in several.
