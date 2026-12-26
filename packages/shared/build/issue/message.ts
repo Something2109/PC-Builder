@@ -57,6 +57,10 @@ export const IssueMessages: { readonly [C in IssueCode]: (params: IssueParams[C]
     `The case does not support the PSU ${formFactor} form factor.`,
   PSU_TOO_LONG: ({ length, maxLength }) =>
     `The PSU length (${length}mm) exceeds the case's PSU length support (${maxLength}mm).`,
+  COOLER_TOO_TALL: ({ height, maxHeight }) =>
+    `The cooler is ${height}mm tall, but the case only has room for ${maxHeight}mm.`,
+  GRAPHIC_CARD_TOO_LONG: ({ length, maxLength }) =>
+    `The graphic card is ${length}mm long, but the case only has room for ${maxLength}mm.`,
 
   CASE_RADIATOR_UNSUPPORTED: ({ formFactor }) =>
     `The case has no place for the ${formFactor}mm radiator of the AIO.`,

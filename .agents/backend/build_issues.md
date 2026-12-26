@@ -11,14 +11,14 @@
 2. **Category**: the kind of problem.
 3. **Code**: the specific problem, with typed `params`.
 
-| Category            | Severity | Codes                                                                                                                             |
-| ------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `MISSING_PART`      | error    | `PART_REQUIRED`, `STORAGE_REQUIRED`, `GRAPHIC_CARD_REQUIRED`, `COOLER_REQUIRED`, `CUSTOM_LOOP_PART_REQUIRED`                      |
-| `CONFLICT`          | error    | `COOLER_MULTIPLE`                                                                                                                 |
-| `INCOMPATIBLE`      | error    | `CPU_SOCKET_MISMATCH`, `COOLER_SOCKET_UNSUPPORTED`, `RAM_INTERFACE_MISMATCH`, `RAM_FORM_FACTOR_MISMATCH`, `PCIE_X16_SLOT_MISSING` |
-| `SIZE_NOT_FIT`      | error    | `CASE_MAINBOARD_FORM_FACTOR_UNSUPPORTED`, `CASE_PSU_FORM_FACTOR_UNSUPPORTED`, `PSU_TOO_LONG`                                      |
-| `CAPACITY_EXCEEDED` | error    | `RAM_SLOT_EXCEEDED`                                                                                                               |
-| `MISSING_SPEC`      | warning  | `SPEC_MISSING`                                                                                                                    |
+| Category            | Severity | Codes                                                                                                                                    |
+| ------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `MISSING_PART`      | error    | `PART_REQUIRED`, `STORAGE_REQUIRED`, `GRAPHIC_CARD_REQUIRED`, `COOLER_REQUIRED`, `CUSTOM_LOOP_PART_REQUIRED`                             |
+| `CONFLICT`          | error    | `COOLER_MULTIPLE`                                                                                                                        |
+| `INCOMPATIBLE`      | error    | `CPU_SOCKET_MISMATCH`, `COOLER_SOCKET_UNSUPPORTED`, `RAM_INTERFACE_MISMATCH`, `RAM_FORM_FACTOR_MISMATCH`, `PCIE_X16_SLOT_MISSING`        |
+| `SIZE_NOT_FIT`      | error    | `CASE_MAINBOARD_FORM_FACTOR_UNSUPPORTED`, `CASE_PSU_FORM_FACTOR_UNSUPPORTED`, `PSU_TOO_LONG`, `COOLER_TOO_TALL`, `GRAPHIC_CARD_TOO_LONG` |
+| `CAPACITY_EXCEEDED` | error    | `RAM_SLOT_EXCEEDED`                                                                                                                      |
+| `MISSING_SPEC`      | warning  | `SPEC_MISSING`                                                                                                                           |
 
 ### Response shape
 

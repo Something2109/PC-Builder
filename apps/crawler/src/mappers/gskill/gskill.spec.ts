@@ -253,6 +253,7 @@ describe("G.Skill case", () => {
       "Motherboard Compatibility": "EATX, ATX, mATX, Mini-ITX",
       "Power Supply Compatibility": "ATX",
       "Max CPU Cooler Height": "≤170mm",
+      "Max GPU Length": "330mm230mm (w/ HDD installed)",
       "Case Fan Compatibility": "(Front) 3x 120mm/140mm(Top) 3x 120mm / 2x 140mm(Rear) 1x 120mm",
       "Radiator Compatibility": "(Front) 240mm; 280mm(Rear) 120mm",
       "2.5in Drive Bay": "2",
@@ -279,6 +280,7 @@ describe("G.Skill case", () => {
         width: 220,
         height: 491,
         max_cooler_height: 170,
+        max_graphic_card_length: 330,
       },
       case_mainboard_support: [
         { form_factor: "EATX" },

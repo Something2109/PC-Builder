@@ -219,6 +219,7 @@ const Case: MapperSource = {
         expansion_slot: slots === "None" ? 0 : number(slots),
         max_cooler_height: number(clearance?.match(/CPU Height.*/)?.[0], /mm/),
         max_psu_length: number(clearance?.match(/PSU Length.*/)?.[0], /mm/),
+        max_graphic_card_length: number(clearance?.match(/(?:GPU|VGA) Length.*/)?.[0], /mm/),
       },
       [Infos.CASE_MAIN]: mainboardFormFactors(boards).map((form_factor) => ({ form_factor })),
       [Infos.CASE_FAN]: fans(read(record, "Fan Support") ?? installed, context),

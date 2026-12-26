@@ -15,6 +15,7 @@ const Info = z.object({
 
   max_cooler_height: createUnit(LengthUnits, "mm"),
   max_psu_length: createUnit(LengthUnits, "mm"),
+  max_graphic_card_length: createUnit(LengthUnits, "mm"),
 });
 
 export type Info = z.infer<typeof Info>;
@@ -30,6 +31,7 @@ export const Label: { [key in keyof Info]: string } = {
 
   max_cooler_height: "Max Cooler Height",
   max_psu_length: "Max PSU Length",
+  max_graphic_card_length: "Max Graphic Card Length",
 };
 
 const Model = createModel(Info);

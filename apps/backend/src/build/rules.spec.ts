@@ -1,5 +1,7 @@
 import Build from "@pc-builder/shared/build";
 import { IssueDraft } from "@pc-builder/shared/build/issue";
+import CaseCoolerRule from "@pc-builder/shared/build/rule/CaseCoolerRule";
+import CaseGraphicCardRule from "@pc-builder/shared/build/rule/CaseGraphicCardRule";
 import CaseMainboardRule from "@pc-builder/shared/build/rule/CaseMainboardRule";
 import CasePSURule from "@pc-builder/shared/build/rule/CasePSURule";
 import CaseRadiatorRule from "@pc-builder/shared/build/rule/CaseRadiatorRule";
@@ -74,6 +76,78 @@ describe("Build rules", () => {
           targets: [{ attribute: "mainboard_socket" }],
         },
       ]);
+    });
+  });
+
+  describe("CaseCoolerRule", () => {
+    const validate = (build: object) => CaseCoolerRule.validate(asAny(build));
+
+    it("passes a cooler up to the limit of the case", () => {
+      expect(validate({ cooler_height: 163, case_max_cooler_height: 170 })).toEqual([]);
+      expect(validate({ cooler_height: 170, case_max_cooler_height: 170 })).toEqual([]);
+    });
+
+    it("rejects a cooler taller than the case supports", () => {
+      expect(validate({ cooler_height: 169, case_max_cooler_height: 160 })).toEqual([
+        {
+          code: "COOLER_TOO_TALL",
+          params: { height: 169, maxHeight: 160 },
+          targets: [{ attribute: "cooler_height" }, { attribute: "case_max_cooler_height" }],
+        },
+      ]);
+    });
+
+    it("reports the missing data", () => {
+      expect(codes(validate({ cooler_height: 169 }))).toEqual(["SPEC_MISSING"]);
+      expect(codes(validate({}))).toEqual(["SPEC_MISSING", "SPEC_MISSING"]);
+    });
+
+    it("filters the coolers by the case, and the cases by the cooler", () => {
+      expect(CaseCoolerRule.filter(asAny({ case_max_cooler_height: 160 }))).toEqual({
+        cooler_height: [0, 160],
+      });
+      expect(CaseCoolerRule.filter(asAny({ cooler_height: 169 }))).toEqual({
+        case_max_cooler_height: [169, Number.MAX_SAFE_INTEGER],
+      });
+    });
+
+    it("measures the whole cooler, not its fan", () => {
+      expect(CaseCoolerRule.attributes.cooler_height[1]).toBe(Infos.RADIATOR_SPEC);
+    });
+  });
+
+  describe("CaseGraphicCardRule", () => {
+    const validate = (build: object) => CaseGraphicCardRule.validate(asAny(build));
+
+    it("rejects only the graphic cards longer than the case supports", () => {
+      expect(
+        validate({ graphic_card_length: [300, 358.5, 330], case_max_graphic_card_length: 330 })
+      ).toEqual([
+        {
+          code: "GRAPHIC_CARD_TOO_LONG",
+          params: { length: 358.5, maxLength: 330 },
+          targets: [
+            { attribute: "graphic_card_length", index: 1 },
+            { attribute: "case_max_graphic_card_length" },
+          ],
+        },
+      ]);
+    });
+
+    it("still checks the other graphic cards when the length of one is missing", () => {
+      expect(
+        codes(
+          validate({ graphic_card_length: [undefined, 350], case_max_graphic_card_length: 330 })
+        )
+      ).toEqual(["SPEC_MISSING", "GRAPHIC_CARD_TOO_LONG"]);
+      expect(codes(validate({ graphic_card_length: [350] }))).toEqual(["SPEC_MISSING"]);
+    });
+
+    it("filters the graphic cards by the case, but never hides the cases", () => {
+      expect(CaseGraphicCardRule.filter(asAny({ case_max_graphic_card_length: 330 }))).toEqual({
+        graphic_card_length: [0, 330],
+      });
+      expect(CaseGraphicCardRule.filter(asAny({ graphic_card_length: [350] }))).toEqual({});
     });
   });
 

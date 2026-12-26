@@ -229,6 +229,7 @@ describe("MSI cases", () => {
           expansion_slot: 4,
           max_cooler_height: 160,
           max_psu_length: 300,
+          max_graphic_card_length: 300,
         },
         case_mainboard_support: [{ form_factor: "microATX" }, { form_factor: "Mini-ITX" }],
         case_fan_support: [
@@ -268,6 +269,7 @@ describe("MSI cases", () => {
           expansion_slot: 4,
           max_cooler_height: 160,
           max_psu_length: 300,
+          max_graphic_card_length: 300,
         },
         case_mainboard_support: [{ form_factor: "microATX" }, { form_factor: "Mini-ITX" }],
         case_fan_support: [
@@ -335,6 +337,7 @@ describe("MSI cases", () => {
           expansion_slot: 7,
           max_cooler_height: 175,
           max_psu_length: 220,
+          max_graphic_card_length: 380,
         },
         case_mainboard_support: [
           { form_factor: "ATX" },
