@@ -8,10 +8,11 @@ type Row = Record<string, unknown>;
 
 const TEXT_COLUMNS = new Set(["name", "code_name", "series"]);
 
-/** Names are compared and searched, so the marks some pages add are left out. */
+/** Names are compared and searched, so the marks and the invisible characters of some pages are left out. */
 const plainText = (text: string) =>
   text
     .replace(/[®™©]|\((?:R|TM)\)/g, "")
+    .replace(/[\u00AD\u200B-\u200F\u2060\uFEFF]/g, "")
     .replace(/\s+/g, " ")
     .trim();
 

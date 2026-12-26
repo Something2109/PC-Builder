@@ -14,6 +14,7 @@ const labels: Readonly<Record<string, string>> = {
   Fan: "Quạt",
   "CPU Block": "Block CPU",
   Pump: "Bơm",
+  Accessory: "Phụ kiện",
 
   // Every part
   "Product Type": "Loại linh kiện",
@@ -62,6 +63,7 @@ const labels: Readonly<Record<string, string>> = {
   "Pump Specs": "Thông số bơm",
   "Radiator Specs": "Thông số radiator",
   "External Ports": "Cổng kết nối bên ngoài",
+  "Accessory Specs": "Thông số phụ kiện",
 
   // The specifications
   Family: "Họ sản phẩm",

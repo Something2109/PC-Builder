@@ -64,6 +64,15 @@ describe("finalize", () => {
   it("refuses a part without a code name", () => {
     expect(finalize({ ...basic, code_name: undefined }).part).toBeNull();
   });
+
+  it("leaves the invisible characters out of the names", () => {
+    const { part } = finalize({
+      ...basic,
+      name: "RTX\u00AD\u00AD™ 4060",
+      code_name: "100-1E\u200B",
+    });
+    expect(part).toMatchObject({ name: "RTX 4060", code_name: "100-1E" });
+  });
 });
 
 describe("mapRecord", () => {

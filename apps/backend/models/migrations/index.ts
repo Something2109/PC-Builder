@@ -8,6 +8,7 @@ import * as RetailMatch from "./0004-retail-match";
 import * as CaseGraphicCardLength from "./0005-case-graphic-card-length";
 import * as RetailPrice from "./0006-retail-price";
 import * as SampleBuild from "./0007-sample-build";
+import * as Accessory from "./0008-accessory";
 
 /**
  * Every migration, in order.
@@ -26,6 +27,7 @@ const Migrations: RunnableMigration<QueryInterface>[] = [
   },
   { name: "0006-retail-price", up: RetailPrice.up, down: RetailPrice.down },
   { name: "0007-sample-build", up: SampleBuild.up, down: SampleBuild.down },
+  { name: "0008-accessory", up: Accessory.up, down: Accessory.down },
 ];
 
 export default Migrations;

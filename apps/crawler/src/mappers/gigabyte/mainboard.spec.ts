@@ -471,12 +471,12 @@ describe("Gigabyte mainboard names", () => {
     expect(mapCells({ Model }).part).toMatchObject({ name, code_name });
   });
 
-  it("skips the cards and the servers listed with the boards", () => {
+  it("maps the cards listed with the boards as accessories, and skips the servers", () => {
     expect(mapBoard({ Model: "GC-WIFI7 1.0", Interface: "PCIe x1" })).toMatchObject({
-      parts: [],
-      skipped: true,
+      parts: [{ part: "accessory", accessory_spec: { type: "Wi-Fi Card", interface: "PCIe x1" } }],
       unread: [],
     });
+    expect(mapBoard({ Model: "GC-USB 3.1" }).parts[0].name).toBe("GC-USB 3.1");
     const server = { Model: "S12-P04S (rev. 1.0)", CPU: "LGA 3647", "Power Supply": "1200W" };
     expect(mapBoard(server).skipped).toBe(true);
   });

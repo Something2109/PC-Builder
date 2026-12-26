@@ -22,6 +22,7 @@ const title: { [key in Products]: string } = {
   [Products.CPU_BLOCK]: "CPU Block",
   [Products.PUMP]: "Pump",
   [Products.RADIATOR]: "Radiator",
+  [Products.ACCESSORY]: "Accessory",
 };
 
 export default async function PartList({ path }: { path: string }) {

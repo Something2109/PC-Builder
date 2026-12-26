@@ -65,6 +65,7 @@ const part: TextsOf<typeof en> = {
   selectModularity: "Chọn kiểu dây nguồn",
   selectPowerConnector: "Chọn đầu cấp nguồn",
   selectControlConnector: "Chọn đầu cắm điều khiển",
+  selectAccessoryType: "Chọn loại phụ kiện",
 };
 
 export default part;

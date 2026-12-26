@@ -9,7 +9,8 @@
  *   --apply    Save the parts. Without it, only tell what would happen.
  *   --fill     Add the empty information of the parts the database already has.
  *   --overwrite  With --fill, also replace the different values of this column, e.g.
- *              cpu_spec.socket. Can be given several times.
+ *              cpu_spec.socket, or all the rows of a table with several for a part, e.g.
+ *              cpu_memory. Can be given several times.
  *   --brand    Only this folder, e.g. msi.
  *   --product  Only this product, e.g. mainboard.
  *   --report   Write the skipped and the failed parts to this JSON file.
@@ -71,8 +72,11 @@ async function main() {
 
   const overwrite = values.overwrite ?? [];
   if (overwrite.length > 0 && !values.fill) throw new Error("--overwrite needs --fill");
-  const columns = Object.values(PartInformation.associations).flatMap(({ as, target }) =>
-    Object.keys(target.getAttributes()).map((column) => `${as}.${column}`)
+  const columns = Object.values(PartInformation.associations).flatMap(
+    ({ as, target, isMultiAssociation }) =>
+      isMultiAssociation
+        ? [as]
+        : Object.keys(target.getAttributes()).map((column) => `${as}.${column}`)
   );
   const unknown = overwrite.filter((field) => !columns.includes(field) || field.endsWith(".id"));
   if (unknown.length > 0) throw new Error(`Unknown column: ${unknown.join(", ")}`);

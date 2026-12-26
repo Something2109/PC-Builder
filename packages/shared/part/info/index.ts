@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import * as AccessorySpec from "./AccessorySpec";
 import * as CaseFanSupport from "./CaseFanSupport";
 import * as CaseHardDriveSupport from "./CaseHardDriveSupport";
 import * as CaseMainboardSupport from "./CaseMainboardSupport";
@@ -74,6 +75,7 @@ export enum Name {
   PUMP_SPEC = "pump_spec",
   RADIATOR_SPEC = "radiator_spec",
   EXTERNAL_PORTS = "external_ports",
+  ACCESSORY_SPEC = "accessory_spec",
 }
 
 export const Schemas = {
@@ -113,6 +115,7 @@ export const Schemas = {
   [Name.PUMP_SPEC]: PumpSpec.Schemas,
   [Name.RADIATOR_SPEC]: RadiatorSpec.Schemas,
   [Name.EXTERNAL_PORTS]: PartExternalPorts.Schemas,
+  [Name.ACCESSORY_SPEC]: AccessorySpec.Schemas,
 };
 
 export const Labels = {
@@ -152,6 +155,7 @@ export const Labels = {
   [Name.PUMP_SPEC]: PumpSpec.Label,
   [Name.RADIATOR_SPEC]: RadiatorSpec.Label,
   [Name.EXTERNAL_PORTS]: PartExternalPorts.Label,
+  [Name.ACCESSORY_SPEC]: AccessorySpec.Label,
 };
 
 const MultipleValueInfo = [
@@ -237,6 +241,7 @@ export const Label: Record<Name, string> = {
   [Name.PUMP_SPEC]: "Pump Specs",
   [Name.RADIATOR_SPEC]: "Radiator Specs",
   [Name.EXTERNAL_PORTS]: "External Ports",
+  [Name.ACCESSORY_SPEC]: "Accessory Specs",
 };
 
 /**

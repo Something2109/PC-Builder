@@ -1,6 +1,7 @@
 import { Case as CaseInterface, ExternalPorts, FormFactor } from "@pc-builder/shared/interface";
 import { Infos, Products } from "@pc-builder/shared/part";
 
+import { accessory } from "../core/accessory";
 import { audioPort, button, psuFormFactor } from "../core/names";
 import { RecordReader } from "../core/reader";
 import { MapContext, MapperSource, PartDraft } from "../core/types";
@@ -131,7 +132,7 @@ const Case: MapperSource = {
     // The holders of graphic cards are among the cases
     if (!boards) {
       record.ignore(/./);
-      return null;
+      return accessory(basics(record));
     }
     record.ignore(
       /^(?:Tempered Glass|Pre-installed Fans|Removable Dust Filters|Weight)/,

@@ -66,4 +66,5 @@ export default {
   selectModularity: "Select Modularity",
   selectPowerConnector: "Select Power Connector",
   selectControlConnector: "Select Control Connector",
+  selectAccessoryType: "Select Accessory Type",
 } as const;

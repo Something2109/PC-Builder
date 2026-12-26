@@ -92,6 +92,26 @@ describe("fillPart", () => {
     expect((await fillPart(ID, part, [Infos.MAIN_POWER], false)).filled).toEqual(["image_url"]);
   });
 
+  it("replaces all the rows of a chosen table", async () => {
+    stored = { [Infos.MAIN_POWER]: [{ type: "ATX 12V 8 pin", count: 2 }] };
+    const given = { ...part, [Infos.MAIN_POWER]: [{ type: "ATX Main 20 + 4 pin", count: 1 }] };
+    const fields = [Infos.MAIN_POWER];
+    const { replaced } = await fillPart(ID, given, fields, true, undefined, fields);
+
+    expect(replaced.map(({ field }) => field)).toEqual([Infos.MAIN_POWER]);
+    const rows = writes.filter((sql) => sql.includes("`mainboard_power`"));
+    expect(rows.map((sql) => sql.split(" ")[0])).toEqual(["DELETE", "INSERT"]);
+  });
+
+  it("leaves the rows of a chosen table that are the given ones", async () => {
+    stored = { [Infos.MAIN_POWER]: [{ type: "ATX 24 pin", count: 1 }] };
+    const fields = [Infos.MAIN_POWER];
+    const result = await fillPart(ID, part, [Infos.MAIN_POWER], true, undefined, fields);
+
+    expect(result.replaced).toEqual([]);
+    expect(writes.join()).not.toContain("`mainboard_power`");
+  });
+
   it("only writes the columns it fills", async () => {
     stored = { [Infos.MAIN_SPEC]: [{ socket: "LGA1200", chipset: null }] };
     await fillPart(ID, part, [Infos.MAIN_SPEC], true);

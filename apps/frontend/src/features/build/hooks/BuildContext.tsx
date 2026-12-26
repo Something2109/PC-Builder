@@ -16,6 +16,7 @@ const ArrayProducts = new Set<Products>([
   Products.SSD,
   Products.HDD,
   Products.FAN,
+  Products.ACCESSORY,
 ]);
 
 /** Whether a build can hold several parts of the product. */
@@ -37,6 +38,7 @@ const BuildProducts = [
   Products.CPU_BLOCK,
   Products.RADIATOR,
   Products.PUMP,
+  Products.ACCESSORY,
 ];
 
 class BuildDetailBuilder {

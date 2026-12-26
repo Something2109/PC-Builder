@@ -7,6 +7,7 @@ import React from "react";
 
 import { DataTable } from "@/components/ui/Table";
 
+import Accessory from "./Accessory";
 import AIO from "./AIO";
 import Case from "./Case";
 import Cooler from "./Cooler";
@@ -40,6 +41,7 @@ export const SummaryInfoComponent = {
   [Products.CPU_BLOCK]: CPUBlock,
   [Products.PUMP]: Pump,
   [Products.RADIATOR]: Radiator,
+  [Products.ACCESSORY]: Accessory,
 };
 
 export default function SummaryTable<Type extends Products, Data = Part.Summary<Type>>({

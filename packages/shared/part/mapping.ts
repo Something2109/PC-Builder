@@ -76,6 +76,7 @@ export const Info = {
   [Product.Name.CPU_BLOCK]: [Information.Name.CPU_BLOCK_SPEC, Information.Name.CPU_BLOCK_SOCKET],
   [Product.Name.PUMP]: [Information.Name.PUMP_SPEC],
   [Product.Name.RADIATOR]: [Information.Name.RADIATOR_SPEC],
+  [Product.Name.ACCESSORY]: [Information.Name.ACCESSORY_SPEC],
 } as const;
 
 export const InfoToProduct: {
@@ -211,6 +212,9 @@ export const InfoToProduct: {
       form_factor: "form_factor",
       material: "material",
     },
+  },
+  [Product.Name.ACCESSORY]: {
+    [Information.Name.ACCESSORY_SPEC]: { type: "type", interface: "interface" },
   },
 };
 

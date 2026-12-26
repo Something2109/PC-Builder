@@ -1,5 +1,6 @@
 import { Infos, Products } from "@pc-builder/shared/part";
 
+import { accessory } from "../core/accessory";
 import { MapperSource } from "../core/types";
 import { backPanel } from "./mainboard-back";
 import { internalConnectors } from "./mainboard-internal";
@@ -64,7 +65,16 @@ const Mainboard: MapperSource = {
     // or with its power supply: servers in a 1U or 4U case
     if (!model || !cpu || record.text("Power Supply")) {
       record.ignore(/./);
-      return null;
+      if (!model || cpu) return null;
+      return accessory(
+        // `GC-USB 3.1` has no revision
+        { name: model, code_name: model, url: record.text("url"), image_url: record.text("img") },
+        {
+          interface: record.text("Interface", "Wireless Communication module"),
+          controller:
+            record.text("Controller") ?? record.text("LAN")?.match(/Controller\s*:\s*(.+)/)?.[1],
+        }
+      );
     }
     record.ignore(...IGNORED);
 
