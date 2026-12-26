@@ -65,7 +65,15 @@ export class ArticleService {
       .limit(limit);
 
     // The content is not selected, so these are not whole articles.
-    return instances.map((instance) => Summary.parse(this.toPlainObject(instance)));
+    return instances.flatMap((instance) => {
+      const { data, error } = Summary.safeParse(this.toPlainObject(instance));
+      if (data) return data;
+
+      // One broken article must not hide all the others.
+      const fields = error.issues.map(({ path }) => path.join(".")).join(", ");
+      this.logger.warn(`Article ${instance._id} is not listed, invalid: ${fields}`);
+      return [];
+    });
   }
 
   /**
@@ -197,7 +205,7 @@ export class ArticleService {
     const { _id, __v, ...obj } = json;
     const id = _id.toString();
 
-    // The oldest articles have no slug until they are saved again: their id opens them too.
-    return { id, ...obj, slug: obj.slug || id };
+    // The oldest articles have no status, and no slug until they are saved again: their id opens them too.
+    return { id, ...obj, slug: obj.slug || id, status: obj.status ?? ArticleStatus.Draft };
   }
 }

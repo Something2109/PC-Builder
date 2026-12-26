@@ -1,3 +1,4 @@
+import { Logger } from "@nestjs/common";
 import { getModelToken } from "@nestjs/mongoose";
 import { Test, TestingModule } from "@nestjs/testing";
 import { ArticleStatus } from "@pc-builder/shared/article";
@@ -390,6 +391,26 @@ describe("ArticleService", () => {
 
       expect(modelMock.find).toHaveBeenCalledWith({ status: { $in: [ArticleStatus.Draft, null] } });
       expect(article).toMatchObject({ id, slug: id, title: "Old Article" });
+    });
+
+    it("are drafts when their status is null", async () => {
+      modelMock.find.mockReturnValue(new MockQuery([{ ...oldArticle(), status: null }]));
+
+      const [article] = await service.list({ page: 1, limit: 10, status: ArticleStatus.Draft });
+
+      expect(article.status).toBe(ArticleStatus.Draft);
+    });
+
+    it("do not hide the others when they are broken", async () => {
+      const warn = jest.spyOn(Logger.prototype, "warn").mockImplementation();
+      const broken = createMockDocument({ _id: "broken-id", title: "Hi", topic: [], part: [] });
+      modelMock.find.mockReturnValue(new MockQuery([broken, oldArticle()]));
+
+      const articles = await service.list({ page: 1, limit: 10, status: ArticleStatus.Draft });
+
+      expect(articles.map((article) => article.id)).toEqual([id]);
+      expect(warn).toHaveBeenCalledWith(expect.stringMatching(/broken-id.*title/));
+      warn.mockRestore();
     });
 
     it("can be previewed", async () => {

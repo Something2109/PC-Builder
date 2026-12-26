@@ -19,7 +19,8 @@ export default function CrawlerControl() {
 }
 
 function CrawlerControlContent() {
-  const { isError, error, refetch } = useCrawlerScrapers();
+  // Only the first load: a later failure keeps the controls and the sessions on the page.
+  const { isLoadingError, error, refetch } = useCrawlerScrapers();
 
   return (
     <ColumnWrapper className="w-full gap-6 p-4 md:p-6 text-text bg-card rounded-3xl shadow-soft">
@@ -27,7 +28,7 @@ function CrawlerControlContent() {
 
       <ErrorBanner />
 
-      {isError ? (
+      {isLoadingError ? (
         <CrawlerUnavailable error={error} onRetry={() => refetch()} />
       ) : (
         <ResponsiveWrapper className="w-full gap-6 items-start">

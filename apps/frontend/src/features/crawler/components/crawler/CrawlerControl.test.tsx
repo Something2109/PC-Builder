@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { AxiosError } from "axios";
 import { beforeEach, expect, it, vi } from "vitest";
 
@@ -33,4 +33,22 @@ it("says that the crawler is down, then shows the controls once it answers", asy
   fireEvent.click(screen.getByRole("button", { name: "Try again" }));
 
   expect(await screen.findByText("No scrapers configured in the registry.")).toBeTruthy();
+});
+
+it("keeps the controls when the list fails to load again", async () => {
+  const client = new QueryClient();
+  api.get.mockResolvedValue({ data: [] });
+  render(
+    <QueryClientProvider client={client}>
+      <CrawlerControl />
+    </QueryClientProvider>
+  );
+  await screen.findByText("No scrapers configured in the registry.");
+
+  api.get.mockRejectedValue(new Error("down"));
+  await act(() => client.refetchQueries({ queryKey: ["crawlerScrapers"] }));
+
+  expect(client.getQueryState(["crawlerScrapers"])?.status).toBe("error");
+  expect(screen.queryByText("The crawler cannot be reached")).toBeNull();
+  expect(screen.getByText("No scrapers configured in the registry.")).toBeTruthy();
 });

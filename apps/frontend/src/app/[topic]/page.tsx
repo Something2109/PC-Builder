@@ -22,7 +22,7 @@ export async function generateMetadata({
 
 export default async function TopicPage({ params }: { params: Promise<{ topic: string }> }) {
   const { topic } = await params;
-  const lists = await getArticleLists(topic);
+  const lists = await getArticleLists({ topic });
   if (!lists) return notFound();
 
   return (
