@@ -4,8 +4,10 @@ import BuildProductList from "@/features/build/components/List";
 import BuildValidateForm from "@/features/build/components/BuildValidateForm";
 import MobileStatusBar from "@/features/build/components/MobileStatusBar";
 import BuildResultList from "@/features/build/components/Result";
+import SaveBuildPanel from "@/features/build/components/SaveBuildPanel";
 import { BuildProducts, useBuildContext } from "@/features/build/hooks/BuildContext";
 import { PageHeader } from "@/layout/Page";
+import { RedirectButton } from "@/ui/Button";
 import { Surface, Well } from "@/ui/Surface";
 import Part, { Products } from "@pc-builder/shared/part";
 
@@ -55,6 +57,12 @@ export default function BuildPlanner({ available }: { available: Products[] }) {
       <PageHeader
         title="PC Build Planner"
         description="Choose your parts. Their compatibility is checked as you go."
+        actions={
+          // Loaded ahead by a visitor, it would be the sign in page, and still be once signed in.
+          <RedirectButton href="/build/saved" prefetch={false}>
+            My builds
+          </RedirectButton>
+        }
       />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
@@ -139,6 +147,8 @@ export default function BuildPlanner({ available }: { available: Products[] }) {
               )}
             </div>
           </Surface>
+
+          {selectedCount > 0 && <SaveBuildPanel />}
 
           {/* Validation Form and Results */}
           <Surface id="compatibility" className="scroll-mt-24 space-y-4">

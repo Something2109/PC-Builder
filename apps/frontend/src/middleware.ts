@@ -7,7 +7,7 @@ import { getBackendUrl } from "@/utils/api";
 import { loginHref } from "@/utils/redirect";
 
 // Define paths that REQUIRE authentication
-const PROTECTED_PATHS = ["/admin", "/profile", "/build/save"];
+const PROTECTED_PATHS = ["/admin", "/profile", "/build/saved"];
 
 async function validateAccessToken(request: NextRequest) {
   const accessToken = request.cookies.get(Tokens.ACCESS);

@@ -6,6 +6,7 @@ Full‑stack PC parts catalog and builder with articles/guides. This project pro
 
 - Parts catalog with rich specs and filters
 - PC build flow with compatibility rules and validation
+- Builds saved to the account and shared with a link
 - Articles/guides with editor and viewer
 - Authentication with JWT (cookies/headers)
 

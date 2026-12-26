@@ -135,4 +135,25 @@ describe("BuildContext", () => {
     expect(result.current.details[Products.RAM]).not.toBe(before);
     expect(before).toHaveLength(2);
   });
+
+  it("opens another build in place of the current one, and remembers which it is", () => {
+    const first = renderBuild();
+    act(() => first.result.current.add(summary(Products.CPU, "cpu-1")));
+    act(() =>
+      first.result.current.open(
+        { [Products.RAM]: [summary(Products.RAM, "ram-1")] },
+        { id: "saved-1", name: "Gaming" }
+      )
+    );
+    expect(first.result.current.list).toEqual({ [Products.RAM]: ["ram-1"] });
+    first.unmount();
+
+    const { result } = renderBuild();
+    expect(result.current.saved).toEqual({ id: "saved-1", name: "Gaming" });
+
+    // An emptied planner starts a new build: it must not overwrite the saved one.
+    act(() => result.current.clear());
+    expect(result.current.saved).toBeNull();
+    expect(renderBuild().result.current.saved).toBeNull();
+  });
 });
