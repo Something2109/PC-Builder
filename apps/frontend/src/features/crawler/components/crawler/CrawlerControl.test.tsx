@@ -52,3 +52,28 @@ it("keeps the controls when the list fails to load again", async () => {
   expect(screen.queryByText("The crawler cannot be reached")).toBeNull();
   expect(screen.getByText("No scrapers configured in the registry.")).toBeTruthy();
 });
+
+it.each([
+  [
+    { next: null, shops: [], running: false },
+    "The daily crawl is off. Set CRAWL_TIME to turn it on.",
+  ],
+  [
+    { next: null, shops: [], running: false, error: "CRAWL_TIME is not a time" },
+    "The daily crawl is off. CRAWL_TIME is not a time",
+  ],
+  [
+    { next: "2026-12-26T20:30:00Z", shops: ["hacom", "gearvn"], running: false },
+    "Next daily crawl: 27 Dec 2026, 03:30 in Vietnam (hacom, gearvn)",
+  ],
+])("tells when the shops are crawled: %j", async (schedule, text) => {
+  api.get.mockImplementation(async (url) => ({
+    data: url === "/crawler/schedule" ? schedule : [],
+  }));
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <CrawlerControl />
+    </QueryClientProvider>
+  );
+  expect(await screen.findByText(text)).toBeTruthy();
+});

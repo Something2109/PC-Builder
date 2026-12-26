@@ -8,6 +8,7 @@ import { ConfigService } from "@nestjs/config";
 import { InjectModel as InjectMongooseModel } from "@nestjs/mongoose";
 import {
   CrawlIngestItem,
+  CrawlSchedule,
   ScraperInfo,
   CrawlerSession,
   Products,
@@ -127,6 +128,10 @@ export class CrawlerService {
 
   async getCrawlStatus(): Promise<CrawlerSession[]> {
     return this.callCrawler("/status", "GET");
+  }
+
+  async getSchedule(): Promise<CrawlSchedule> {
+    return this.callCrawler("/schedule", "GET");
   }
 
   async testCrawl(
