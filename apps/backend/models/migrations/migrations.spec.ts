@@ -36,6 +36,20 @@ describe("Migrations", () => {
     expect(created.sort()).toEqual([...tables].sort());
   });
 
+  it("0005 adds the longest graphic card of a case, and takes it away", async () => {
+    const { name, up, down } = Migrations.find(({ name }) => name.startsWith("0005-"))!;
+    const query = jest.fn();
+    const context = { sequelize: { query } } as unknown as QueryInterface;
+
+    await up({ name, context });
+    await down!({ name, context });
+
+    expect(query.mock.calls).toEqual([
+      ["ALTER TABLE `case_spec` ADD COLUMN `max_graphic_card_length` FLOAT"],
+      ["ALTER TABLE `case_spec` DROP COLUMN `max_graphic_card_length`"],
+    ]);
+  });
+
   describe("0001-baseline", () => {
     it("only creates the missing tables, with their indexes", async () => {
       const existing = new Set(BaselineSchema.map(({ table }) => table));
