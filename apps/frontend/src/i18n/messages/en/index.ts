@@ -1,6 +1,7 @@
 import answers from "./answers";
 import article from "./article";
 import auth from "./auth";
+import brand from "./brand";
 import build from "./build";
 import catalog from "./catalog";
 import compare from "./compare";
@@ -16,6 +17,7 @@ const en = {
   answers,
   article,
   auth,
+  brand,
   build,
   catalog,
   compare,
