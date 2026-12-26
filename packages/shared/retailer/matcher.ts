@@ -46,6 +46,11 @@ const VARIANT = words(`
   cu used renew refurbished second 2nd combo laptop notebook sodimm
 `);
 
+/** Generic for a fan, but `3 fan` tells one graphic card from another. */
+const FAN_WORDS = words("quat fan");
+const PSU_WORDS = words("80plus full modular");
+const GRADES = words("bronze silver gold platinum titanium");
+
 /** Products sold in several capacities under the same name. */
 const WITH_CAPACITY = new Set<string>([
   Products.GPU,
@@ -79,9 +84,37 @@ function clean(text: string): string {
       .replace(/\bmau (trang|den)\b/g, "$1")
       .replace(/\btrang\b/g, "white")
       .replace(/\bden\b/g, "black")
+      .replace(/\bwh\b/g, "white")
+      .replace(/\bbk\b/g, "black")
+      // A box of fans: `3 in 1`, `3 Pack` or `bộ 3`.
+      .replace(
+        /\b(\d)\s?in\s?1\b|\b(?:bo\s)?(\d)[\s-]?(?:pack|pcs)\b|\b(?:pack|bo)\s(\d)\b/g,
+        "$1$2$3pack"
+      )
       // 8GB and 8G are the same, also in 8GBx2.
       .replace(/(\d)\s?gb(?![a-wyz])/g, "$1g")
       .replace(/(\d)\s+tb\b/g, "$1tb")
+  );
+}
+
+/** What only the names of one product need. */
+function cleanFor(product: string, text: string): string {
+  if (product === Products.FAN) {
+    // `TL-S12 X3` and `(3 Fan)` are boxes too
+    return clean(text.replace(/\bx([2-9])\b|\b([2-9])\s*(?:fans?|quạt)\b/gi, "$1$2 pack"));
+  }
+  if (product !== Products.PSU) return clean(text);
+  return (
+    clean(text)
+      // The grade comes first, so that its label tells that it only describes
+      .replace(
+        /\b80\s?(?:plus|\+)(?:\s?(bronze|silver|gold|platinum|titanium))?/g,
+        (_, grade?: string) => ` ${grade ?? ""} 80plus `
+      )
+      // Not the W of the white ones, as in `TP-850-W`
+      .replace(/(\d{3,4})\s?w\b/g, "$1watt")
+      // Some shops put it before the models of Thermalright
+      .replace(/\btr-/g, "")
   );
 }
 
@@ -132,9 +165,9 @@ type Listing = {
   revision?: string;
 };
 
-function readListing(name: string): Listing {
+function readListing(product: string, name: string): Listing {
   const { text, revision } = takeRevision(name);
-  const cleaned = clean(text);
+  const cleaned = cleanFor(product, text);
   const split = cleaned.search(/[([|,/]| - /);
   const head = split > 0 ? cleaned.slice(0, split) : cleaned;
 
@@ -201,7 +234,7 @@ export class PartMatcher<P extends CatalogPart = CatalogPart> {
   }
 
   match(name: string): MatchResult<P> {
-    const listing = readListing(name);
+    const listing = readListing(this.product, name);
     const brands = this.findBrands(listing);
 
     const possible = new Set<number>();
@@ -246,7 +279,7 @@ export class PartMatcher<P extends CatalogPart = CatalogPart> {
 
     const toNeeded = (name: string) => [
       ...new Set(
-        toWords(clean(name))
+        toWords(cleanFor(this.product, name))
           .filter((word) => !this.isIgnored(word))
           .map(toKey)
       ),
@@ -261,7 +294,7 @@ export class PartMatcher<P extends CatalogPart = CatalogPart> {
       revision,
       // One short word, as the 845 of a processor, says too little.
       names: names.filter((keys) => keys.length > 1 || (keys[0]?.length ?? 0) >= 5),
-      code: order ? [...new Set(toWords(clean(code)).map(toKey))] : undefined,
+      code: order ? [...new Set(toWords(cleanFor(this.product, code)).map(toKey))] : undefined,
     };
   }
 
@@ -269,6 +302,7 @@ export class PartMatcher<P extends CatalogPart = CatalogPart> {
     if (this.product === Products.CPU && word === "core") return true;
     // A graphic card with a slot for an SSD is another one.
     if (this.product === Products.SSD && word === "ssd") return true;
+    if (this.product === Products.FAN && FAN_WORDS.has(word)) return true;
     return GENERIC.has(word) || this.brands.has(word);
   }
 
@@ -320,9 +354,17 @@ export class PartMatcher<P extends CatalogPart = CatalogPart> {
     return entry.names.some((keys) => {
       if (!isNamed(keys)) return false;
       const claimed = this.claim([keys], listing);
-      return (
-        !claimed.includes("some") &&
-        listing.words.every((word, i) => claimed[i] === "all" || !this.isTelling(i, listing))
+      // `850W TP-850` says the power twice
+      const numbers = new Set(keys.flatMap((key) => key.split(" ")));
+      const isPower = (word: string) =>
+        this.product === Products.PSU &&
+        /^\d{3,4}watt$/.test(word) &&
+        numbers.has(word.slice(0, -4));
+      return listing.words.every(
+        (word, i) =>
+          claimed[i] === "all" ||
+          isPower(word) ||
+          (claimed[i] === "none" && !this.isTelling(i, listing))
       );
     });
   }
@@ -355,8 +397,12 @@ export class PartMatcher<P extends CatalogPart = CatalogPart> {
   /** Whether a word which is not of the part may mean that it is another one. */
   private isTelling(index: number, listing: Listing): boolean {
     const word = listing.words[index];
-    if (VARIANT.has(word)) return true;
+    if (VARIANT.has(word) || /^\d+pack$/.test(word)) return true;
     if (this.isIgnored(word)) return false;
+    if (this.product === Products.PSU) {
+      const isGrade = GRADES.has(word) && listing.words[index + 1] === "80plus";
+      if (PSU_WORDS.has(word) || isGrade) return false;
+    }
     if (index < listing.tail) return true;
     return WITH_CAPACITY.has(this.product) && /^\d+(g|tb)$/.test(word);
   }

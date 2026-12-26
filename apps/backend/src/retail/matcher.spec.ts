@@ -46,6 +46,19 @@ const CATALOG = {
   [Products.PSU]: [
     part("Gigabyte", "Gigabyte GP-UD850GM", "GP-UD850GM"),
     part("MSI", "MSI MAG A1250GL PCIE5", "MAG A1250GL PCIE5"),
+    part("Asus", "Asus ROG STRIX 1200W Platinum", "ROG-STRIX-1200P-GAMING"),
+    part("Thermalright", "Thermalright TP-850", "TP-850"),
+    part("Thermalright", "Thermalright TP-850-W", "TP-850-W"),
+  ],
+  [Products.FAN]: [
+    part("Jonsbo", "Jonsbo SL-120B", "SL-120B"),
+    part("Jonsbo", "Jonsbo ZF-120B", "ZF-120B"),
+    part("Jonsbo", "Jonsbo ZF-120B(3 in 1)", "ZF-120B(3 in 1)"),
+    part("Thermalright", "Thermalright TL-S12W X3", "TL-S12W X3"),
+  ],
+  [Products.CASE]: [
+    part("Deepcool", "CH780", "R-CH780-BKADE41-G-1"),
+    part("Deepcool", "CH780 WH", "R-CH780-WHADE41-G-1"),
   ],
 };
 
@@ -91,6 +104,27 @@ describe("PartMatcher", () => {
     ],
     [Products.SSD, "Ổ cứng SSD Lexar NQ710 2TB (PCIe Gen4x4)", "NQ710 2TB"],
     [Products.PSU, "Nguồn máy tính MSI MAG A1250GL PCIE5", "MAG A1250GL PCIE5"],
+    [
+      Products.PSU,
+      "Nguồn máy tính Asus ROG Strix 1200W Platinum (ROG-STRIX-1200P3-GAMING)",
+      "ROG-STRIX-1200P-GAMING",
+    ],
+    [Products.PSU, "Nguồn máy tính Thermalright 850W TP-850 80 Plus Platinum", "TP-850"],
+    [Products.PSU, "Nguồn Thermalright TR-TP850-W 850W 80 Plus Platinum", "TP-850-W"],
+    [
+      Products.PSU,
+      "Nguồn Asus ROG STRIX 1200W 80 Plus Platinum - Full Modular",
+      "ROG-STRIX-1200P-GAMING",
+    ],
+    [Products.FAN, "Fan case Thermalright 3 in 1 TL-S12W X3", "TL-S12W X3"],
+    [Products.FAN, "Fan case Thermalright TL-S12W (3 Fan)", "TL-S12W X3"],
+    [Products.FAN, "Quạt tản nhiệt Jonsbo SL-120B", "SL-120B"],
+    [Products.FAN, "Fan case Jonsbo SL-120B", "SL-120B"],
+    [Products.FAN, "Quạt Jonsbo ZF-120B", "ZF-120B"],
+    [Products.FAN, "Bộ 3 quạt Jonsbo ZF-120B", "ZF-120B(3 in 1)"],
+    [Products.FAN, "Quạt Jonsbo ZF-120B (3 Pack)", "ZF-120B(3 in 1)"],
+    [Products.CASE, "Vỏ case Deepcool CH780 White", "R-CH780-WHADE41-G-1"],
+    [Products.CASE, "Vỏ case Deepcool CH780 WH (Màu Trắng)", "R-CH780-WHADE41-G-1"],
   ] as const)("%s: %s", (product, name, id) => {
     expect(find(product, name).match?.id).toBe(id);
   });
@@ -111,6 +145,14 @@ describe("PartMatcher", () => {
     ["a used one", Products.CPU, "CPU Intel Core i5-12400F (Cũ)"],
     ["another brand", Products.PSU, "Nguồn Corsair A1250GL MAG PCIE5"],
     ["another revision", Products.MAIN, "Mainboard Gigabyte B760M DS3H DDR4 (rev. 2.0)"],
+    ["a pack of a fan", Products.FAN, "Quạt Jonsbo SL-120B (3 in 1)"],
+    ["a power supply of another power", Products.PSU, "Nguồn Thermalright TP-850 750W"],
+    ["a grade without its label", Products.PSU, "Nguồn Thermalright TP-850 Gold"],
+    ["a word before the grade", Products.PSU, "Nguồn Thermalright TP-850 Neo 80 Plus"],
+    ["a plus version", Products.PSU, "Nguồn Thermalright TP-850 Plus"],
+    ["a box by its count", Products.FAN, "Quạt Jonsbo SL-120B (x3)"],
+    ["a set of a fan", Products.FAN, "Bộ 3 quạt Jonsbo SL-120B"],
+    ["a fan of another color", Products.FAN, "Quạt Jonsbo SL-120B WH"],
     ["nothing known", Products.CPU, "Quạt mini để bàn"],
   ] as const)("does not match %s", (_, product, name) => {
     expect(find(product, name).match).toBeNull();
