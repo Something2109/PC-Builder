@@ -13,7 +13,7 @@ const Components: FilterMapping<Pump.Filter> = {
       product={product}
       context={context}
       defaultValue={defaultValue as string[]}
-      placeholder="Select Pump Form Factor"
+      placeholder="selectPumpFormFactor"
     />
   ),
   flow_rate: ({ value: _, defaultValue, ...props }) => (
@@ -26,7 +26,7 @@ const Components: FilterMapping<Pump.Filter> = {
       product={product}
       context={context}
       defaultValue={defaultValue as string[]}
-      placeholder="Select Power Connector"
+      placeholder="selectPowerConnector"
     />
   ),
   control_connector: ({ defaultValue, product, context }) => (
@@ -36,7 +36,7 @@ const Components: FilterMapping<Pump.Filter> = {
       product={product}
       context={context}
       defaultValue={defaultValue as string[]}
-      placeholder="Select Control Connector"
+      placeholder="selectControlConnector"
     />
   ),
 };

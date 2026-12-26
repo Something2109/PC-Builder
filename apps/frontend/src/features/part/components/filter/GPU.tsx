@@ -44,7 +44,7 @@ const Components: FilterMapping<GPU.Filter> = {
       product={product}
       context={context}
       defaultValue={defaultValue as string[]}
-      placeholder="Select Memory Type"
+      placeholder="selectMemoryType"
     />
   ),
   tdp: ({ value: _, defaultValue, ...props }) => (

@@ -11,7 +11,7 @@ const Components: FilterMapping<Case.Filter> = {
       product={product}
       context={context}
       defaultValue={defaultValue as string[]}
-      placeholder="Select Case Form Factor"
+      placeholder="selectCaseFormFactor"
     />
   ),
   mainboard_support: ({ defaultValue, product, context }) => (
@@ -21,7 +21,7 @@ const Components: FilterMapping<Case.Filter> = {
       product={product}
       context={context}
       defaultValue={defaultValue as string[]}
-      placeholder="Select Motherboard Support"
+      placeholder="selectMotherboardSupport"
     />
   ),
   radiator_support: ({ defaultValue, product, context }) => (
@@ -31,7 +31,7 @@ const Components: FilterMapping<Case.Filter> = {
       product={product}
       context={context}
       defaultValue={defaultValue as string[]}
-      placeholder="Select Radiator Support"
+      placeholder="selectRadiatorSupport"
     />
   ),
   psu_support: ({ defaultValue, product, context }) => (
@@ -41,7 +41,7 @@ const Components: FilterMapping<Case.Filter> = {
       product={product}
       context={context}
       defaultValue={defaultValue as string[]}
-      placeholder="Select PSU Support"
+      placeholder="selectPSUSupport"
     />
   ),
 };

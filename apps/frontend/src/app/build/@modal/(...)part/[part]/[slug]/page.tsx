@@ -7,6 +7,7 @@ import { PartTable } from "@/features/part/components/detail/Part";
 import { InfoTable } from "@/features/part/components/detail/InfoTable";
 import PartOffers from "@/features/retail/components/PartOffers";
 import InterceptedRouteModal from "@/components/ui/Modal/InterceptedRouteModal";
+import { getT } from "@/i18n/server";
 
 export default async function PartDetailPageModal({
   params,
@@ -19,6 +20,7 @@ export default async function PartDetailPageModal({
 
   if (!response.ok) return notFound();
 
+  const t = await getT("catalog");
   const data = (await response.json()) as Part.Model;
 
   return (
@@ -33,9 +35,7 @@ export default async function PartDetailPageModal({
         <div className="lg:col-span-2 space-y-6">
           <PartOffers partId={data.id} />
           <div className="mb-4">
-            <h2 className="text-xl font-bold tracking-tight text-text">
-              Detailed Technical Specifications
-            </h2>
+            <h2 className="text-xl font-bold tracking-tight text-text">{t("specifications")}</h2>
           </div>
           <div className="space-y-4">
             {Mapping.Info[part].map((info) => (

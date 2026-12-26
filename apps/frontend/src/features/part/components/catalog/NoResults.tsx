@@ -1,19 +1,22 @@
+import { getT } from "@/i18n/server";
 import { Surface } from "@/ui/Surface";
 
 import PartList from "./PartList";
 
 /** What to try when a search finds nothing. */
-export function NoResults({ search }: Readonly<{ search: string }>) {
+export async function NoResults({ search }: Readonly<{ search: string }>) {
+  const t = await getT("catalog");
+
   return (
     <Surface className="space-y-5 md:p-8">
       <div>
         <h2 className="text-xl font-bold">
-          No part matches {search ? `“${search}”` : "this search"}
+          {search ? t("noMatch", { search }) : t("noMatchEmpty")}
         </h2>
         <ul className="mt-3 list-disc space-y-1 pl-5 text-muted">
-          <li>Check the spelling, or use fewer words.</li>
-          <li>Search for the model alone, as “5600X” or “B550”.</li>
-          <li>Or browse a category and filter it by brand, socket and more.</li>
+          <li>{t("tipSpelling")}</li>
+          <li>{t("tipModel")}</li>
+          <li>{t("tipCategory")}</li>
         </ul>
       </div>
       <PartList path="part" />

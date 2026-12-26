@@ -11,6 +11,7 @@ import { isAxiosError } from "axios";
 import { useRouter } from "next/navigation";
 
 import { useAuth } from "@/features/auth/hooks/useAuth";
+import { useAnswers, useT } from "@/i18n/client";
 import axiosInstance from "@/lib/axios";
 
 import { SavedRef } from "../utils/storage";
@@ -19,12 +20,17 @@ import { useBuildContext } from "./BuildContext";
 const URL = "/saved-build";
 const SAVED_BUILDS_KEY = "savedBuilds";
 
-/** The message of the server, or what to say without one. */
-export function getActionError(error: unknown, fallback: string) {
-  if (!isAxiosError(error)) return fallback;
-  if (!error.response) return "Cannot reach the server. Please try again.";
-  const message = error.response.data?.message ?? error.response.data?.name;
-  return typeof message === "string" ? message : fallback;
+/** Gives the message of the server, or what to say without one. */
+export function useActionError() {
+  const t = useT("build");
+  const answer = useAnswers();
+
+  return (error: unknown, fallback: string) => {
+    if (!isAxiosError(error)) return fallback;
+    if (!error.response) return t("cannotReach");
+    const message = error.response.data?.message ?? error.response.data?.name;
+    return typeof message === "string" ? answer(message) : fallback;
+  };
 }
 
 export const isNotFound = (error: unknown) => isAxiosError(error) && error.response?.status === 404;
@@ -81,23 +87,18 @@ export const usePublishBuild = () =>
       : axiosInstance.delete<SavedBuildSummary>(`${URL}/${id}/sample`)
   );
 
-/** Tell how many parts are gone from the catalog. */
-export const missingMessage = (missing: number) =>
-  missing === 1
-    ? "1 part of this build is no longer in the catalog."
-    : `${missing} parts of this build are no longer in the catalog.`;
-
 /** Put a build in the planner, after a confirmation when parts would be lost. */
 export function useOpenBuild() {
   const { list, open } = useBuildContext();
   const router = useRouter();
+  const t = useT("build");
 
   return ({ details, missing }: BuildParts, saved: SavedRef | null) => {
     const warnings = [
-      missing > 0 && saved && missingMessage(missing),
-      Object.keys(list).length > 0 && "The parts now in the planner will be replaced.",
+      missing > 0 && saved && t("missingParts", { count: missing }),
+      Object.keys(list).length > 0 && t("willReplace"),
     ].filter(Boolean);
-    if (warnings.length > 0 && !confirm(`${warnings.join("\n")}\nOpen this build?`)) return;
+    if (warnings.length > 0 && !confirm([...warnings, t("confirmOpen")].join("\n"))) return;
 
     open(details, saved);
     router.push("/build");

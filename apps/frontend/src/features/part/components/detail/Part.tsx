@@ -1,9 +1,13 @@
+"use client";
+
 import Part, { Infos, Product } from "@pc-builder/shared/part";
 import { Roles } from "@pc-builder/shared/user";
 import { ReactNode } from "react";
 
 import { Guard } from "@/features/auth";
 import AddToBuildButton from "@/features/build/components/AddToBuildButton";
+import { useLocale, useT } from "@/i18n/client";
+import { Label } from "@/i18n/Label";
 import { Badge } from "@/ui/Badge";
 import { RedirectButton } from "@/ui/Button";
 import { mergeClass } from "@/ui/mergeClass";
@@ -13,13 +17,18 @@ import { formatLaunchDate } from "@/utils/date";
 import PartPicture from "../catalog/PartPicture";
 import { InfoComponent, InfoComponentObject } from "../utils/Table";
 
+function LaunchDate({ defaultValue }: { defaultValue?: string | Date }) {
+  const locale = useLocale();
+  return defaultValue ? formatLaunchDate(defaultValue, locale) : null;
+}
+
 const Components: InfoComponentObject<
   Omit<Part.DTO, "id" | "part" | "name" | "slug" | "url" | "image_url" | Infos>
 > = {
   code_name: ({ defaultValue: value }) => value,
   brand: ({ defaultValue: value }) => value,
   series: ({ defaultValue: value }) => value,
-  launch_date: ({ defaultValue: value }) => (value ? formatLaunchDate(value) : null),
+  launch_date: LaunchDate,
 };
 
 const PartInfo = InfoComponent(Components, Part.Label);
@@ -37,6 +46,7 @@ export function PartTable({
   /** More buttons, below the one of the build. */
   actions?: ReactNode;
 }) {
+  const t = useT("part");
   const { slug, part, url } = defaultValue;
 
   return (
@@ -51,7 +61,9 @@ export function PartTable({
       </div>
 
       {/* Product Category Badge */}
-      <Badge>{Product.Label[part as Product.Name]}</Badge>
+      <Badge>
+        <Label of={Product.Label[part as Product.Name]} />
+      </Badge>
 
       {/* Product Name */}
       {!hideName && (
@@ -72,7 +84,7 @@ export function PartTable({
 
         {url ? (
           <RedirectButton href={url} target="_blank" rel="noopener noreferrer" className="w-full">
-            Visit Official Brand Page &rarr;
+            {t("visitBrand")} &rarr;
           </RedirectButton>
         ) : null}
 

@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 
+import { useT } from "@/i18n/client";
 import ErrorPanel from "@/ui/Feedback/ErrorPanel";
 
 export default function Error({
@@ -11,11 +12,11 @@ export default function Error({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const t = useT("compare");
+
   useEffect(() => {
     console.error(error);
   }, [error]);
 
-  return (
-    <ErrorPanel className="h-[60vh]" text="Cannot compare the parts right now..." reset={reset} />
-  );
+  return <ErrorPanel className="h-[60vh]" text={t("failed")} reset={reset} />;
 }

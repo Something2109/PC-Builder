@@ -6,7 +6,7 @@ import { ColumnDef } from "@tanstack/react-table";
 import SummaryTable from "@/features/part/components/summary/SummaryTable";
 
 import { useOffers } from "../hooks/useOffers";
-import { priceColumn } from "./priceColumn";
+import { usePriceColumn } from "./priceColumn";
 
 type Columns = ColumnDef<Part.Summary>[];
 
@@ -20,13 +20,9 @@ export default function PricedTable({
   data: Part.Summary[];
   columns?: (cols: Columns) => Columns;
 }) {
-  const offers = useOffers(data.map(({ id }) => id));
+  const price = usePriceColumn(useOffers(data.map(({ id }) => id)));
 
   return (
-    <SummaryTable
-      part={part}
-      data={data}
-      columns={(cols: Columns) => [...columns(cols), priceColumn(offers)]}
-    />
+    <SummaryTable part={part} data={data} columns={(cols: Columns) => [...columns(cols), price]} />
   );
 }

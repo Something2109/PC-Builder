@@ -1,0 +1,38 @@
+export default {
+  logInTitle: "Welcome Back",
+  logInText: "Log in to customize your PC builds and view compatibility.",
+  logIn: "Log in",
+  loggingIn: "Logging in...",
+  noAccount: "No account yet?",
+  createOne: "Create one",
+
+  signUpTitle: "Create an Account",
+  signUpText: "Keep your PC builds and share them with a link.",
+  signUp: "Create account",
+  signingUp: "Creating the account...",
+  hasAccount: "Already have an account?",
+  signUpMeta: "Create an account",
+
+  username: "Username",
+  password: "Password",
+  confirmPassword: "Confirm password",
+  enterUsername: "Enter your username",
+  enterPassword: "Enter your password",
+  enterPasswordAgain: "Enter your password again",
+  showPassword: "Show password",
+  hidePassword: "Hide password",
+
+  account: "Account",
+  accountText: "Change the password you use to log in.",
+  changePassword: "Change password",
+  changePasswordText: "Your other devices will be logged out. It can take up to 30 minutes.",
+  passwordChanged: "Your password is changed.",
+  changingPassword: "Changing the password...",
+  currentPassword: "Current password",
+  newPassword: "New password",
+  confirmNewPassword: "Confirm new password",
+
+  notAuthorized: "You are not authorized to access this page",
+  refreshing: "Login In",
+  refreshFailed: "Failed to login",
+} as const;

@@ -1,12 +1,16 @@
 import * as CasePSUSupport from "@pc-builder/shared/part/info/CasePSUSupport";
 
+import { Label } from "@/i18n/Label";
+
 import { Table } from "../utils/Table";
 
 const CasePSUSupportTable = ({ defaultValue }: { defaultValue: CasePSUSupport.DTO[] }) => (
   <Table.Component>
     <Table.Head>
       <Table.Row>
-        <Table.Cell>{CasePSUSupport.Label.psu_support}</Table.Cell>
+        <Table.Cell>
+          <Label of={CasePSUSupport.Label.psu_support} />
+        </Table.Cell>
       </Table.Row>
     </Table.Head>
     <tbody>

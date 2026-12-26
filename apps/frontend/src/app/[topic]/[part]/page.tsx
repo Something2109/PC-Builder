@@ -6,6 +6,7 @@ import { notFound } from "next/navigation";
 
 import { ArticleIndex } from "@/features/article/components/ArticleIndex";
 import { getArticleLists } from "@/features/article/server";
+import { getLabels, getT } from "@/i18n/server";
 import { isTopic } from "@/utils/topics";
 
 export async function generateMetadata({
@@ -14,7 +15,10 @@ export async function generateMetadata({
   params: Promise<{ topic: string; part: Products }>;
 }): Promise<Metadata> {
   const { topic, part } = await params;
-  return { title: isTopic(topic) && Label[part] ? `${Label[part]} ${topic}` : "Page not found" };
+  if (!isTopic(topic) || !Label[part]) return { title: (await getT("ui"))("notFoundTitle") };
+
+  const [t, label] = await Promise.all([getT("article"), getLabels()]);
+  return { title: t("productTopic", { product: label.inline(Label[part]), topic: t(topic) }) };
 }
 
 export default async function PartTopicPage({
@@ -30,18 +34,21 @@ export default async function PartTopicPage({
   }
 
   const lists = await getArticleLists({ topic, part });
-  if (!lists) return notFound();
+  if (!lists || !isTopic(topic)) return notFound();
+
+  const [t, label] = await Promise.all([getT("article"), getLabels()]);
+  const names = { product: label.inline(Label[part]), topic: t(topic) };
 
   return (
     <ArticleIndex
-      title={<span className="capitalize">{`${Label[part]} ${topic}`}</span>}
-      description={`Articles on assembling, configuring and optimizing the ${Label[part]}.`}
+      title={<span className="capitalize lang-vi:normal-case">{t("productTopic", names)}</span>}
+      description={t("productTopicText", { product: names.product })}
       articles={lists.articles}
       drafts={lists.drafts}
       newHref={lists.isEditor ? `/article/new?${new URLSearchParams({ topic, part })}` : undefined}
       empty={{
-        title: `There isn't any article about ${Label[part]} under ${topic} yet.`,
-        description: "Please come back later or contribute a new article.",
+        title: t("noneForProduct", names),
+        description: t("comeBack"),
         actionLabel: "Write your first article",
       }}
     />

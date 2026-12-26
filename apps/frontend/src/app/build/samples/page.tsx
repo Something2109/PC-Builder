@@ -3,13 +3,14 @@ import type { Metadata } from "next";
 import { SampleBuild } from "@pc-builder/shared/build/saved";
 
 import SampleBuildList from "@/features/build/components/SampleBuildList";
+import { getT } from "@/i18n/server";
 import { PageHeader } from "@/layout/Page";
 import { getBackendUrl } from "@/utils/api";
 
-export const metadata: Metadata = {
-  title: "Sample builds",
-  description: "Complete PC builds to start from, with what they cost.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT("build");
+  return { title: t("samples"), description: t("samplesMeta") };
+}
 
 async function getSamples(): Promise<SampleBuild[]> {
   // A build taken out must disappear at once: its link may not work any more.
@@ -19,12 +20,14 @@ async function getSamples(): Promise<SampleBuild[]> {
 }
 
 export default async function SampleBuildsPage() {
+  const t = await getT("build");
+
   return (
     <div className="w-full space-y-6">
       <PageHeader
-        back={{ href: "/build", label: "Back to Build Planner" }}
-        title="Sample builds"
-        description="Start from one of them, then change the parts you want in the planner."
+        back={{ href: "/build", label: t("backToPlanner") }}
+        title={t("samples")}
+        description={t("samplesText")}
       />
       <SampleBuildList samples={await getSamples()} />
     </div>

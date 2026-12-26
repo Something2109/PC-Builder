@@ -1,15 +1,11 @@
 "use client";
 
-import {
-  BuildIssue,
-  CategoryLabels,
-  IssueCategory,
-  formatIssue,
-  groupIssuesByCategory,
-} from "@pc-builder/shared/build/issue";
+import { BuildIssue, IssueCategory, groupIssuesByCategory } from "@pc-builder/shared/build/issue";
 import { useBuildContext } from "@/features/build/hooks/BuildContext";
+import { useIssueText } from "@/features/build/hooks/useIssueText";
 import { useValidation } from "@/features/build/hooks/Validation";
 import { splitIssues } from "@/features/build/utils/status";
+import { useT } from "@/i18n/client";
 
 /** Display order of the categories, from the most blocking to the least. */
 export const CategoryOrder = [
@@ -21,14 +17,11 @@ export const CategoryOrder = [
   IssueCategory.MISSING_SPEC,
 ];
 
-/**
- * The message of an issue, prefixed with the names of the parts it is about.
- */
-function issueText(issue: BuildIssue, names: Map<string, string>) {
-  const message = formatIssue(issue.code, issue.params as never);
+/** The names of the parts an issue is about, to write before its message. */
+function partsPrefix(issue: BuildIssue, names: Map<string, string>) {
   const parts = issue.parts.map((id) => names.get(id)).filter(Boolean);
 
-  return parts.length > 0 ? `${parts.join(", ")}: ${message}` : message;
+  return parts.length > 0 ? `${parts.join(", ")}: ` : "";
 }
 
 function CategoryGroup({
@@ -40,6 +33,7 @@ function CategoryGroup({
   issues: BuildIssue[];
   names: Map<string, string>;
 }) {
+  const { issueText, categoryText } = useIssueText();
   const isWarning = category === IssueCategory.MISSING_SPEC;
 
   return (
@@ -49,11 +43,11 @@ function CategoryGroup({
       }`}
     >
       <span className={`font-bold block ${isWarning ? "text-warning" : "text-text"}`}>
-        {CategoryLabels[category]} ({issues.length})
+        {categoryText(category)} ({issues.length})
       </span>
       {issues.map((issue, index) => (
         <span key={`${issue.code}-${index}`} className="text-text/70 block leading-normal">
-          {issueText(issue, names)}
+          {partsPrefix(issue, names) + issueText(issue)}
         </span>
       ))}
     </div>
@@ -68,6 +62,8 @@ export default function BuildResultList() {
     error: requestError,
   } = useValidation();
   const { details } = useBuildContext();
+  const { issueText } = useIssueText();
+  const t = useT("build");
 
   if (requestError) {
     return (
@@ -75,7 +71,7 @@ export default function BuildResultList() {
         role="alert"
         className="rounded-xl border border-danger/20 bg-danger/10 p-4 text-sm text-danger"
       >
-        <strong className="block text-sm">Could not check compatibility</strong>
+        <strong className="block text-sm">{t("checkFailed")}</strong>
         {requestError}
       </div>
     );
@@ -84,9 +80,7 @@ export default function BuildResultList() {
   if (!validated) {
     return (
       <div className="well text-sm text-text/65 text-center py-4">
-        {pending
-          ? "Checking your parts..."
-          : "Choose a part and its compatibility is checked automatically."}
+        {pending ? t("checkingParts") : t("notChecked")}
       </div>
     );
   }
@@ -105,10 +99,12 @@ export default function BuildResultList() {
 
   const missingParts = missing.length > 0 && (
     <div className="well p-3 text-sm space-y-1.5">
-      <span className="font-bold block text-text">Still to choose ({missing.length})</span>
+      <span className="font-bold block text-text">
+        {t("stillToChoose", { total: missing.length })}
+      </span>
       {missing.map((issue, index) => (
         <span key={`${issue.code}-${index}`} className="text-text/70 block leading-normal">
-          {formatIssue(issue.code, issue.params as never)}
+          {issueText(issue)}
         </span>
       ))}
     </div>
@@ -133,12 +129,10 @@ export default function BuildResultList() {
           </svg>
           <div className="space-y-0.5">
             <h4 className="text-sm font-bold">
-              {missing.length > 0 || warnings > 0 ? "No Conflicts Found" : "Fully Compatible!"}
+              {missing.length > 0 || warnings > 0 ? t("noConflicts") : t("compatible")}
             </h4>
             <p className="text-xs text-success/80">
-              {warnings > 0
-                ? "Some checks could not run fully because part information is missing."
-                : "All active compatibility checks passed successfully."}
+              {warnings > 0 ? t("notAllChecked") : t("allChecked")}
             </p>
           </div>
         </div>
@@ -166,12 +160,8 @@ export default function BuildResultList() {
           />
         </svg>
         <div className="space-y-0.5">
-          <h4 className="text-sm font-bold">
-            {errors} Issue{errors > 1 ? "s" : ""} Found
-          </h4>
-          <p className="text-xs text-danger/80">
-            Compatibility checks failed. Review issues below.
-          </p>
+          <h4 className="text-sm font-bold">{t("issues", { count: errors })}</h4>
+          <p className="text-xs text-danger/80">{t("issuesText")}</p>
         </div>
       </div>
 

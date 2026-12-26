@@ -1,6 +1,8 @@
 import { InternalConnectors } from "@pc-builder/shared/interface";
 import * as MainboardPCIe from "@pc-builder/shared/part/info/MainboardPCIe";
 
+import { Label } from "@/i18n/Label";
+
 import { Table } from "../utils/Table";
 
 type ControllerPCIeObject = {
@@ -28,9 +30,15 @@ export default function MainboardPCIeDisplay({
     <Table.Component>
       <Table.Head>
         <Table.Row>
-          <Table.Cell>{MainboardPCIe.Label.controller}</Table.Cell>
-          <Table.Cell>{`${MainboardPCIe.Label.version} ${MainboardPCIe.Label.width}`}</Table.Cell>
-          <Table.Cell>{MainboardPCIe.Label.count}</Table.Cell>
+          <Table.Cell>
+            <Label of={MainboardPCIe.Label.controller} />
+          </Table.Cell>
+          <Table.Cell>
+            <Label of={MainboardPCIe.Label.version} /> <Label of={MainboardPCIe.Label.width} />
+          </Table.Cell>
+          <Table.Cell>
+            <Label of={MainboardPCIe.Label.count} />
+          </Table.Cell>
         </Table.Row>
       </Table.Head>
       <tbody>
@@ -39,7 +47,7 @@ export default function MainboardPCIeDisplay({
             <Table.Row key={`pcie-${controller}-${version}-${width}`}>
               {index === 0 && (
                 <Table.Cell className="font-bold" rowSpan={arr.length}>
-                  {controller}
+                  <Label of={controller} />
                 </Table.Cell>
               )}
               <Table.Cell>{InternalConnectors.PCIe.toString(version, width)}</Table.Cell>

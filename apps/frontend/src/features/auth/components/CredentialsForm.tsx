@@ -7,6 +7,7 @@ import { useState, startTransition } from "react";
 import { z } from "zod";
 
 import { AuthMode, useLoginAction } from "@/features/auth/hooks/useLoginAction";
+import { useAnswers, useT } from "@/i18n/client";
 import { Button } from "@/ui/Button";
 import { NotificationBar } from "@/ui/Feedback/NotificationBar";
 import { loginHref, signUpHref } from "@/utils/redirect";
@@ -23,24 +24,26 @@ const Schemas = {
 
 const Texts = {
   login: {
-    title: "Welcome Back",
-    description: "Log in to customize your PC builds and view compatibility.",
-    action: "Log in",
-    pending: "Logging in...",
+    title: "logInTitle",
+    description: "logInText",
+    action: "logIn",
+    pending: "loggingIn",
   },
   signup: {
-    title: "Create an Account",
-    description: "Keep your PC builds and share them with a link.",
-    action: "Create account",
-    pending: "Creating the account...",
+    title: "signUpTitle",
+    description: "signUpText",
+    action: "signUp",
+    pending: "signingUp",
   },
-};
+} as const;
 
 /** The form to sign in, or to create an account. */
 export function CredentialsForm({
   mode,
   pathname = "/",
 }: Readonly<{ mode: AuthMode; pathname?: string }>) {
+  const t = useT("auth");
+  const answer = useAnswers();
   const [state, formAction, pending, error, setError] = useLoginAction(pathname, mode);
   const [showPassword, setShowPassword] = useState(false);
   const text = Texts[mode];
@@ -75,8 +78,10 @@ export function CredentialsForm({
     <div className="flex flex-col justify-center items-center py-12 px-4 sm:px-6 lg:px-8">
       <div className="surface w-full max-w-md p-8">
         <div className="text-center mb-8">
-          <h1 className="text-3xl font-bold font-heading tracking-tight text-text">{text.title}</h1>
-          <p className="text-sm text-text/70 mt-2">{text.description}</p>
+          <h1 className="text-3xl font-bold font-heading tracking-tight text-text">
+            {t(text.title)}
+          </h1>
+          <p className="text-sm text-text/70 mt-2">{t(text.description)}</p>
         </div>
 
         <form
@@ -88,7 +93,7 @@ export function CredentialsForm({
           }}
         >
           {error.message && (
-            <NotificationBar message={error.message} remove={() => setError({})} alert />
+            <NotificationBar message={answer(error.message)} remove={() => setError({})} alert />
           )}
 
           {(["username", "password"] as const).map((name) => (
@@ -107,7 +112,7 @@ export function CredentialsForm({
                 return (
                   <div className="flex flex-col">
                     <AuthField
-                      label={name === "username" ? "Username" : "Password"}
+                      label={t(name)}
                       name={field.name}
                       value={field.state.value}
                       onBlur={field.handleBlur}
@@ -116,7 +121,7 @@ export function CredentialsForm({
                         if (error[name]) setError((prev) => ({ ...prev, [name]: undefined }));
                       }}
                       required
-                      placeholder={`Enter your ${name}`}
+                      placeholder={t(name === "username" ? "enterUsername" : "enterPassword")}
                       error={!!fieldError}
                       {...(name === "username"
                         ? { type: "text", autoComplete: "username", icon: <UserIcon /> }
@@ -149,13 +154,13 @@ export function CredentialsForm({
                 return (
                   <div className="flex flex-col">
                     <AuthField
-                      label="Confirm password"
+                      label={t("confirmPassword")}
                       name={field.name}
                       value={field.state.value}
                       onBlur={field.handleBlur}
                       onChange={(e) => field.handleChange(e.target.value)}
                       required
-                      placeholder="Enter your password again"
+                      placeholder={t("enterPasswordAgain")}
                       autoComplete="new-password"
                       error={!!fieldError}
                       {...passwordField}
@@ -190,21 +195,21 @@ export function CredentialsForm({
                     d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
                   />
                 </svg>
-                {text.pending}
+                {t(text.pending)}
               </>
             ) : (
-              text.action
+              t(text.action)
             )}
           </Button>
         </form>
 
         <p className="text-sm text-text/70 text-center mt-6">
-          {mode === "login" ? "No account yet? " : "Already have an account? "}
+          {mode === "login" ? t("noAccount") : t("hasAccount")}{" "}
           <Link
             href={mode === "login" ? signUpHref(pathname) : loginHref(pathname)}
             className="font-semibold text-accent-link hover:underline"
           >
-            {mode === "login" ? "Create one" : "Log in"}
+            {mode === "login" ? t("createOne") : t("logIn")}
           </Link>
         </p>
       </div>

@@ -14,7 +14,7 @@ const Components: FilterMapping<RAM.Filter> = {
       product={product}
       context={context}
       defaultValue={defaultValue as string[]}
-      placeholder="Select RAM Form Factor"
+      placeholder="selectRAMFormFactor"
     />
   ),
   capacity: ({ value: _, defaultValue, ...props }) => (
@@ -34,7 +34,7 @@ const Components: FilterMapping<RAM.Filter> = {
       product={product}
       context={context}
       defaultValue={defaultValue as string[]}
-      placeholder="Select RAM Interface"
+      placeholder="selectRAMInterface"
     />
   ),
 };

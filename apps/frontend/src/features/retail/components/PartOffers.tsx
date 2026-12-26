@@ -1,5 +1,6 @@
 "use client";
 
+import { useLocale, useT } from "@/i18n/client";
 import { Surface } from "@/ui/Surface";
 import { formatDate } from "@/utils/date";
 
@@ -9,17 +10,19 @@ import PriceHistory from "./PriceHistory";
 
 /** The shops which sell a part. */
 export default function PartOffers({ partId }: { partId: string }) {
+  const t = useT("retail");
+  const locale = useLocale();
   const { offers, pending, failed } = useOffers([partId]);
   const list = offers[partId] ?? [];
 
   let message: string | undefined;
-  if (failed) message = "Could not load the prices.";
-  else if (pending) message = "Loading the prices...";
-  else if (list.length === 0) message = "No shop has a price for this part yet.";
+  if (failed) message = t("pricesFailed");
+  else if (pending) message = t("pricesLoading");
+  else if (list.length === 0) message = t("noShop");
 
   return (
     <Surface>
-      <h2 className="text-lg font-bold text-text/90 tracking-wide mb-3">Prices</h2>
+      <h2 className="text-lg font-bold text-text/90 tracking-wide mb-3">{t("prices")}</h2>
       {message ? (
         <p className="text-sm text-text/70">{message}</p>
       ) : (
@@ -36,12 +39,14 @@ export default function PartOffers({ partId }: { partId: string }) {
                 >
                   {retailer}
                 </a>
-                <p className="text-sm text-text/65">Price of {formatDate(updatedAt)}</p>
+                <p className="text-sm text-text/65">
+                  {t("priceOf", { date: formatDate(updatedAt, locale) })}
+                </p>
               </div>
               <div className="text-right">
                 <p className="font-bold text-text">{formatPrice(price)}</p>
                 <p className={`text-sm ${availability ? "text-success" : "text-text/65"}`}>
-                  {availability ? "In stock" : "Out of stock"}
+                  {availability ? t("inStock") : t("outOfStock")}
                 </p>
               </div>
             </li>

@@ -5,6 +5,7 @@ import Part, { Product } from "@pc-builder/shared/part";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { useLabels, useT } from "@/i18n/client";
 import axiosInstance from "@/lib/axios";
 import { PrimaryButton } from "@/ui/Button";
 
@@ -14,6 +15,8 @@ import { BuildProducts, isMultiple, useBuildContext } from "../hooks/BuildContex
 export default function AddToBuildButton({ part }: { part: Pick<Part.Model, "id" | "part"> }) {
   const { details, add, remove } = useBuildContext();
   const router = useRouter();
+  const t = useT("build");
+  const label = useLabels();
   const [pending, setPending] = useState(false);
   const [failed, setFailed] = useState(false);
 
@@ -48,19 +51,20 @@ export default function AddToBuildButton({ part }: { part: Pick<Part.Model, "id"
     }
   };
 
-  let label = "Add to Build";
-  if (added) label = "In Your Build";
-  else if (current) label = `Replace ${Product.Label[product]} in Build`;
-  else if (multiple && chosen) label = `Add Another ${Product.Label[product]} to Build`;
+  const name = label.inline(Product.Label[product]);
+  let text = t("addToBuild");
+  if (added) text = t("inBuild");
+  else if (current) text = t("replaceInBuild", { product: name });
+  else if (multiple && chosen) text = t("addAnotherToBuild", { product: name });
 
   return (
     <>
       <PrimaryButton disabled={pending || added} onClick={handleClick} className="w-full">
-        {pending ? "Adding..." : label}
+        {pending ? t("adding") : text}
       </PrimaryButton>
       {failed && (
         <p role="alert" className="text-sm text-danger text-center">
-          Could not add this part. Please try again.
+          {t("addFailed")}
         </p>
       )}
     </>

@@ -10,6 +10,7 @@ import CompareBar from "@/features/compare/components/CompareBar";
 import CompareTable from "@/features/compare/components/CompareTable";
 import { FilterBar } from "@/features/part/components/filter/FilterBar";
 import { LinkSortSelect } from "@/features/part/components/filter/SortSelect";
+import { getLabels, getT } from "@/i18n/server";
 import { PageHeader, SidebarLayout } from "@/layout/Page";
 import { PrimaryLink } from "@/ui/Button";
 import { getBackendUrl } from "@/utils/api";
@@ -27,12 +28,13 @@ export async function generateMetadata({
   params: Promise<{ part: Product.Name }>;
 }): Promise<Metadata> {
   const { part } = await params;
-  const label = Product.Label[part];
-  if (!label) return { title: "Page not found" };
+  const [t, label] = await Promise.all([getT("catalog"), getLabels()]);
+  if (!Product.Label[part]) return { title: t("pageNotFound") };
+  const product = label.inline(Product.Label[part]);
 
   return {
-    title: `${label} Directory`,
-    description: `Compare every ${label} by its specifications, and add one to your PC build.`,
+    title: t("list", { product }),
+    description: t("listMeta", { product }),
     alternates: { canonical: `/part/${part}` },
   };
 }
@@ -45,6 +47,8 @@ export default async function PartListPage({
   searchParams: Promise<Record<string, string | string[]>>;
 }) {
   const { part } = await params;
+  const [t, label] = await Promise.all([getT("catalog"), getLabels()]);
+  const product = label.inline(Product.Label[part]);
   const pathname = `/part/${part}`;
 
   const options = toSearchParams(await searchParams);
@@ -66,9 +70,9 @@ export default async function PartListPage({
   return (
     <div className="w-full space-y-6">
       <PageHeader
-        back={{ href: "/part", label: "Back to Hardware Directory" }}
-        title={`${Product.Label[part]} Directory`}
-        description={`Explore the specifications of every ${Product.Label[part]}.`}
+        back={{ href: "/part", label: t("backToDirectory") }}
+        title={t("list", { product })}
+        description={t("listText", { product })}
         actions={
           <Guard roles={Roles.ADMIN}>
             <PrimaryLink href={`/part/${part}/new`}>+ Add New {Product.Label[part]}</PrimaryLink>
@@ -77,13 +81,13 @@ export default async function PartListPage({
       />
 
       <SidebarLayout
-        title="Filters"
+        title={t("filters")}
         sidebar={<FilterBar key={query} className="w-full" part={part} context={options} />}
       >
         {/* Results Summary Bar */}
         <div className="flex flex-wrap justify-between items-center gap-3">
           <span className="text-sm font-semibold text-text/65">
-            Showing {data.total} item{data.total !== 1 ? "s" : ""}
+            {t("showing", { count: data.total })}
           </span>
           <LinkSortSelect part={part} query={pageHref("", query, 1, limit).slice(1)} />
         </div>
@@ -98,7 +102,7 @@ export default async function PartListPage({
           page={page}
           pageSize={limit}
           total={data.total}
-          entryLabel="items"
+          entryLabel={t("items")}
         />
       </SidebarLayout>
 

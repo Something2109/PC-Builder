@@ -4,11 +4,13 @@ import { redirect } from "next/navigation";
 
 import { CredentialsForm } from "@/features/auth";
 import { verifyToken } from "@/features/auth/server";
+import { getT } from "@/i18n/server";
 import { safeRedirect } from "@/utils/redirect";
 
-export const metadata: Metadata = {
-  title: "Create an account",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT("auth");
+  return { title: t("signUpMeta") };
+}
 
 export default async function SignUpPage({
   searchParams,
