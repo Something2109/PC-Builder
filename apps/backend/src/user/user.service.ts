@@ -26,7 +26,7 @@ export class UserService {
         password: "Password not match",
       });
 
-    const { password: _, refreshTokenHash: __, ...info } = user.toJSON();
+    const { password: _, ...info } = user.toJSON();
 
     return info as User.JwtPayload;
   }
@@ -79,7 +79,7 @@ export class UserService {
     return user.toJSON();
   }
 
-  async set(options: User.Information, username: string) {
+  async set(options: Partial<User.Information>, username: string) {
     const user = await UserModel.findOne({ where: { username } });
 
     if (!user) return null;
@@ -101,29 +101,10 @@ export class UserService {
     return user.toJSON();
   }
 
-  async setRefreshToken(username: string, refreshToken: string | null) {
-    const user = await UserModel.scope(UserModelScope.VERIFY).findOne({
-      where: { username },
-    });
-    if (!user) return null;
+  /** The current identity of a user, for a new token. */
+  async getIdentity(id: string): Promise<User.JwtPayload | null> {
+    const user = await UserModel.findByPk(id, { attributes: ["id", "username", "role"] });
 
-    if (refreshToken) {
-      const salt = await bcrypt.genSalt(10);
-      user.refreshTokenHash = await bcrypt.hash(refreshToken, salt);
-    } else {
-      user.refreshTokenHash = null;
-    }
-
-    await this.sequelize.transaction(async (transaction) => await user.save({ transaction }));
-  }
-
-  async verifyRefreshToken(username: string, refreshToken: string): Promise<boolean> {
-    const user = await UserModel.scope(UserModelScope.VERIFY).findOne({
-      where: { username },
-    });
-
-    if (!user || !user.refreshTokenHash) return false;
-
-    return await bcrypt.compare(refreshToken, user.refreshTokenHash);
+    return user ? (user.toJSON() as User.JwtPayload) : null;
   }
 }

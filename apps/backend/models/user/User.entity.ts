@@ -25,11 +25,11 @@ enum UserModelScope {
 }
 
 @DefaultScope(() => ({
-  attributes: { exclude: ["password", "refreshTokenHash"] },
+  attributes: { exclude: ["password"] },
 }))
 @Scopes(() => ({
   [UserModelScope.VERIFY]: () => ({
-    attributes: ["id", "username", "password", "role", "refreshTokenHash"],
+    attributes: ["id", "username", "password", "role"],
   }),
   [UserModelScope.SUMMARY]: () => ({
     attributes: ["id", "username", "name", "role"],
@@ -38,7 +38,7 @@ enum UserModelScope {
     where: defaultFilter(options),
   }),
   [UserModelScope.DETAIL]: () => ({
-    attributes: { exclude: ["password", "refreshTokenHash"] },
+    attributes: { exclude: ["password"] },
   }),
 }))
 @Table({ tableName: Tables.USER })
@@ -64,9 +64,6 @@ export default class UserModel extends Model implements Type {
     validate: { len: [8, 255] },
   })
   declare password: string;
-
-  @Column(DataType.STRING)
-  declare refreshTokenHash: string | null;
 
   @Column(DataType.STRING)
   declare name: string | null;

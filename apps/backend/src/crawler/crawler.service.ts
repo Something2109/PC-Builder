@@ -13,9 +13,11 @@ import {
   CrawlerSession,
   Products,
   CrawlProcessLog,
+  CrawlTraceQuery,
 } from "@pc-builder/shared/crawler";
 import { normalizeDomain } from "@pc-builder/shared/part/mapper/utils";
 import { Model } from "mongoose";
+import { CRAWLER_TOKEN_HEADER } from "src/utils/internal/internal.guard";
 
 import RetailProduct from "@/models/sellers/SellerProduct.entity";
 
@@ -87,7 +89,10 @@ export class CrawlerService {
     try {
       const response = await fetch(url, {
         method,
-        headers: body ? { "Content-Type": "application/json" } : undefined,
+        headers: {
+          [CRAWLER_TOKEN_HEADER]: this.configService.get<string>("CRAWLER_INGEST_TOKEN") ?? "",
+          ...(body ? { "Content-Type": "application/json" } : {}),
+        },
         body: body ? JSON.stringify(body) : undefined,
       });
 
@@ -161,23 +166,9 @@ export class CrawlerService {
     }
   }
 
-  async getCrawlTraces(params: {
-    sessionId?: string;
-    scraperName?: string;
-    product?: string;
-    status?: string;
-    page?: number;
-    limit?: number;
-  }) {
-    const page = params.page ? Number(params.page) : 1;
-    const limit = params.limit ? Number(params.limit) : 50;
+  async getCrawlTraces({ page, limit, ...filters }: CrawlTraceQuery) {
     const skip = (page - 1) * limit;
-
-    const query: Record<string, any> = {};
-    if (params.sessionId) query.sessionId = params.sessionId;
-    if (params.scraperName) query.scraperName = params.scraperName;
-    if (params.product) query.product = params.product;
-    if (params.status) query.status = params.status;
+    const query = Object.fromEntries(Object.entries(filters).filter(([, value]) => value));
 
     try {
       const [list, total] = await Promise.all([

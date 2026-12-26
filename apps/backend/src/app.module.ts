@@ -65,7 +65,10 @@ const sequelizeLogger = new Logger("Sequelize");
         const password = config.get<string>("DATABASE_PASSWORD");
         const host = config.get<string>("MONGO_HOST") || "localhost:27017";
         const database = config.get<string>("DATABASE_NAME") || "PC_Builder";
-        const auth = username && password ? `${username}:${password}@` : "";
+        const auth =
+          username && password
+            ? `${encodeURIComponent(username)}:${encodeURIComponent(password)}@`
+            : "";
         return {
           uri: `mongodb://${auth}${host}/${database}`,
           onConnectionCreate: (connection: Connection) => {

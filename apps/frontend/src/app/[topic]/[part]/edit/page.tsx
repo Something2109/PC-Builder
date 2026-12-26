@@ -1,5 +1,5 @@
 import { Summary } from "@pc-builder/shared/article";
-import { Roles } from "@pc-builder/shared/user";
+import { EditorRoles } from "@pc-builder/shared/user";
 import { notFound, redirect } from "next/navigation";
 
 import { verifyToken } from "@/features/auth/server";
@@ -15,7 +15,7 @@ export default async function PartTopicEditPage({
 
   // Protect the route first - verify role
   const user = await verifyToken();
-  if (!user || (user.role !== Roles.ADMIN && user.role !== Roles.GUEST)) {
+  if (!user || !EditorRoles.includes(user.role)) {
     redirect(loginHref(`/${topic}/${part}/edit`));
   }
 

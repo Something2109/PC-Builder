@@ -18,7 +18,7 @@ import { getAccessToken, getRefreshToken } from "src/utils/auth/tokens";
 import { ZodValidationPipe } from "src/utils/utils.modules";
 
 import { LoginAuthorizationGuard } from "./auth.guard";
-import { AuthService } from "./auth.service";
+import { AuthService, REFRESH_TOKEN_DAYS, SessionTokens } from "./auth.service";
 
 @Controller("auth")
 export class AuthController {
@@ -100,25 +100,17 @@ export class AuthController {
 
   @HttpCode(200)
   @Post("logout")
-  async logOut(
-    @Req() req: Request & { session?: Session },
-    @Res({ passthrough: true }) res: Response
-  ) {
-    const user = req.session?.sub;
-    if (user) {
-      await this.authService.logOut(user.username);
-    }
+  async logOut(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
+    const refresh_token = getRefreshToken(req);
+    if (refresh_token) await this.authService.logOut(refresh_token);
 
     this.setTokens(req, res);
 
     res.json({});
   }
 
-  private setTokens(
-    req: Request,
-    res: Response,
-    tokens?: { access_token: string; refresh_token: string }
-  ) {
+  /** Set the cookies of the tokens, or clear them without tokens. */
+  private setTokens(req: Request, res: Response, tokens?: SessionTokens) {
     const { access_token, refresh_token } = tokens ?? {};
 
     const access_token_expires = new Date();
@@ -127,11 +119,14 @@ export class AuthController {
       expires: access_token_expires,
     });
 
-    const refresh_token_expires = new Date();
-    refresh_token_expires.setDate(refresh_token_expires.getDate() + 30);
-    this.setTokenCookie(req, res, Tokens.REFRESH, refresh_token, {
-      expires: refresh_token_expires,
-    });
+    // Tokens without a refresh token: the client keeps the one it has.
+    if (!tokens || refresh_token) {
+      const refresh_token_expires = new Date();
+      refresh_token_expires.setDate(refresh_token_expires.getDate() + REFRESH_TOKEN_DAYS);
+      this.setTokenCookie(req, res, Tokens.REFRESH, refresh_token, {
+        expires: refresh_token_expires,
+      });
+    }
 
     req.csrfToken && req.csrfToken();
   }

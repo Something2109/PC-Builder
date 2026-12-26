@@ -2,6 +2,7 @@ import { NestFactory } from "@nestjs/core";
 import { NestExpressApplication } from "@nestjs/platform-express";
 import cookieParser from "cookie-parser";
 import { doubleCsrf } from "csrf-csrf";
+import { json, NextFunction, Request, Response } from "express";
 import { join } from "path";
 
 import { AppModule } from "./app.module";
@@ -9,6 +10,14 @@ import { skipCsrfProtection } from "./utils/auth/csrf";
 import { getAccessToken } from "./utils/auth/tokens";
 import { getLogLevels } from "./utils/logging/log-level";
 import { requestLogger } from "./utils/logging/request-logger";
+
+/** The routes which take batches of records. */
+const LARGE_BODY_PATHS = [
+  "/api/crawler/ingest",
+  "/api/crawler/trace",
+  "/api/mapper",
+  /^\/api\/part\/[^/]+\/bulk\/?$/,
+];
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
@@ -38,6 +47,12 @@ async function bootstrap() {
   });
 
   app.use(requestLogger, cookieParser(), doubleCsrfProtection);
+  // Batches of crawled data and imported parts are larger than the default 100 KB
+  // (wrapped: Nest leaves out its own parser when it finds one named "jsonParser")
+  const parseLargeJson = json({ limit: "10mb" });
+  app.use(LARGE_BODY_PATHS, (req: Request, res: Response, next: NextFunction) =>
+    parseLargeJson(req, res, next)
+  );
 
   await app.listen(process.env.PORT ?? 3000);
 }

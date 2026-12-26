@@ -1,31 +1,32 @@
-import { CanActivate, ExecutionContext, Injectable, UnauthorizedException } from "@nestjs/common";
-import * as User from "@pc-builder/shared/user";
+import {
+  CanActivate,
+  ExecutionContext,
+  ForbiddenException,
+  Injectable,
+  UnauthorizedException,
+} from "@nestjs/common";
+import { Session, Tokens } from "@pc-builder/shared/API";
+import { Roles } from "@pc-builder/shared/user";
 
 /**
- * Inspect if the user is the correct user to access the user info api.
- * If the user is not logged in or not the correct user,
- * send exception.
+ * Only let a user access their own account, and an admin any account.
+ * The routes without a username are not concerned.
  */
 @Injectable()
 export class UsernameAuthorizationGuard implements CanActivate {
-  constructor() {}
-
-  async canActivate(context: ExecutionContext): Promise<boolean> {
+  canActivate(context: ExecutionContext): boolean {
     const request = context.switchToHttp().getRequest();
     const username = request.params.username;
 
-    // No user info page accessed
     if (!username) return true;
 
-    const authUser = request.user as User.JwtPayload | undefined;
+    const session = request.session as Session | undefined;
 
-    // Check username
-    if (!authUser) throw new UnauthorizedException("You must login to do this function");
+    if (session?.type !== Tokens.ACCESS)
+      throw new UnauthorizedException("You must login to do this function");
 
-    if (authUser.username !== username)
-      throw new UnauthorizedException(
-        `Cannot access information of ${username} as ${authUser.username}`
-      );
+    if (session.sub.role !== Roles.ADMIN && session.sub.username !== username)
+      throw new ForbiddenException("You cannot access the account of another user");
 
     return true;
   }

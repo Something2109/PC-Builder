@@ -28,5 +28,11 @@ export {
 export { RawKeyResolver } from "./mapper/pipeline";
 export type { PipelineResult } from "./mapper/pipeline";
 export { CreateAliasSchema, UpdateAliasSchema, BulkLearnSchema } from "./mapper/dto";
-export type { CreateAliasDto, UpdateAliasDto, BulkLearnDto } from "./mapper/dto";
+export type {
+  AliasRecord,
+  BulkLearnDto,
+  CreateAliasDto,
+  LearnerLogRecord,
+  UpdateAliasDto,
+} from "./mapper/dto";
 export { generateSlug, generateUniqueSlug } from "./slug";

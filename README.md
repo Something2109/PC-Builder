@@ -37,6 +37,8 @@ DATABASE_USERNAME=NestjsApp
 DATABASE_PASSWORD=change_me
 DATABASE_ROOT_PASSWORD=change_me_root
 JWT_SECRET=change_me_jwt
+CSRF_SECRET=change_me_csrf
+CRAWLER_INGEST_TOKEN=change_me_crawler
 ```
 
 Notes:
@@ -84,6 +86,9 @@ docker compose --profile production down
 - NestJS:
   - Dev: mapped `5000:3000` (internal 3000). API served under `/api`
   - Prod: mapped `5000:3000` (internal 3000). API served under `/api`
+- Only Nginx (and the production MCP server, which asks for its token) can be reached from other
+  machines: every other port below is bound to `127.0.0.1`.
+- MCP server: mapped `5002:3012`. Endpoint `/mcp`, see [apps/mcp-server](./apps/mcp-server)
 - MySQL: `3306` (client) and `33060` (X Protocol)
 - MongoDB: `27017`
 
@@ -104,8 +109,15 @@ Backend (`nestjs`):
 - `MYSQL_HOST`, `MYSQL_PORT`
 - `MONGO_HOST`
 - `DATABASE_NAME`, `DATABASE_USERNAME`, `DATABASE_PASSWORD`
-- `JWT_SECRET`
+- `JWT_SECRET`, `CSRF_SECRET`
+- `CRAWLER_INGEST_TOKEN`: shared with the crawler, which only answers requests carrying it, and
+  sends it with the crawled data
 - Optional: `PORT` (defaults to 3000)
+
+MCP server (`mcp-server`):
+
+- `MCP_AUTH_TOKEN` (required in production): bearer token MCP clients must send
+- Optional: `BACKEND_TIMEOUT_MS`
 
 Databases (`database` stack):
 
@@ -131,7 +143,7 @@ The project is structured as an **npm workspaces monorepo**:
   - **[frontend/](./apps/frontend)**: Next.js frontend application.
   - **[backend/](./apps/backend)**: NestJS backend API.
   - **[crawler/](./apps/crawler)**: Parts catalog crawler script.
-  - **[mcp-server/](./apps/mcp-server)**: MCP server exposing PC Builder tools over stdio or SSE.
+  - **[mcp-server/](./apps/mcp-server)**: MCP server exposing PC Builder tools over Streamable HTTP or stdio.
 - **[packages/](./packages)**: Shared library modules.
   - **[shared/](./packages/shared)**: Common schemas (Zod), rules, and interfaces.
 - **[docker/](./docker)**: Service-specific Docker configurations and profiles.

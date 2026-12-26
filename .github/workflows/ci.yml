@@ -49,6 +49,7 @@ jobs:
       JWT_SECRET: ci-placeholder
       CSRF_SECRET: ci-placeholder
       CRAWLER_INGEST_TOKEN: ci-placeholder
+      MCP_AUTH_TOKEN: ci-placeholder
     steps:
       - uses: actions/checkout@v7
 

@@ -9,26 +9,19 @@ import {
   Post,
   Put,
   Query,
-  UploadedFile,
-  UseInterceptors,
 } from "@nestjs/common";
-import { FileInterceptor } from "@nestjs/platform-express";
 import * as API from "@pc-builder/shared/API";
 import { ArticleDto, ArticleDtoSchema, ArticleStatus } from "@pc-builder/shared/article";
-import { Roles } from "@pc-builder/shared/user";
+import { EditorRoles } from "@pc-builder/shared/user";
 import { AuthSession, Role } from "src/utils/role/role.decorator";
 import { ZodValidationPipe } from "src/utils/utils.modules";
 
 import { QueryFilterPipe, ArticleFilter } from "./article.pipe";
 import { ArticleService } from "./services/article.service";
-import { ImageService } from "./services/image.service";
 
 const CreateValidator = new ZodValidationPipe(ArticleDtoSchema);
 const UpdateValidator = new ZodValidationPipe(ArticleDtoSchema);
 const QueryValidator = new QueryFilterPipe();
-
-/** The roles allowed to write articles, and so to read the unpublished ones. */
-const EditorRoles = [Roles.ADMIN, Roles.GUEST];
 
 function isEditor(session?: API.Session) {
   return session?.type === API.Tokens.ACCESS && EditorRoles.includes(session.sub.role);
@@ -36,10 +29,7 @@ function isEditor(session?: API.Session) {
 
 @Controller("article")
 export class ArticleController {
-  constructor(
-    private articleService: ArticleService,
-    private imageService: ImageService
-  ) {}
+  constructor(private articleService: ArticleService) {}
 
   @Get()
   async listArticles(
@@ -69,14 +59,14 @@ export class ArticleController {
     return result;
   }
 
-  @Role(Roles.ADMIN, Roles.GUEST)
+  @Role(...EditorRoles)
   @Post()
   async createArticle(@Body(CreateValidator) dto: ArticleDto) {
     return this.articleService.create(dto);
   }
 
   // RESTful PUT endpoint
-  @Role(Roles.ADMIN, Roles.GUEST)
+  @Role(...EditorRoles)
   @Put(":id")
   async updateArticle(@Param("id") id: string, @Body(UpdateValidator) dto: ArticleDto) {
     const result = await this.articleService.update(id, dto);
@@ -88,7 +78,7 @@ export class ArticleController {
   }
 
   // Legacy POST endpoint for backward compatibility with frontend forms
-  @Role(Roles.ADMIN, Roles.GUEST)
+  @Role(...EditorRoles)
   @Post(":id")
   async legacyUpdateArticle(@Param("id") id: string, @Body(UpdateValidator) dto: ArticleDto) {
     const result = await this.articleService.update(id, dto);
@@ -99,7 +89,7 @@ export class ArticleController {
     return result;
   }
 
-  @Role(Roles.ADMIN, Roles.GUEST)
+  @Role(...EditorRoles)
   @Delete(":id")
   async deleteArticle(@Param("id") id: string) {
     const result = await this.articleService.delete(id);
@@ -110,7 +100,7 @@ export class ArticleController {
     return result;
   }
 
-  @Role(Roles.ADMIN, Roles.GUEST)
+  @Role(...EditorRoles)
   @Post(":id/publish")
   async publishArticle(@Param("id") id: string) {
     const result = await this.articleService.publish(id);
@@ -119,28 +109,5 @@ export class ArticleController {
       throw new NotFoundException(`Cannot find article of id: ${id}`);
     }
     return result;
-  }
-
-  @Role(Roles.ADMIN, Roles.GUEST)
-  @Post("media/upload")
-  @UseInterceptors(FileInterceptor("file"))
-  async uploadMedia(@UploadedFile() file: any, @Query("subfolder") subfolder?: string) {
-    if (!file) {
-      throw new NotFoundException("No file provided");
-    }
-
-    // Save image using ImageService
-    const base64Data = file.buffer.toString("base64");
-    const mimeType = file.mimetype;
-    const base64Str = `data:${mimeType};base64,${base64Data}`;
-
-    const folders = subfolder ? subfolder.split("/") : ["uploads"];
-    const savedPath = this.imageService.set(base64Str, ...folders);
-
-    if (!savedPath) {
-      throw new Error("Failed to save image file");
-    }
-
-    return { url: savedPath };
   }
 }

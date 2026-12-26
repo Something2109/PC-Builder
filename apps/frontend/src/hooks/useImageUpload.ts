@@ -4,15 +4,9 @@ import axios from "axios";
 import { uploadFile } from "@/features/article/components/utils";
 
 export function useImageUpload() {
-  const uploadMutation = useMutation<string, unknown, { file: File; subfolder?: string }>({
-    mutationFn: async ({ file, subfolder }) => {
-      return uploadFile(file, subfolder);
-    },
-  });
+  const uploadMutation = useMutation<string, unknown, File>({ mutationFn: uploadFile });
 
-  const upload = async (file: File, subfolder?: string): Promise<string> => {
-    return uploadMutation.mutateAsync({ file, subfolder });
-  };
+  const upload = (file: File) => uploadMutation.mutateAsync(file);
 
   let errorMsg: string | null = null;
   if (uploadMutation.error) {

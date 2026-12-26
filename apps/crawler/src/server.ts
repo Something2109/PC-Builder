@@ -9,7 +9,6 @@ import {
   CrawlExtractSchema,
   Products,
 } from "@pc-builder/shared";
-import cors from "cors";
 import express, { Request, Response } from "express";
 import { fork, ChildProcess } from "node:child_process";
 import { randomUUID } from "node:crypto";
@@ -26,13 +25,14 @@ import {
 } from "./backend-client";
 import { ScraperRegistry } from "./core/registry";
 import { CrawlStream } from "./core/stream";
+import { requireServiceToken } from "./service-auth";
 import { HybridCrawlCache } from "./storage/cache";
 import { pruneOldLogs, runFileId } from "./telemetry/log-files";
 import { APIWebsiteInfo, RequestOptions } from "./types/interface";
 
 const app = express();
 const PORT = process.env.PORT || 5001;
-app.use(cors());
+app.use(requireServiceToken());
 app.use(express.json());
 
 const activeSessions = new Map<string, { child: ChildProcess; session: CrawlerSession }>();

@@ -31,7 +31,7 @@ export function CoverInput({ value, onChange }: CoverInputProps) {
     const file = e.target.files?.[0];
     if (!file) return;
     try {
-      const url = await uploadCover(file, "covers");
+      const url = await uploadCover(file);
       onChange(url);
       setShowCoverSelector(false);
     } catch (err) {

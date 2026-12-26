@@ -118,6 +118,16 @@ export const CrawlTraceIngestSchema = z.object({
   traces: z.array(CrawlProcessLogSchema),
 });
 
+/** The filters of the stored traces. Plain strings only, as they go in a database query. */
+export const CrawlTraceQuerySchema = z.object({
+  sessionId: z.string().optional(),
+  scraperName: z.string().optional(),
+  product: z.string().optional(),
+  status: z.string().optional(),
+  page: z.coerce.number().int().positive().default(1),
+  limit: z.coerce.number().int().positive().max(200).default(50),
+});
+
 export const ScraperInfoSchema = z.object({
   name: z.string(),
   domain: z.string(),
@@ -138,3 +148,4 @@ export type CrawlerSession = z.infer<typeof CrawlerSessionSchema>;
 export type ScraperInfo = z.infer<typeof ScraperInfoSchema>;
 export type CrawlProcessLog = z.infer<typeof CrawlProcessLogSchema>;
 export type CrawlTraceIngestPayload = z.infer<typeof CrawlTraceIngestSchema>;
+export type CrawlTraceQuery = z.infer<typeof CrawlTraceQuerySchema>;
