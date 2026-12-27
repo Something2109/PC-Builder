@@ -31,13 +31,6 @@ npm run import-crawled --workspace=apps/backend -- --data <data folder>         
 npm run import-crawled --workspace=apps/backend -- --data <data folder> --apply
 ```
 
-The parts crawled before this table are in MongoDB. Copy them once, after the migrations:
-
-```bash
-npm run move-raw-parts --workspace=apps/backend         # only tells what would happen
-npm run move-raw-parts --workspace=apps/backend -- --apply
-```
-
 The parts already in the database are left as they are: they are found by code name, by name within
 the same brand and product, or by page (`apps/backend/src/part/service/duplicates.ts`). Add `--fill`
 to give them the information they miss; a value they already have is never changed, and the ones that

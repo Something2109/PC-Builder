@@ -19,7 +19,7 @@ This file defines the mandatory constraints and coding standards that any AI Age
   - **NestJS 11**: Use modern NestJS dependency injection, decorators, and modular controllers/services.
   - **TypeScript 5.x**: Use advanced TS features like satisfies operator, const modifiers, etc.
   - **Zod 4**: Use modern Zod 4 schema syntax, avoiding deprecated Zod 3 helper patterns, and leveraging correct schema parsing and type inference.
-* **No Deprecated Syntax**: Do not use deprecated methods, options, or patterns. Always check if a method is deprecated (e.g., deprecated Express methods, outdated Sequelize decoration, or deprecated Mongoose model options).
+* **No Deprecated Syntax**: Do not use deprecated methods, options, or patterns. Always check if a method is deprecated (e.g., deprecated Express methods, or outdated Sequelize decoration).
 * **Modern JavaScript**: Enforce ES Modules (ESM) where configured, modern array helper methods, object destructuring, and async/await syntax.
 
 ## 3. Strict Typing

@@ -10,7 +10,6 @@
 - NestJS ^11, TypeScript ^5
 - Auth: JWT (`@nestjs/jwt`), cookie parsing
 - ORM: Sequelize (`sequelize-typescript`) for MySQL
-- ODM: Mongoose for MongoDB
 - Config: `@nestjs/config`
 
 ### Entry and Core Setup
@@ -19,7 +18,6 @@
 - [apps/backend/src/app.module.ts](./apps/backend/src/app.module.ts) wires:
   - `JwtModule` (global) with `JWT_SECRET`, `expiresIn: 30m`.
   - `SequelizeModule.forRoot(...)` using `MYSQL_HOST/PORT`, `DATABASE_*` and `ConnectionOptions`.
-  - `MongooseModule.forRoot(...)` with detailed connection logging.
   - Global `AuthGuard` via `APP_GUARD`.
   - `SessionExtractionMiddleware` applied to all routes.
 
@@ -45,8 +43,6 @@
   - [mysql.spec.ts](../../apps/backend/models/migrations/mysql.spec.ts) runs the migrations on a real server. A test which needs one uses `models/testing.ts`: it runs when `TEST_MYSQL_URL` is set (as in CI), in a database it creates and drops.
   - `crawl_process_log` keeps the logs of the crawls for 14 days; `CrawlerService` deletes the older ones at the start and every day.
   - A part information attribute is declared in the shared zod schema, the entity and the product mapping; [schema-consistency.spec.ts](../../apps/backend/models/schema-consistency.spec.ts) checks they match.
-  - `article`, `raw_part` and `crawl_process_log` were in MongoDB. `move-articles` and `move-raw-parts` copy the old rows.
-- MongoDB: No longer used by the endpoints; only the two commands above read it.
 
 ### Security & Middleware
 
@@ -62,7 +58,6 @@
 
 - `MYSQL_HOST`, `MYSQL_PORT`
 - `MYSQL_SSL_CA`: CA certificate path; the MySQL connection then uses TLS and verifies the server certificate. In Docker, the `mysql-certs` service creates the certificates (volumes `MysqlTls`, `MysqlCa`) and MySQL requires TLS on TCP.
-- `MONGO_HOST`
 - `DATABASE_NAME`, `DATABASE_USERNAME`, `DATABASE_PASSWORD`
 - `JWT_SECRET`
 - `PORT` (optional; default 3000)

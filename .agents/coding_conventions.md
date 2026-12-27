@@ -14,7 +14,6 @@ This document outlines the coding standards, styling conventions, naming pattern
 - **Sequelize Models**: Use PascalCase for filenames ending with `.entity.ts`.
   - E.g. [PartInformation.entity.ts](./apps/backend/models/parts/PartInformation.entity.ts)
   - E.g. [SellerProduct.entity.ts](./apps/backend/models/sellers/SellerProduct.entity.ts)
-- **Mongoose Entities**: Use PascalCase for filenames ending with `.entity.ts`.
   - E.g. [Article.entity.ts](./apps/backend/models/article/Article.entity.ts)
 - **React Components**: Use PascalCase for UI files.
   - E.g. [Article.tsx](./apps/frontend/src/features/article/components/Article.tsx)
@@ -93,13 +92,12 @@ Forms are managed using `@tanstack/react-form` coupled with `zod` for frontend s
 ### Controller-Service-Model Separation
 
 - **Controllers**: Handle HTTP routing, method definitions, parameter extraction, and status codes.
-- **Services**: Contain pure business logic and handle database interactions via Mongoose model or Sequelize models.
+- **Services**: Contain pure business logic and handle database interactions via Sequelize models.
 - **DTOs**: Zod validation schemas are shared from the `@pc-builder/shared` workspace and parsed inside NestJS pipes.
 
 ### Data Storage Conventions
 
-- **MongoDB (Mongoose)**: Used for unstructured documents (e.g., notion-like blocks structure in Articles).
-- **MySQL (Sequelize)**: Used for relational data with strict constraints (e.g., hardware components, user accounts, and builds specs).
+- **MySQL (Sequelize)**: Used for all the data. Give the values which are filtered or compared a column of their own type (e.g., hardware components, user accounts), and keep documents in a `JSON` column (e.g., the blocks of the articles).
 
 ---
 
