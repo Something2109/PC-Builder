@@ -3,10 +3,9 @@ import React, { startTransition } from "react";
 import { z } from "zod";
 
 import { FormApi } from "@/type/form";
-import { Button } from "@/ui/Button";
-import { RowWrapper } from "@/ui/Layout/FlexWrapper";
 
 import { DynamicField } from "./DynamicField";
+import { FormActions } from "./FormActions";
 import { Table } from "./Table";
 
 interface DynamicObjectFormProps<T extends Record<string, unknown> = Record<string, unknown>> {
@@ -15,6 +14,7 @@ interface DynamicObjectFormProps<T extends Record<string, unknown> = Record<stri
   pending: boolean;
   defaultValue: T;
   onSubmit: (value: T) => void;
+  onDelete?: () => void;
 }
 
 /**
@@ -65,6 +65,7 @@ export function DynamicObjectForm<T extends Record<string, unknown> = Record<str
   pending,
   defaultValue,
   onSubmit,
+  onDelete,
 }: DynamicObjectFormProps<T>) {
   const form = useForm({
     defaultValues: defaultValue,
@@ -80,18 +81,7 @@ export function DynamicObjectForm<T extends Record<string, unknown> = Record<str
       className="flex flex-col gap-1 w-full"
     >
       <ObjectFormFields form={form} schema={schema} labels={labels} />
-      {pending ? (
-        <p className="button border-0">Saving...</p>
-      ) : (
-        <RowWrapper>
-          <Button type="button" onClick={() => form.handleSubmit()}>
-            Delete
-          </Button>
-          <Button type="submit" className="w-full" disabled={pending}>
-            Save
-          </Button>
-        </RowWrapper>
-      )}
+      <FormActions pending={pending} onDelete={onDelete} />
     </form>
   );
 }

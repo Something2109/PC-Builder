@@ -81,6 +81,9 @@ export function InfoForm<Info extends Information.Name>({
   if (!infoSchema) return undefined;
 
   const isMultiple = Information.DTO[info] instanceof z.ZodArray;
+  const isEmpty = Array.isArray(formValue) && formValue.length === 0;
+  // The backend deletes a list when it gets an empty one
+  const remove = () => startTransition(() => save((isMultiple ? [] : null) as typeof formValue));
 
   return (
     <div className="flex flex-col gap-3 w-full">
@@ -95,14 +98,18 @@ export function InfoForm<Info extends Information.Name>({
                 const Component = InputComponent[info] as unknown as React.ComponentType<{
                   pending: boolean;
                   onSubmit: (value: unknown) => void;
+                  onDelete?: () => void;
                   defaultValue: unknown;
                 }>;
                 if (!Component) return null;
                 return (
                   <Suspense fallback={<LoadingSpinner text="loading form specifications..." />}>
                     <Component
+                      // Drops the rows which are not saved when the list is deleted
+                      key={isEmpty ? "empty" : "saved"}
                       pending={pending}
                       onSubmit={save as unknown as (value: unknown) => void}
+                      onDelete={isEmpty ? undefined : remove}
                       defaultValue={formValue}
                     />
                   </Suspense>
@@ -115,6 +122,7 @@ export function InfoForm<Info extends Information.Name>({
                 pending={pending}
                 defaultValue={formValue as Record<string, unknown>}
                 onSubmit={save as unknown as (value: Record<string, unknown>) => void}
+                onDelete={remove}
               />
             )}
           </div>
