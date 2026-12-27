@@ -244,8 +244,11 @@ describe("values", () => {
       undefined,
     ]);
     expect(
-      ["Hydro Dynamic Bearing", "FDB", "Double Ball Bearing", "Hydraulic"].map(Values.bearing)
+      ["Hydro Dynamic Bearing", "FDB", "Double Ball Bearing", "Magnetic"].map(Values.bearing)
     ).toEqual(["Fluid dynamic", "Fluid dynamic", "Ball", undefined]);
+    expect(
+      ["HYDRAULIC Bearing", "Hydro Bearing", "Liquid state bearing", "30 dB(A)"].map(Values.bearing)
+    ).toEqual(["Hydraulic", "Hydraulic", "Hydraulic", undefined]);
     expect(["Aluminum", "Copper", "Nickel plated copper"].map(Values.metal)).toEqual([
       "Alluminium",
       "Copper",

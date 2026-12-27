@@ -465,7 +465,6 @@ describe("Jonsbo liquid coolers", () => {
     });
     expect(unread).toEqual([]);
     expect(issues.map(({ field, value }) => [field, value])).toEqual([
-      ["fan_spec.bearing", "Hydraulic"],
       ["cpu_block_socket", "754"],
       ["cpu_block_socket", "939"],
     ]);

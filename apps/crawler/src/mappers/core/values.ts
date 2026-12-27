@@ -272,12 +272,16 @@ export function modular(text?: string): Modular | undefined {
   return /\bnon\b|^no\b/i.test(text ?? "") ? "Non-Modular" : undefined;
 }
 
-/** The bearing type under its usual names; `Hydraulic`, `Magnetic`... have no value. */
+/**
+ * The bearing type under its usual names; `Magnetic`, `EBR`... have no value. A `Hydro Bearing` is
+ * not said to be a fluid dynamic one.
+ */
 export function bearing(text?: string): Bearing | undefined {
   if (/(?:fluid|hydro)[\s-]*dynamic|\b[FH]DB\b/i.test(text ?? "")) return "Fluid dynamic";
   if (/ball/i.test(text ?? "")) return "Ball";
   if (/rifle/i.test(text ?? "")) return "Rifle";
-  return /sleeve/i.test(text ?? "") ? "Sleeve" : undefined;
+  if (/sleeve/i.test(text ?? "")) return "Sleeve";
+  return /\bhydr(?:o|aulic)\b|liquid state/i.test(text ?? "") ? "Hydraulic" : undefined;
 }
 
 /** The metal of a cold plate or radiator: `Alluminium` (sic, in the schema) for `Aluminum`. */

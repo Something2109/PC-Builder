@@ -492,7 +492,7 @@ describe("Deepcool air coolers", () => {
     expect(parts[0].fan_spec?.speed).toBe(speed);
   });
 
-  it("maps the older pages, with a round fan and a bearing without value", () => {
+  it("maps the older pages, with a round fan", () => {
     const { parts, issues, unread } = map(Cooler, {
       Model: "THETA 9",
       Tags: "HeatpipesNone INTEL1200115111501155 INTEL9999 NonLED discontinued",
@@ -509,9 +509,9 @@ describe("Deepcool air coolers", () => {
     });
     expect(unread).toEqual([]);
     expect(issues.map(({ field, value }) => [field, value])).toEqual([
-      ["fan_spec.bearing", "Hydro Bearing"],
       ["cpu_block_socket", "INTEL9999"],
     ]);
+    expect(parts[0]).toMatchObject({ fan_spec: { bearing: "Hydraulic" } });
     expect(parts[0]).toMatchObject({
       radiator_spec: { length: 100, width: 100, height: 46.5 },
       fan_spec: {
