@@ -1,26 +1,25 @@
 import { Logger } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { Products } from "@pc-builder/shared/part";
-import { Model } from "mongoose";
 import { RetailService } from "src/retail/retail.service";
 
 import CrawlProcessLog from "@/models/crawler/CrawlProcessLog.entity";
+import RawPartModel from "@/models/crawler/RawPart.entity";
 import PartInformation from "@/models/parts/PartInformation.entity";
 
 import { CrawlerService } from "./crawler.service";
-import { RawPartClass } from "./entities/RawPart.entity";
 
 describe("CrawlerService", () => {
   const retail = { save: jest.fn() };
   const parts = { findAll: jest.fn() };
   const logs = { destroy: jest.fn() };
-  const rawParts = { distinct: jest.fn() };
+  const rawParts = { findAll: jest.fn() };
   const service = new CrawlerService(
     new ConfigService(),
     retail as unknown as RetailService,
     logs as unknown as typeof CrawlProcessLog,
     parts as unknown as typeof PartInformation,
-    rawParts as unknown as Model<RawPartClass>
+    rawParts as unknown as typeof RawPartModel
   );
 
   it("asks the crawler to leave out the saved products only when told to", async () => {
@@ -38,10 +37,10 @@ describe("CrawlerService", () => {
 
   it("lists the pages of the saved parts and of those waiting to be imported", async () => {
     parts.findAll.mockResolvedValue([{ url: "https://brand.example/a" }]);
-    rawParts.distinct.mockResolvedValue([
-      null,
-      "https://brand.example/a",
-      "https://brand.example/b",
+    rawParts.findAll.mockResolvedValue([
+      { url: "https://brand.example/a" },
+      { url: "https://brand.example/b" },
+      { url: "https://brand.example/b" },
     ]);
     expect(await service.knownParts()).toEqual([
       "https://brand.example/a",

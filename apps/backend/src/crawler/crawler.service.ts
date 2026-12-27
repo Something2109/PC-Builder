@@ -7,7 +7,6 @@ import {
   OnModuleDestroy,
 } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
-import { InjectModel as InjectMongooseModel } from "@nestjs/mongoose";
 import { InjectModel } from "@nestjs/sequelize";
 import {
   CrawledPart,
@@ -21,15 +20,14 @@ import {
   CrawlTraceQuery,
 } from "@pc-builder/shared/crawler";
 import { normalizeDomain } from "@pc-builder/shared/part/mapper/utils";
-import { Model } from "mongoose";
 import { Op } from "sequelize";
 import { RetailService } from "src/retail/retail.service";
 import { CRAWLER_TOKEN_HEADER } from "src/utils/internal/internal.guard";
 
 import CrawlProcessLog from "@/models/crawler/CrawlProcessLog.entity";
+import RawPartModel from "@/models/crawler/RawPart.entity";
 import PartInformation from "@/models/parts/PartInformation.entity";
 
-import { RawPartClass } from "./entities/RawPart.entity";
 import { saveRawParts } from "./raw-parts";
 
 /** The longest text of a column. */
@@ -61,8 +59,8 @@ export class CrawlerService implements OnApplicationBootstrap, OnModuleDestroy {
     private readonly crawlLogModel: typeof CrawlProcessLog,
     @InjectModel(PartInformation)
     private readonly partModel: typeof PartInformation,
-    @InjectMongooseModel(RawPartClass.name)
-    private readonly rawPartModel: Model<RawPartClass>
+    @InjectModel(RawPartModel)
+    private readonly rawPartModel: typeof RawPartModel
   ) {
     this.crawlerServiceUrl =
       this.configService.get<string>("CRAWLER_SERVICE_URL") || "http://crawler:5001";
@@ -175,17 +173,12 @@ export class CrawlerService implements OnApplicationBootstrap, OnModuleDestroy {
 
   /** The pages of the parts which are saved or wait to be, which a crawl can leave out. */
   async knownParts(): Promise<string[]> {
+    const known = { attributes: ["url"], where: { url: { [Op.ne]: null } }, raw: true };
     const [parts, waiting] = await Promise.all([
-      this.partModel.findAll({
-        attributes: ["url"],
-        where: { url: { [Op.ne]: null } },
-        raw: true,
-      }),
-      this.rawPartModel.distinct("url"),
+      this.partModel.findAll(known),
+      this.rawPartModel.findAll(known),
     ]);
-    return [
-      ...new Set([...parts.map(({ url }) => url!), ...waiting.filter((url) => url !== null)]),
-    ];
+    return [...new Set([...parts, ...waiting].map(({ url }) => url!))];
   }
 
   async stopCrawl(name: string): Promise<{ message: string; session: CrawlerSession }> {

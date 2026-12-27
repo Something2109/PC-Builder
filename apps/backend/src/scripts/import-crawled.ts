@@ -1,6 +1,5 @@
-import mongoose from "mongoose";
 /**
- * Keep the crawled files of a data folder in MongoDB, beside the parts the crawler server found.
+ * Keep the crawled files of a data folder in the database, beside the parts the crawler server found.
  * The files are not changed. A page which is already kept gets the records of the files.
  *
  * Usage: import-crawled --data <dir> [--apply] [--scraper name]
@@ -12,9 +11,10 @@ import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { parseArgs } from "node:util";
 
-import { RawPartClass, RawPartSchema } from "../crawler/entities/RawPart.entity";
+import { Connection } from "@/models/Connection";
+import RawPartModel from "@/models/crawler/RawPart.entity";
+
 import { readRawParts, saveRawParts } from "../crawler/raw-parts";
-import { mongoUri } from "../utils/mongo-uri";
 
 const BATCH = 500;
 
@@ -28,10 +28,8 @@ async function main() {
   });
   if (!values.data) throw new Error("--data is required: the folder with the crawled files");
 
-  await mongoose.connect(mongoUri((key) => process.env[key]));
-  const model = mongoose.model(RawPartClass.name, RawPartSchema);
-  await model.init();
-  const before = await model.countDocuments();
+  Connection.options.logging = false;
+  const before = await RawPartModel.count();
 
   const sessionId = `files-${new Date().toISOString()}`;
   let total = 0;
@@ -48,7 +46,7 @@ async function main() {
       if (values.scraper && parts[0].scraper !== values.scraper) continue;
 
       for (let start = 0; values.apply && start < parts.length; start += BATCH) {
-        await saveRawParts(model, parts.slice(start, start + BATCH));
+        await saveRawParts(RawPartModel, parts.slice(start, start + BATCH));
       }
       total += parts.length;
       const unknown = parts.filter(({ url }) => !url).length;
@@ -58,7 +56,7 @@ async function main() {
     }
   }
 
-  console.info(`${total} records, ${before} kept before, ${await model.countDocuments()} now`);
+  console.info(`${total} records, ${before} kept before, ${await RawPartModel.count()} now`);
   if (!values.apply) console.info("Nothing was saved. Use --apply to keep the records.");
 }
 
@@ -67,4 +65,4 @@ main()
     console.error(error);
     process.exitCode = 1;
   })
-  .finally(() => mongoose.disconnect());
+  .finally(() => Connection.close());

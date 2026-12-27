@@ -1,7 +1,6 @@
-import mongoose from "mongoose";
 /**
- * Write the parts the crawler server found, kept in MongoDB, to the files `map-data --data <dir>`
- * of the crawler reads. MongoDB and the parts of the database are not changed.
+ * Write the parts the crawler server found, kept in the database, to the files `map-data --data <dir>`
+ * of the crawler reads. The database is not changed.
  *
  * Usage: export-crawled --out <dir> [--scraper name]
  *   --out      The folder, which gets parts/<brand>/<product>.json.
@@ -11,9 +10,10 @@ import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { parseArgs } from "node:util";
 
-import { RawPartClass, RawPartSchema } from "../crawler/entities/RawPart.entity";
+import { Connection } from "@/models/Connection";
+import RawPartModel from "@/models/crawler/RawPart.entity";
+
 import { groupRawParts, newestCrawlFirst } from "../crawler/raw-parts";
-import { mongoUri } from "../utils/mongo-uri";
 
 async function main() {
   const { values } = parseArgs({
@@ -21,12 +21,12 @@ async function main() {
   });
   if (!values.out) throw new Error("--out is required: the folder to write the files to");
 
-  await mongoose.connect(mongoUri((key) => process.env[key]));
-  const stored = await mongoose
-    .model(RawPartClass.name, RawPartSchema)
-    .find(values.scraper ? { scraper: values.scraper } : {})
-    .sort({ _id: 1 })
-    .lean();
+  Connection.options.logging = false;
+  const stored = await RawPartModel.findAll({
+    where: values.scraper ? { scraper: values.scraper } : {},
+    order: ["id"],
+    raw: true,
+  });
   if (stored.length === 0) throw new Error("No crawled parts are kept");
 
   for (const [file, records] of groupRawParts(newestCrawlFirst(stored))) {
@@ -42,4 +42,4 @@ main()
     console.error(error);
     process.exitCode = 1;
   })
-  .finally(() => mongoose.disconnect());
+  .finally(() => Connection.close());

@@ -16,19 +16,26 @@ npm run import-parts --workspace=apps/backend -- --dir <mapped folder>         #
 npm run import-parts --workspace=apps/backend -- --dir <mapped folder> --apply
 ```
 
-The parts crawled from the server (the crawler page) are kept in MongoDB as the website describes
-them. Write them to files first, then map and import that folder:
+The parts crawled from the server (the crawler page) are kept in the table `raw_part` as the website
+describes them. Write them to files first, then map and import that folder:
 
 ```bash
 npm run export-crawled --workspace=apps/backend -- --out <crawled folder> --scraper intel
 npm run map-data --workspace=apps/crawler -- --data <crawled folder> --brand intel --out <mapped folder>
 ```
 
-`import-crawled` does the reverse of `export-crawled`: it keeps the files of a data folder in MongoDB.
+`import-crawled` does the reverse of `export-crawled`: it keeps the files of a data folder in the database.
 
 ```bash
 npm run import-crawled --workspace=apps/backend -- --data <data folder>         # only tells what would happen
 npm run import-crawled --workspace=apps/backend -- --data <data folder> --apply
+```
+
+The parts crawled before this table are in MongoDB. Copy them once, after the migrations:
+
+```bash
+npm run move-raw-parts --workspace=apps/backend         # only tells what would happen
+npm run move-raw-parts --workspace=apps/backend -- --apply
 ```
 
 The parts already in the database are left as they are: they are found by code name, by name within
