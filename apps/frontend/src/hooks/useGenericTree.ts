@@ -10,7 +10,7 @@ import {
   createOnDropHandler,
 } from "@headless-tree/core";
 import { useTree } from "@headless-tree/react";
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect } from "react";
 
 /**
  * The hotkeys of the library, which only leaves the keys to an `<input>`: in a `<textarea>`,
@@ -45,8 +45,6 @@ export function useGenericTree<T>(
   options: UseGenericTreeOptions<T> = {}
 ) {
   const { indent = 20, isItemFolder = () => true, getItemName = (node) => node.name } = options;
-
-  const treeState = useSyncExternalStore(treeStore.subscribe, treeStore.get, treeStore.get);
 
   const tree = useTree<GenericFlattenItemTreeNode<T>>({
     indent,
@@ -88,10 +86,12 @@ export function useGenericTree<T>(
     },
   });
 
-  // Rebuild the internal headless tree model whenever the store is mutated
+  // The library keeps its own list of the items in the state of React, and draws the tree when
+  // it is rebuilt. Following the structure with useSyncExternalStore too would draw it twice.
   useEffect(() => {
     tree.rebuildTree();
-  }, [treeState, tree]);
+    return treeStore.subscribe(() => tree.rebuildTree());
+  }, [treeStore, tree]);
 
   return tree;
 }

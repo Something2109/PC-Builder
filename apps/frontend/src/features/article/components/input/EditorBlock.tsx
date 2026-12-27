@@ -12,7 +12,7 @@ import {
   List,
   Image,
 } from "@pc-builder/shared/article";
-import React, { useMemo, useSyncExternalStore } from "react";
+import React, { memo, useMemo, useSyncExternalStore } from "react";
 
 import { ImageInput } from "./ImageInput";
 import { ListInput } from "./ListInput";
@@ -25,8 +25,84 @@ interface EditorBlockProps {
 }
 
 /**
+ * The input of a block. It follows the item of its own node, and is not drawn again when the
+ * blocks around it change: that would draw every text of the article.
+ */
+const BlockInput = memo(function BlockInput({
+  id,
+  store,
+}: {
+  id: string;
+  store: GenericTreeStore<ArticleTreeItemData>;
+}) {
+  const [subscribe, getSnapshot] = useMemo(() => store.subscribeNode(id), [store, id]);
+  const item = useSyncExternalStore(subscribe, getSnapshot);
+
+  if (!item) return null;
+
+  const handleUpdateParagraph = (val: string) => {
+    store.setNodeItem(id, {
+      type: ContentName.Paragraph,
+      content: val,
+    });
+  };
+
+  const handleUpdateSectionTitle = (val: string) => {
+    store.setNodeItem(id, {
+      type: ContentName.Section,
+      title: val,
+    });
+  };
+
+  const handleUpdateListSymbol = (val: string) => {
+    store.setNodeItem(id, {
+      type: ContentName.List,
+      symbol: val,
+    });
+  };
+
+  const handleUpdateImage = (val: { src: string; caption: string }) => {
+    store.setNodeItem(id, {
+      type: ContentName.Image,
+      ...val,
+      // The description is of that picture, not of the next one
+      ...(item.type === ContentName.Image && item.src === val.src && item.alt
+        ? { alt: item.alt }
+        : {}),
+    });
+  };
+
+  // Re-assemble a dummy Content object to pass to block input renderers
+  const contentObject = {
+    id,
+    ...item,
+    ...(item.type === ContentName.Section || item.type === ContentName.List ? { content: [] } : {}),
+  } as ArticleContent;
+
+  return (
+    <>
+      {item.type === ContentName.Paragraph && (
+        <ParagraphInput content={contentObject as Paragraph} onChange={handleUpdateParagraph} />
+      )}
+
+      {item.type === ContentName.Section && (
+        <SectionInput content={contentObject as Section} onChangeTitle={handleUpdateSectionTitle} />
+      )}
+
+      {item.type === ContentName.List && (
+        <ListInput content={contentObject as List} onChangeSymbol={handleUpdateListSymbol} />
+      )}
+
+      {item.type === ContentName.Image && (
+        <ImageInput content={contentObject as Image} onChange={handleUpdateImage} />
+      )}
+    </>
+  );
+});
+
+/**
  * EditorBlock component renders a single node (paragraph, section heading, image, list) in the article editor canvas.
- * It is subscribed to its specific node item's state changes to prevent unnecessary full-tree re-renders when typing.
+ * It is drawn at each change of the structure, the focus or the drag, unlike its {@link BlockInput}.
  *
  * @param props - The props containing the node instance and the tree store.
  */
@@ -41,49 +117,7 @@ export function EditorBlock({ node, store }: EditorBlockProps) {
   const isTargetBelow = node.isDragTargetBelow?.() || false;
   const isOver = node.isDraggingOver?.() || false;
 
-  const [subscribe, getSnapshot] = useMemo(() => store.subscribeNode(node.getId()), [store, node]);
-  const item = useSyncExternalStore(subscribe, getSnapshot);
-
-  if (!item) return null;
-
-  const handleUpdateParagraph = (val: string) => {
-    store.setNodeItem(node.getId(), {
-      type: ContentName.Paragraph,
-      content: val,
-    });
-  };
-
-  const handleUpdateSectionTitle = (val: string) => {
-    store.setNodeItem(node.getId(), {
-      type: ContentName.Section,
-      title: val,
-    });
-  };
-
-  const handleUpdateListSymbol = (val: string) => {
-    store.setNodeItem(node.getId(), {
-      type: ContentName.List,
-      symbol: val,
-    });
-  };
-
-  const handleUpdateImage = (val: { src: string; caption: string }) => {
-    store.setNodeItem(node.getId(), {
-      type: ContentName.Image,
-      ...val,
-      // The description is of that picture, not of the next one
-      ...(item.type === ContentName.Image && item.src === val.src && item.alt
-        ? { alt: item.alt }
-        : {}),
-    });
-  };
-
-  // Re-assemble a dummy Content object to pass to block input renderers
-  const contentObject = {
-    id: node.getId(),
-    ...item,
-    ...(item.type === ContentName.Section || item.type === ContentName.List ? { content: [] } : {}),
-  } as ArticleContent;
+  if (!store.getNode(node.getId())) return null;
 
   return (
     <div
@@ -166,24 +200,7 @@ export function EditorBlock({ node, store }: EditorBlockProps) {
 
         {/* Specific Block Input Type Renderers with pl-15 offset for drag handle */}
         <div className="w-full pl-15">
-          {item.type === ContentName.Paragraph && (
-            <ParagraphInput content={contentObject as Paragraph} onChange={handleUpdateParagraph} />
-          )}
-
-          {item.type === ContentName.Section && (
-            <SectionInput
-              content={contentObject as Section}
-              onChangeTitle={handleUpdateSectionTitle}
-            />
-          )}
-
-          {item.type === ContentName.List && (
-            <ListInput content={contentObject as List} onChangeSymbol={handleUpdateListSymbol} />
-          )}
-
-          {item.type === ContentName.Image && (
-            <ImageInput content={contentObject as Image} onChange={handleUpdateImage} />
-          )}
+          <BlockInput id={node.getId()} store={store} />
         </div>
       </div>
     </div>
