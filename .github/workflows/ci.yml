@@ -17,6 +17,19 @@ jobs:
     name: Type check, lint and test
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # For the tests of the migrations, which are skipped without a server
+    services:
+      mysql:
+        image: mysql:9.5
+        env:
+          MYSQL_ROOT_PASSWORD: ci-placeholder
+        ports:
+          - 127.0.0.1:3306:3306
+        options: >-
+          --health-cmd "mysqladmin ping -h 127.0.0.1"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
     steps:
       - uses: actions/checkout@v7
 
@@ -35,6 +48,8 @@ jobs:
 
       - name: Test
         run: npm test
+        env:
+          TEST_MYSQL_URL: mysql://root:ci-placeholder@127.0.0.1:3306
 
   docker:
     name: Build and test production images
