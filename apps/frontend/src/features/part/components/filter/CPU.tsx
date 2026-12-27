@@ -17,14 +17,14 @@ const Components: FilterMapping<CPU.Filter> = {
       placeholder="selectSocket"
     />
   ),
-  total_cores: ({ value: _, defaultValue, ...props }) => (
+  total_cores: ({ defaultValue, ...props }) => (
     <MinMaxRangeInput min={defaultValue?.[0]} max={defaultValue?.[1]} {...props} />
   ),
-  total_threads: ({ value: _, defaultValue, ...props }) => (
+  total_threads: ({ defaultValue, ...props }) => (
     <MinMaxRangeInput min={defaultValue?.[0]} max={defaultValue?.[1]} {...props} />
   ),
 
-  base_frequency: ({ value: _, defaultValue, ...props }) => (
+  base_frequency: ({ defaultValue, ...props }) => (
     <UnitMinMaxRangeInput
       Unit={FrequencyUnits}
       defaultUnit="GHz"
@@ -34,7 +34,7 @@ const Components: FilterMapping<CPU.Filter> = {
       {...props}
     />
   ),
-  turbo_frequency: ({ value: _, defaultValue, ...props }) => (
+  turbo_frequency: ({ defaultValue, ...props }) => (
     <UnitMinMaxRangeInput
       Unit={FrequencyUnits}
       defaultUnit="GHz"
@@ -44,7 +44,7 @@ const Components: FilterMapping<CPU.Filter> = {
       {...props}
     />
   ),
-  L3_cache: ({ value: _, defaultValue, ...props }) => (
+  L3_cache: ({ defaultValue, ...props }) => (
     <UnitMinMaxRangeInput
       Unit={MemoryUnits}
       defaultUnit="MB"
@@ -54,7 +54,7 @@ const Components: FilterMapping<CPU.Filter> = {
       {...props}
     />
   ),
-  tdp: ({ value: _, defaultValue, ...props }) => (
+  tdp: ({ defaultValue, ...props }) => (
     <MinMaxRangeInput min={defaultValue?.[0]} max={defaultValue?.[1]} {...props} />
   ),
 };

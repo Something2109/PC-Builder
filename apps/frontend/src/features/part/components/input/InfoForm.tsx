@@ -76,7 +76,8 @@ export function InfoForm<Info extends Information.Name>({
 }>) {
   const [formValue, save, pending, error, setError] = useInfoAction(path, info, defaultValue);
 
-  const infoSchema = Information.Schemas[info]?.Info;
+  // The one of the backend, where a field can be empty
+  const infoSchema = Information.Schemas[info]?.DTO;
   if (!infoSchema) return undefined;
 
   const isMultiple = Information.DTO[info] instanceof z.ZodArray;

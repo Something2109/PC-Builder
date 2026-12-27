@@ -71,7 +71,7 @@ export function ImageInput({ item, onChange }: BlockInputProps<ContentName.Image
       <input
         type="text"
         placeholder="Write a caption..."
-        defaultValue={item.caption}
+        value={item.caption}
         onChange={(e) => onChange({ caption: e.target.value })}
         className="mt-2 text-sm text-muted font-sans italic text-center w-full bg-transparent border-none focus:outline-none"
       />

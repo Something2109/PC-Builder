@@ -1,12 +1,21 @@
 import { ContentName } from "@pc-builder/shared/article";
 import { fireEvent, render, screen } from "@testing-library/react";
+import { useState } from "react";
 import { expect, it, vi } from "vitest";
 
 import { ParagraphInput } from "./ParagraphInput";
 
 function draw(content: string, start: number, end: number) {
   const onChange = vi.fn();
-  render(<ParagraphInput item={{ type: ContentName.Paragraph, content }} onChange={onChange} />);
+  function Block() {
+    const [item, setItem] = useState({ type: ContentName.Paragraph as const, content });
+    const change = (changes: { content?: string }) => {
+      onChange(changes);
+      setItem((old) => ({ ...old, ...changes }));
+    };
+    return <ParagraphInput item={item} onChange={change} />;
+  }
+  render(<Block />);
   const text = screen.getByRole<HTMLTextAreaElement>("textbox");
   text.focus();
   text.setSelectionRange(start, end);

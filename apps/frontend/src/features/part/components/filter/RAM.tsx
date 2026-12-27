@@ -17,7 +17,7 @@ const Components: FilterMapping<RAM.Filter> = {
       placeholder="selectRAMFormFactor"
     />
   ),
-  capacity: ({ value: _, defaultValue, ...props }) => (
+  capacity: ({ defaultValue, ...props }) => (
     <UnitMinMaxRangeInput
       Unit={MemoryUnits}
       defaultUnit="GB"

@@ -1,10 +1,10 @@
 import * as CPUCoreConfig from "@pc-builder/shared/part/info/CPUCoreConfig";
 import { FrequencyUnits } from "@pc-builder/shared/Units";
-import { useRef } from "react";
+import { useState } from "react";
 
 import { ArrayFormApi } from "@/type/form";
 import { Button, DeleteButton } from "@/ui/Button";
-import { Input, UnitInput } from "@/ui/Input";
+import { Input, NumberInput, UnitInput } from "@/ui/Input";
 
 import { Table } from "../utils/Table";
 import { GenericListInputForm } from "../utils/TanstackForm";
@@ -14,22 +14,21 @@ function Component({
 }: Readonly<{
   form: ArrayFormApi<CPUCoreConfig.DTO>;
 }>) {
-  const AddInput = useRef<HTMLInputElement>(null);
+  const [newName, setNewName] = useState("");
 
   return (
     <form.Field name="items" mode="array">
       {(field) => {
         const add = () => {
-          const name = AddInput.current?.value;
-          if (!name) return;
+          if (!newName) return;
 
           field.pushValue({
-            name,
+            name: newName,
             base_frequency: 0,
             turbo_frequency: 0,
             count: 0,
           });
-          if (AddInput.current) AddInput.current.value = "";
+          setNewName("");
         };
 
         return (
@@ -50,7 +49,7 @@ function Component({
                       {(subField) => (
                         <Input
                           name={subField.name}
-                          defaultValue={subField.state.value}
+                          value={subField.state.value}
                           onChange={(e) => subField.handleChange(e.target.value)}
                         />
                       )}
@@ -59,11 +58,10 @@ function Component({
                   <Table.Cell>
                     <form.Field name={`items[${index}].count`}>
                       {(subField) => (
-                        <Input
-                          type="number"
+                        <NumberInput
                           name={subField.name}
-                          defaultValue={subField.state.value ?? 0}
-                          onChange={(e) => subField.handleChange(Number(e.target.value))}
+                          value={subField.state.value}
+                          onChange={subField.handleChange}
                         />
                       )}
                     </form.Field>
@@ -74,8 +72,8 @@ function Component({
                         <UnitInput
                           Unit={FrequencyUnits}
                           name={subField.name}
-                          defaultValue={subField.state.value ?? 0}
-                          onChange={(e) => subField.handleChange(Number(e.target.value))}
+                          value={subField.state.value}
+                          onChange={subField.handleChange}
                           defaultUnit="GHz"
                         />
                       )}
@@ -87,8 +85,8 @@ function Component({
                         <UnitInput
                           Unit={FrequencyUnits}
                           name={subField.name}
-                          defaultValue={subField.state.value ?? 0}
-                          onChange={(e) => subField.handleChange(Number(e.target.value))}
+                          value={subField.state.value}
+                          onChange={subField.handleChange}
                           defaultUnit="GHz"
                         />
                       )}
@@ -99,7 +97,7 @@ function Component({
               ))}
               <Table.Row>
                 <Table.Cell>
-                  <Input ref={AddInput} />
+                  <Input value={newName} onChange={(e) => setNewName(e.target.value)} />
                 </Table.Cell>
                 <Table.Cell colSpan={3}>
                   <Button type="button" className="w-full p-0 border-0" onClick={add}>

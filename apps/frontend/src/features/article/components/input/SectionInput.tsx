@@ -14,7 +14,7 @@ export function SectionInput({ item, onChange }: BlockInputProps<ContentName.Sec
       <RowWrapper className="w-full items-center gap-3">
         <AutoGrowingTextArea
           placeholder="Heading Section title..."
-          defaultValue={item.title}
+          value={item.title}
           onChange={(e) => onChange({ title: e.target.value })}
           className="font-sans text-xl md:text-2xl font-bold text-text tracking-tight pb-1 border-b border-border"
         />

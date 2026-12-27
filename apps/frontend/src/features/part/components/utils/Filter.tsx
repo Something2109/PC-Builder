@@ -12,7 +12,6 @@ import { InfoLabel } from "../utils/Table";
 
 type CustomFilterComponent<Value> = FunctionComponent<
   {
-    value?: Value;
     defaultValue?: Value;
     product: Products;
     context: URLSearchParams;
