@@ -70,8 +70,19 @@ describe("Intel pages of 2026", () => {
     expect(levels("Panther Lake", "18 MB Intel® Smart Cache")).toEqual({ L3_cache: 18 });
     expect(levels("Granite Rapids-D", "160 MB")).toEqual({ L3_cache: 160 });
     expect(levels("Clearwater Forest", "576 MB")).toEqual({ L3_cache: 576 });
+    expect(levels("Twin Lake", "6 MB Intel® Smart Cache")).toEqual({ L3_cache: 6 });
     // The page gives the same amount for both
     expect(levels("Grand Ridge", "24 MB", "24 MB")).toEqual({ L2_cache: 24 });
+  });
+
+  it("knows the level when the page of a new processor has no code name", () => {
+    const levels = (Model: string, Cache: string) =>
+      page("1/x", { Model, Cache }).parts[0].processor_cache;
+    expect(levels("Intel® Core™ Ultra 5 processor 336HRE", "18 MB Intel® Smart Cache")).toEqual({
+      L3_cache: 18,
+    });
+    expect(levels("Intel® Xeon® 6268P-B processor", "48 MB")).toEqual({ L3_cache: 48 });
+    expect(levels("Intel® Processor X", "4 MB")?.L3_cache).toBeUndefined();
   });
 
   it("tells the new processors from the Celerons with the same number", () => {

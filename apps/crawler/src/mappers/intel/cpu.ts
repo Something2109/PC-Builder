@@ -254,6 +254,7 @@ const CPU: MapperSource = {
         record.text("Cache"),
         record.text("Total L2 Cache"),
         codename,
+        record.text("Model"),
         context
       ),
       ...graphics(record, context),

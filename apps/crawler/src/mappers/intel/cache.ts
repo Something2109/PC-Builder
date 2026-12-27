@@ -13,7 +13,10 @@ const L2_CODE_NAMES =
 
 /** L3: the processors since Nehalem and the Itaniums. */
 const L3_CODE_NAMES =
-  /^(?:Nehalem|Westmere|Bloomfield|Lynnfield|Clarksfield|Clarkdale|Arrandale|Gulftown|Jasper Forest|Sandy Bridge|Ivy Bridge|Gladden|Haswell|Crystal Well|Devil's Canyon|Broadwell|Hewitt Lake|Skylake|Kaby Lake|Amber Lake|Coffee Lake|Whiskey Lake|Comet Lake|Cascade Lake|Cooper Lake|Ice Lake|Tiger Lake|Rocket Lake|Jasper Lake|Lakefield|Alder Lake|Raptor Lake|Amston Lake|Meteor Lake|Arrow Lake|Lunar Lake|Panther Lake|Wildcat Lake|Bartlett Lake|Sapphire Rapids|Emerald Rapids|Granite Rapids|Sierra Forest|Clearwater Forest|Poulson|Kittson)\b/i;
+  /^(?:Nehalem|Westmere|Bloomfield|Lynnfield|Clarksfield|Clarkdale|Arrandale|Gulftown|Jasper Forest|Sandy Bridge|Ivy Bridge|Gladden|Haswell|Crystal Well|Devil's Canyon|Broadwell|Hewitt Lake|Skylake|Kaby Lake|Amber Lake|Coffee Lake|Whiskey Lake|Comet Lake|Cascade Lake|Cooper Lake|Ice Lake|Tiger Lake|Rocket Lake|Jasper Lake|Lakefield|Alder Lake|Twin Lake|Raptor Lake|Amston Lake|Meteor Lake|Arrow Lake|Lunar Lake|Panther Lake|Wildcat Lake|Bartlett Lake|Sapphire Rapids|Emerald Rapids|Granite Rapids|Sierra Forest|Clearwater Forest|Poulson|Kittson)\b/i;
+
+/** The last level of all of these is L3, and the pages of the newest ones have no code name yet. */
+const L3_MODELS = /\bCore Ultra\b|\bXeon 6\d{3}P\b/i;
 
 /**
  * Processors whose "L2 Cache" is their last level: other records of the code name (Skylake,
@@ -25,6 +28,7 @@ export function cache(
   text: string | undefined,
   totalL2: string | undefined,
   codeName: string | undefined,
+  model: string | undefined,
   context: MapContext
 ): PartDraft["processor_cache"] {
   const L2_cache = megabytes(totalL2)[0];
@@ -41,7 +45,8 @@ export function cache(
     return { L2_cache };
   }
   if (written === "L2" || (!written && L2_CODE_NAMES.test(name))) return { L2_cache: size };
-  if (written === "L3" || L3_CODE_NAMES.test(name)) return { L2_cache, L3_cache: size };
+  const isNew = !codeName && L3_MODELS.test(model?.replace(/[®™]/g, "") ?? "");
+  if (written === "L3" || L3_CODE_NAMES.test(name) || isNew) return { L2_cache, L3_cache: size };
 
   context.issue("processor_cache", "cache of unknown level", text);
   return { L2_cache };
