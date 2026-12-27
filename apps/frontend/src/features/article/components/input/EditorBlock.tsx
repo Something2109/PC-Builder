@@ -70,8 +70,11 @@ export function EditorBlock({ node, store }: EditorBlockProps) {
   const handleUpdateImage = (val: { src: string; caption: string }) => {
     store.setNodeItem(node.getId(), {
       type: ContentName.Image,
-      src: val.src,
-      caption: val.caption,
+      ...val,
+      // The description is of that picture, not of the next one
+      ...(item.type === ContentName.Image && item.src === val.src && item.alt
+        ? { alt: item.alt }
+        : {}),
     });
   };
 

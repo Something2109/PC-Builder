@@ -141,7 +141,12 @@ export class ArticleService {
     const instance = await this.articleModel.findByPk(id);
     if (!instance) return null;
 
-    const updates: Partial<ArticleModel> = { ...dto } as any;
+    const updates: Partial<ArticleModel> = {
+      ...dto,
+      // The whole article is replaced: what is left out was taken away.
+      cover: dto.cover ?? null,
+      icon: dto.icon ?? null,
+    } as any;
 
     if (dto.status === ArticleStatus.Published && instance.status !== ArticleStatus.Published) {
       updates.publishedAt = new Date();

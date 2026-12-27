@@ -184,6 +184,18 @@ describeOnMySQL("ArticleService", () => {
     });
   });
 
+  it("takes the cover and the icon away when they are left out of the update", async () => {
+    const { id } = await service.create(dto({ cover: "/images/a.webp", icon: "🧠" }));
+
+    const updated = await service.update(id, dto());
+
+    for (const article of [updated, await service.getByIdOrSlug(id)]) {
+      expect(article).toMatchObject({ id });
+      expect(article).not.toHaveProperty("cover");
+      expect(article).not.toHaveProperty("icon");
+    }
+  });
+
   it("opens the oldest articles by their id until they are saved, which gives them a slug", async () => {
     await service.create(dto({ title: "Old Article" }));
     await insert({ id: OLD_ID, title: "Old Article", status: ArticleStatus.Draft });
