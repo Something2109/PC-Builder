@@ -6,7 +6,7 @@ export type ArticleTreeItemData =
   | { type: ContentName.Paragraph; content: string }
   | { type: ContentName.Section; title: string }
   | { type: ContentName.List; symbol: string }
-  | { type: ContentName.Image; src: string; caption: string };
+  | { type: ContentName.Image; src: string; alt?: string; caption: string };
 
 export function mapContentToTreeNodes(
   contents: Content[]

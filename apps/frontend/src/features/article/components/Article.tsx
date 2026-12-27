@@ -12,6 +12,7 @@ import axiosInstance from "@/lib/axios";
 import { mergeClass } from "@/ui/mergeClass";
 import { isTopic } from "@/utils/topics";
 
+import { Cover } from "./display/Cover";
 import { List } from "./display/List";
 import { Paragraph } from "./display/Paragraph";
 import { Picture } from "./display/Picture";
@@ -168,30 +169,35 @@ function ArticleComponent({ article }: { article: Article }) {
     }
   };
 
-  const formattedDate = new Date(article.createdAt).toLocaleDateString(locale, {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  });
+  const formattedDate = new Date(article.publishedAt ?? article.createdAt).toLocaleDateString(
+    locale,
+    {
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+    }
+  );
 
   return (
     <article className="w-full max-w-6xl mx-auto my-6 px-1 md:px-4">
       {/* Cover Header */}
-      <div className="relative w-full h-50 md:h-75 rounded-3xl overflow-hidden shadow-md group">
-        {article.cover ? (
-          <img
-            src={article.cover}
-            alt={t("cover")}
-            className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-          />
-        ) : (
-          <div className="w-full h-full bg-accent flex items-center justify-center">
-            <span className="text-on-accent font-mono tracking-widest text-sm select-none">
-              PC BUILDER HUB
-            </span>
-          </div>
-        )}
-        <div className="absolute inset-0 bg-wellar-to-t from-black/20 to-transparent" />
+      <div className="relative w-full h-50 md:h-75 group">
+        {/* Only the cover is cut at the round corners: the icon goes over its edge. */}
+        <div className="relative w-full h-full rounded-3xl overflow-hidden shadow-md">
+          {article.cover ? (
+            <Cover
+              cover={article.cover}
+              alt={t("cover")}
+              className="transition-transform duration-700 group-hover:scale-105"
+            />
+          ) : (
+            <div className="w-full h-full bg-accent flex items-center justify-center">
+              <span className="text-on-accent font-mono tracking-widest text-sm select-none">
+                PC BUILDER HUB
+              </span>
+            </div>
+          )}
+        </div>
 
         {/* Page Icon (Emoji Overlay) */}
         {article.icon && (

@@ -4,6 +4,8 @@ import React, { useState, useRef } from "react";
 
 import { useImageUpload } from "@/hooks/useImageUpload";
 
+import { Cover } from "../display/Cover";
+
 const PRESET_COVERS = [
   "linear-gradient(to right, #8b5cf6, #6366f1)", // Indigo Purple
   "linear-gradient(to right, #f97316, #ec4899)", // Pink Sunset
@@ -43,11 +45,7 @@ export function CoverInput({ value, onChange }: CoverInputProps) {
   return (
     <div className="w-full h-full rounded-3xl overflow-hidden bg-well border border-border shadow-inner group relative">
       {value ? (
-        value.startsWith("linear-gradient") ? (
-          <div className="w-full h-full" style={{ background: value }} />
-        ) : (
-          <img src={value} alt="Cover" className="w-full h-full object-cover" />
-        )
+        <Cover cover={value} alt="Cover" />
       ) : (
         <div className="w-full h-full bg-well flex items-center justify-center border-2 border-dashed border-border rounded-3xl">
           <span className="text-sm text-muted">No cover image</span>

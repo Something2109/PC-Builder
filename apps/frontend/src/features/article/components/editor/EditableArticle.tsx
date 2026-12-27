@@ -11,7 +11,7 @@ import { Name as ProductName, Label as ProductLabel } from "@pc-builder/shared/p
 import { useForm } from "@tanstack/react-form";
 import { useRef, useMemo } from "react";
 
-import { AutoGrowingTextArea, OptionSelect } from "@/ui/Input";
+import { AutoGrowingTextArea } from "@/ui/Input";
 import { GenericItemTreeStore } from "@/utils/tree";
 
 import {
@@ -19,7 +19,7 @@ import {
   mapContentToTreeNodes,
   mapTreeNodesToContent,
 } from "../../utils/articleTreeMapper";
-import { CoverInput, EmojiInput, SubmitBar, TopicInput } from "../form/";
+import { ChoiceGroup, CoverInput, EmojiInput, SubmitBar, TopicInput } from "../form/";
 import { ContentListInput } from "../input";
 
 const extractArticleBasicInfo = (article: Article) => {
@@ -67,10 +67,14 @@ function EditableArticle({
     validators: {
       onChange: ({ value }) => {
         const res = ArticleBasicInfoSchema.safeParse(value);
-        if (!res.success) {
-          return res.error.issues[0]?.message;
-        }
-        return undefined;
+        if (res.success) return undefined;
+
+        // By field, so that each message is drawn under its input
+        return {
+          fields: Object.fromEntries(
+            res.error.issues.map(({ path, message }) => [path.join("."), message])
+          ),
+        };
       },
     },
     onSubmit: async ({ value }) => {
@@ -87,8 +91,19 @@ function EditableArticle({
     },
   });
 
+  const canvasRef = useRef<HTMLDivElement>(null);
+
+  const handleSubmit = async (status: ArticleStatus) => {
+    submitStatusRef.current = status;
+    await form.handleSubmit();
+
+    // The input with the error can be far above the button
+    const invalid = Object.entries(form.state.fieldMeta).find(([, meta]) => meta?.errors.length);
+    if (invalid) canvasRef.current?.querySelector<HTMLElement>(`[name="${invalid[0]}"]`)?.focus();
+  };
+
   return (
-    <div className="w-full max-w-none my-6 px-4 md:px-12 pb-24">
+    <div ref={canvasRef} className="w-full max-w-none my-6 px-4 md:px-12 pb-24">
       {/* Editor Cover area */}
       <div className="relative w-full h-50 md:h-65">
         <form.Subscribe selector={(state) => state.values.cover}>
@@ -129,15 +144,11 @@ function EditableArticle({
             <form.Field name="part">
               {(field) => (
                 <div>
-                  <OptionSelect
-                    name={field.name}
-                    value={field.state.value?.[0] ?? ""}
-                    onChange={(e: React.ChangeEvent<HTMLSelectElement>) =>
-                      field.handleChange(e.target.value ? [e.target.value] : [])
-                    }
+                  <ChoiceGroup
+                    label="Part Category"
                     options={PRODUCT_OPTIONS}
-                    placeholder="Select a part category"
-                    className="min-w-0 sm:min-w-45"
+                    value={field.state.value ?? []}
+                    onChange={field.handleChange}
                   />
                   {field.state.meta.errors.length > 0 && (
                     <div className="text-danger text-xs font-semibold mt-1">
@@ -208,10 +219,7 @@ function EditableArticle({
             status={isNew ? undefined : article.status}
             isSaving={isSaving}
             onDelete={onDelete}
-            onSubmit={(status) => {
-              submitStatusRef.current = status;
-              form.handleSubmit();
-            }}
+            onSubmit={handleSubmit}
           />
         )}
       </form.Subscribe>

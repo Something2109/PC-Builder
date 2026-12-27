@@ -11,6 +11,8 @@ import { ColumnWrapper, RowWrapper } from "@/ui/Layout/FlexWrapper";
 import { mergeClass } from "@/ui/mergeClass";
 import { isTopic } from "@/utils/topics";
 
+import { Cover } from "./display/Cover";
+
 const max_char = 180;
 
 function ArticleLink({
@@ -22,11 +24,14 @@ function ArticleLink({
   const locale = useLocale();
   const href = `/article/${summary.slug || summary.id}`;
 
-  const formattedDate = new Date(summary.createdAt).toLocaleDateString(locale, {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
+  const formattedDate = new Date(summary.publishedAt ?? summary.createdAt).toLocaleDateString(
+    locale,
+    {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+    }
+  );
 
   return (
     <Link
@@ -40,10 +45,10 @@ function ArticleLink({
       {/* Thumbnail Container */}
       <div className="relative w-full md:w-48 lg:w-56 shrink-0 aspect-video md:aspect-[4/3] rounded-xl overflow-hidden bg-well border border-border">
         {summary.cover ? (
-          <img
-            src={summary.cover}
+          <Cover
+            cover={summary.cover}
             alt={summary.title}
-            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+            className="transition-transform duration-500 group-hover:scale-105"
           />
         ) : (
           <div className="w-full h-full bg-accent flex items-center justify-center">

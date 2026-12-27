@@ -1,6 +1,8 @@
 import type { GenericTreeStore, GenericFlattenItemTreeNode } from "../utils/tree";
 
 import {
+  type FeatureImplementation,
+  type HotkeysCoreDataRef,
   hotkeysCoreFeature,
   syncDataLoaderFeature,
   dragAndDropFeature,
@@ -9,6 +11,28 @@ import {
 } from "@headless-tree/core";
 import { useTree } from "@headless-tree/react";
 import { useEffect, useSyncExternalStore } from "react";
+
+/**
+ * The hotkeys of the library, which only leaves the keys to an `<input>`: in a `<textarea>`,
+ * the arrows, Home and End would move between the items and not in the text.
+ */
+const hotkeysOutsideTextFeature: FeatureImplementation = {
+  ...hotkeysCoreFeature,
+  onTreeMount: (tree, element) => {
+    hotkeysCoreFeature.onTreeMount?.(tree, element);
+
+    const { current } = tree.getDataRef<HotkeysCoreDataRef>();
+    const handler = current.keydownHandler;
+    if (!handler) return;
+
+    element.removeEventListener("keydown", handler);
+    // The feature removes the handler it finds here when the tree is unmounted
+    current.keydownHandler = (e) => {
+      if (!(e.target instanceof HTMLTextAreaElement)) handler(e);
+    };
+    element.addEventListener("keydown", current.keydownHandler);
+  },
+};
 
 export interface UseGenericTreeOptions<T> {
   indent?: number;
@@ -42,7 +66,7 @@ export function useGenericTree<T>(
     },
     features: [
       syncDataLoaderFeature,
-      hotkeysCoreFeature,
+      hotkeysOutsideTextFeature,
       dragAndDropFeature,
       keyboardDragAndDropFeature,
     ],
@@ -52,7 +76,10 @@ export function useGenericTree<T>(
     }),
     canDrop: (items, target) => {
       const targetId = target.item.getId();
-      if (!treeStore.getNode(targetId)) return false;
+      const node = treeStore.getNode(targetId);
+      if (!node) return false;
+      // An item which is not a folder never shows its children, so they would be lost
+      if (targetId !== treeStore.root.id && !isItemFolder(node)) return false;
 
       return !items.some((dragged) => {
         const draggedId = dragged.getId();
