@@ -1,3 +1,4 @@
+import { ArticleUpdate } from "@pc-builder/shared/article";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 
@@ -12,7 +13,7 @@ export function useUpdateArticle() {
   const mutation = useMutation<
     { id: string; slug?: string },
     unknown,
-    { id: string; payload: unknown }
+    { id: string; payload: ArticleUpdate }
   >({
     mutationFn: async ({ id, payload }) => {
       const response = await axiosInstance.put(`/article/${id}`, payload);

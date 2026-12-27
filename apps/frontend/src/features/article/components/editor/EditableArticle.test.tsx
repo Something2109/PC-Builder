@@ -8,11 +8,15 @@ import { EditableArticle } from "./EditableArticle";
 const back = vi.hoisted(() => vi.fn());
 vi.mock("next/navigation", () => ({ useRouter: () => ({ back }) }));
 
+vi.mock("@/features/auth/hooks/useAuth", () => ({ useAuth: () => ({ id: "u1" }) }));
+
 const article: Article = {
   ...{ id: "67ace10589ccd1654816748e", slug: "a-guide", title: "A guide", standfirst: "First" },
   ...{ author: "admin", topic: ["guide"], part: ["ram", "psu"], views: 0, content: [] },
   ...{ status: ArticleStatus.Published, createdAt: new Date() },
 };
+
+beforeEach(() => localStorage.clear());
 
 function draw(values: Partial<Article> = {}) {
   const onSubmit = vi.fn(async () => {});
