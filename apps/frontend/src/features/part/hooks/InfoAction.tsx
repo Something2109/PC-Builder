@@ -15,7 +15,8 @@ export function useInfoAction(path: string, info: Information.Name, defaultValue
     Partial<Part.DTO[typeof info]> | null,
     Partial<Part.DTO[typeof info]> | null
   >(async (prev, raw) => {
-    const operation = prev ? (raw ? "save" : "delete") : "add";
+    const isEmpty = !raw || (Array.isArray(raw) && raw.length === 0);
+    const operation = prev ? (isEmpty ? "delete" : "save") : "add";
 
     setError(null);
     if (!confirm(`Are you sure you want to ${operation} ${label.current} info?`)) return prev;

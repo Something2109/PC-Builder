@@ -9,6 +9,7 @@ interface DynamicSchemaFormProps<T extends Record<string, unknown> = Record<stri
   pending: boolean;
   defaultValue: T;
   onSubmit: (value: T) => void;
+  onDelete?: () => void;
 }
 
 export function DynamicSchemaForm<T extends Record<string, unknown> = Record<string, unknown>>({
@@ -17,6 +18,7 @@ export function DynamicSchemaForm<T extends Record<string, unknown> = Record<str
   pending,
   defaultValue,
   onSubmit,
+  onDelete,
 }: DynamicSchemaFormProps<T>) {
   const schemaName = schema?.constructor?.name;
 
@@ -28,6 +30,7 @@ export function DynamicSchemaForm<T extends Record<string, unknown> = Record<str
         pending={pending}
         defaultValue={defaultValue}
         onSubmit={onSubmit}
+        onDelete={onDelete}
       />
     );
   }

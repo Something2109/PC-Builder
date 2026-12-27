@@ -55,6 +55,24 @@ describeOnMySQL("Migrations on MySQL", () => {
     }
   });
 
+  it("deletes only the information which is given as null, or as an empty list", async () => {
+    const infos = Mapping.Info[Products.MAIN];
+    const { id } = await create(Products.MAIN, "Board without", {
+      mainboard_spec: { socket: "AM5", chipset: null },
+      mainboard_power: [{ type: "ATX Main 20 + 4 pin", count: 1 }],
+    });
+
+    const withoutPower = await service.set(id, { mainboard_power: [] }, infos);
+    expect(withoutPower.mainboard_power).toEqual([]);
+    expect(withoutPower.mainboard_spec).toMatchObject({ socket: "AM5", chipset: null });
+
+    const withoutSpec = await service.set(id, { mainboard_spec: null }, infos);
+    expect(withoutSpec).toMatchObject({ name: "Board without", mainboard_spec: null });
+
+    // The other tests look for what is left in the tables
+    await service.delete(id);
+  });
+
   it("keeps the capacity of a hard drive of several terabytes", async () => {
     const { id } = await create(Products.HDD, "Drive", { hdd_spec: { capacity: 24576 } });
 

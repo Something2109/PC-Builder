@@ -3,9 +3,8 @@ import { ComponentType, FC, TableHTMLAttributes, startTransition } from "react";
 import { z, ZodType } from "zod";
 
 import { ArrayForm, ArrayFormApi, FieldApi, FormApi, FormOptions } from "@/type/form";
-import { Button } from "@/ui/Button";
-import { RowWrapper } from "@/ui/Layout/FlexWrapper";
 
+import { FormActions } from "./FormActions";
 import { Table } from "./Table";
 
 export type InputFormComponent<T extends object> = FC<InputFormProps<T>>;
@@ -14,6 +13,7 @@ export type InputFormProps<T extends object> = Readonly<{
   pending: boolean;
   defaultValue: T;
   onSubmit: (value: T) => void;
+  onDelete?: () => void;
 }> &
   Omit<TableHTMLAttributes<HTMLTableElement>, "defaultValue" | "onSubmit">;
 
@@ -39,7 +39,13 @@ export function GenericInputForm<Form extends object>(
   InputComponent: InputFieldComponent<Form>,
   Schema: StandardSchemaV1<Form>
 ): InputFormComponent<Form> {
-  const InputField = ({ pending, defaultValue, onSubmit, ...props }: InputFormProps<Form>) => {
+  const InputField = ({
+    pending,
+    defaultValue,
+    onSubmit,
+    onDelete,
+    ...props
+  }: InputFormProps<Form>) => {
     const form = useGenericForm({
       defaultValues: defaultValue,
       onSubmit: ({ value }) => startTransition(() => onSubmit(value)),
@@ -49,18 +55,7 @@ export function GenericInputForm<Form extends object>(
     return (
       <form action={() => form.handleSubmit()} className="flex flex-col gap-1 w-full">
         <InputComponent form={form} {...props} />
-        {pending ? (
-          <p className="button border-0">Saving...</p>
-        ) : (
-          <RowWrapper>
-            <Button type="button" onClick={() => form.handleSubmit()}>
-              Delete
-            </Button>
-            <Button type="submit" className="w-full" disabled={pending}>
-              Save
-            </Button>
-          </RowWrapper>
-        )}
+        <FormActions pending={pending} onDelete={onDelete} />
       </form>
     );
   };
@@ -111,7 +106,7 @@ export function GenericListInputForm<Item extends object>(
     ArrayForm<Item>
   >;
 
-  const InputField = ({ pending, defaultValue, onSubmit, ..._props }: InputFormProps<Item[]>) => {
+  const InputField = ({ pending, defaultValue, onSubmit, onDelete }: InputFormProps<Item[]>) => {
     const form = useGenericForm<ArrayForm<Item>>({
       defaultValues: { items: defaultValue },
       onSubmit: ({ value }) => startTransition(() => onSubmit(value.items)),
@@ -121,18 +116,7 @@ export function GenericListInputForm<Item extends object>(
     return (
       <form action={() => form.handleSubmit()} className="flex flex-col gap-1 w-full">
         <InputComponent form={form} />
-        {pending ? (
-          <p className="button border-0">Saving...</p>
-        ) : (
-          <RowWrapper>
-            <Button type="button" onClick={() => form.handleSubmit()}>
-              Delete
-            </Button>
-            <Button type="submit" className="w-full" disabled={pending}>
-              Save
-            </Button>
-          </RowWrapper>
-        )}
+        <FormActions pending={pending} onDelete={onDelete} />
       </form>
     );
   };
