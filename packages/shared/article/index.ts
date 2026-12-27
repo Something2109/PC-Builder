@@ -153,8 +153,6 @@ const UniqueContentArray = ContentArray.superRefine((contents, ctx) => {
 export const ArticleBasicInfoSchema = z.object({
   title: Primitive.String.min(3, "Title must be at least 3 characters"),
   standfirst: Primitive.String,
-  /** The name which is shown. Without one, the article keeps the one it has. */
-  author: z.string().trim().max(255, "The author must be at most 255 characters").optional(),
   cover: z.string().optional(),
   icon: z.string().optional(),
   topic: z.array(z.string()).default([]),

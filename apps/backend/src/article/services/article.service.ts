@@ -166,15 +166,16 @@ export class ArticleService {
   /**
    * Create the article with the following DTO.
    * @param dto The article creation DTO.
+   * @param author The name to sign the article with.
    * @returns The new article object.
    */
-  async create(dto: ArticleDto): Promise<Article> {
+  async create(dto: ArticleDto, author?: string): Promise<Article> {
     const slug = await this.createSlug(dto.title);
 
     const instance = await this.articleModel.create({
       ...dto,
       // Without a name, the default of the model
-      author: dto.author || undefined,
+      author,
       // The DTO accepts any string; the model rejects unknown parts on save.
       part: dto.part as Products[],
       slug,
@@ -198,7 +199,7 @@ export class ArticleService {
 
     const updates: Partial<ArticleModel> = {
       ...dto,
-      author: dto.author || instance.author,
+      author: instance.author,
       // The whole article is replaced: what is left out was taken away.
       cover: dto.cover ?? null,
       icon: dto.icon ?? null,

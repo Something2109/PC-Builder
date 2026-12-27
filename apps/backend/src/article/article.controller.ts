@@ -13,7 +13,8 @@ import {
 import * as API from "@pc-builder/shared/API";
 import { ArticleDto, ArticleDtoSchema, ArticleStatus } from "@pc-builder/shared/article";
 import { EditorRoles } from "@pc-builder/shared/user";
-import { AuthSession, Role } from "src/utils/role/role.decorator";
+import { UserService } from "src/user/user.service";
+import { AuthSession, AuthUser, Role } from "src/utils/role/role.decorator";
 import { ZodValidationPipe } from "src/utils/utils.modules";
 
 import { QueryFilterPipe, ArticleFilter } from "./article.pipe";
@@ -32,7 +33,10 @@ function isEditor(session?: API.Session) {
 
 @Controller("article")
 export class ArticleController {
-  constructor(private articleService: ArticleService) {}
+  constructor(
+    private articleService: ArticleService,
+    private userService: UserService
+  ) {}
 
   @Get()
   async listArticles(
@@ -69,8 +73,8 @@ export class ArticleController {
 
   @Role(...EditorRoles)
   @Post()
-  async createArticle(@Body(CreateValidator) dto: ArticleDto) {
-    return this.articleService.create(dto);
+  async createArticle(@Body(CreateValidator) dto: ArticleDto, @AuthUser("id") userId: string) {
+    return this.articleService.create(dto, await this.userService.getDisplayName(userId));
   }
 
   // RESTful PUT endpoint

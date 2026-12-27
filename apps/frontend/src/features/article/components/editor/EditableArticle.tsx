@@ -12,7 +12,7 @@ import { useForm } from "@tanstack/react-form";
 import { useMemo, useRef, useState } from "react";
 
 import { useLeaveWarning } from "@/hooks/useLeaveWarning";
-import { AutoGrowingTextArea, Input } from "@/ui/Input";
+import { AutoGrowingTextArea } from "@/ui/Input";
 import { GenericItemTreeStore } from "@/utils/tree";
 
 import {
@@ -27,7 +27,6 @@ const extractArticleBasicInfo = (article: Article) => {
   const info: ArticleBasicInfo = {
     title: article.title ?? "",
     standfirst: article.standfirst ?? "",
-    author: article.author,
     cover: article.cover,
     icon: article.icon,
     topic: article.topic,
@@ -166,30 +165,6 @@ function EditableArticle({
               )}
             </form.Field>
           </div>
-
-          <form.Field name="author">
-            {(field) => (
-              <div className="flex flex-wrap items-center gap-1.5">
-                <label htmlFor="article-author" className="text-muted font-semibold">
-                  Author:
-                </label>
-                <Input
-                  id="article-author"
-                  name={field.name}
-                  value={field.state.value ?? ""}
-                  onBlur={field.handleBlur}
-                  onChange={(e) => field.handleChange(e.target.value)}
-                  placeholder="The name to show"
-                  className="w-56"
-                />
-                {field.state.meta.errors.length > 0 && (
-                  <div className="text-danger text-xs font-semibold">
-                    {field.state.meta.errors.join(", ")}
-                  </div>
-                )}
-              </div>
-            )}
-          </form.Field>
         </div>
 
         {/* Title */}

@@ -1,7 +1,8 @@
 import { ForbiddenException, NotFoundException } from "@nestjs/common";
 import { Session, Tokens } from "@pc-builder/shared/API";
-import { ArticleStatus } from "@pc-builder/shared/article";
+import { ArticleDto, ArticleDtoSchema, ArticleStatus } from "@pc-builder/shared/article";
 import { Roles } from "@pc-builder/shared/user";
+import { UserService } from "src/user/user.service";
 
 import { ArticleController } from "./article.controller";
 import { ArticleService } from "./services/article.service";
@@ -13,8 +14,13 @@ describe("ArticleController access to unpublished articles", () => {
   const articleService = {
     list: jest.fn().mockResolvedValue([]),
     getByIdOrSlug: jest.fn().mockResolvedValue({ id: "a" }),
+    create: jest.fn(),
   };
-  const controller = new ArticleController(articleService as unknown as ArticleService);
+  const userService = { getDisplayName: jest.fn().mockResolvedValue("Lan Anh") };
+  const controller = new ArticleController(
+    articleService as unknown as ArticleService,
+    userService as unknown as UserService
+  );
   const page = { page: 1, limit: 10 };
 
   beforeEach(() => jest.clearAllMocks());
@@ -43,6 +49,16 @@ describe("ArticleController access to unpublished articles", () => {
 
       expect(articleService.list).toHaveBeenCalledWith({ ...page, status: ArticleStatus.Draft });
     });
+  });
+
+  it("signs a new article with the name of who sends it, not with one of the request", async () => {
+    const body = { title: "Title", standfirst: "", content: [], author: "Someone else" };
+    const dto: ArticleDto = ArticleDtoSchema.parse(body);
+    await controller.createArticle(dto, "user-id");
+
+    expect(dto).not.toHaveProperty("author");
+    expect(userService.getDisplayName).toHaveBeenCalledWith("user-id");
+    expect(articleService.create).toHaveBeenCalledWith(dto, "Lan Anh");
   });
 
   describe("get", () => {

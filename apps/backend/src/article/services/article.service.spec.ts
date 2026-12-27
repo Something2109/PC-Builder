@@ -168,19 +168,12 @@ describeOnMySQL("ArticleService", () => {
     });
   });
 
-  describe("the author", () => {
-    it("is the one which was written, or else admin", async () => {
-      expect((await service.create(dto({ author: "Lan Anh" }))).author).toBe("Lan Anh");
-      expect((await service.create(dto({ author: "" }))).author).toBe("admin");
-    });
+  it("keeps the name of who made the article, whoever changes it", async () => {
+    const { id, author } = await service.create(dto(), "Lan Anh");
+    expect(author).toBe("Lan Anh");
 
-    it("is kept when an update leaves it out", async () => {
-      const { id } = await service.create(dto({ author: "Lan Anh" }));
-
-      expect(await service.update(id, dto())).toMatchObject({ author: "Lan Anh" });
-      expect(await service.update(id, dto({ author: "" }))).toMatchObject({ author: "Lan Anh" });
-      expect(await service.update(id, dto({ author: "Minh" }))).toMatchObject({ author: "Minh" });
-    });
+    const changes = { ...dto(), author: "Someone else" };
+    expect(await service.update(id, changes)).toMatchObject({ author: "Lan Anh" });
   });
 
   describe("getByIdOrSlug", () => {
