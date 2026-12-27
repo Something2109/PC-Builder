@@ -117,14 +117,16 @@ const Case: MapperSource = {
 
     // The size without the feet comes first when the page has both
     const bodySize = read(record, /^Dimensions?\s*\(w\/o/i);
-    const size = read(record, /^Dimensions?(?:\s*\(with .*)?$/i) ?? bodySize;
+    const firstSize = read(record, /^Dimensions?(?:\s*\(with .*)?$/i);
+    // The first one is of the screen, when the case has one
+    const size = read(record, /^Dimension \(2\)$/) ?? firstSize ?? bodySize;
 
     return {
       ...names(modelName(record.text("Model"))),
       ...links(record),
       [Infos.CASE_SPEC]: {
         ...caseSize(size, boards.replace(/XL-ATX/g, ""), context),
-        expansion_slot: number(read(record, /^(?:PCI )?Expansion Slots?$/i)),
+        expansion_slot: number(read(record, /^(?:PCI )?Expansion S(?:lo|ol)ts?$/i)),
         max_cooler_height: coolerHeight(
           read(record, /CPU (?:Air )?Cooler/i) ?? inBoth("cpu cooler"),
           context

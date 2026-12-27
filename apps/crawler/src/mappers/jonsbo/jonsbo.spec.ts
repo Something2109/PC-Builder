@@ -163,6 +163,22 @@ describe("Jonsbo cases", () => {
     ]);
   });
 
+  it("does not take the size of the screen of a case for its own", () => {
+    const { part } = map(Case, "D41MESHSCREENBlack", {
+      ...d41,
+      Model: "D41 MESH SCREEN Black",
+      Dimension: "24.6mm(W) * 131.7mm(H) * 205.3mm(L)",
+      "Dimension (2)": d41.Dimension,
+    });
+    expect(part.case_spec).toMatchObject({ width: 205, height: 407, length: 452 });
+  });
+
+  it("reads the slots whose title has a typing error", () => {
+    const { "PCI expansion slots": slots, ...raw } = d41;
+    const { part } = map(Case, "T8", { ...raw, "Expansion Solt": slots });
+    expect(part.case_spec).toMatchObject({ expansion_slot: 7 });
+  });
+
   it("maps an old case whose fans can be replaced by radiators", () => {
     const { part, issues, unread } = map(Case, "umx3black", {
       Model: "UMX3 black (Window version)",
