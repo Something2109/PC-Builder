@@ -7,7 +7,7 @@ import { GenericFilterBar, FilterMapping } from "../utils/Filter";
 import ScrollSelect from "./ScrollSelect";
 
 const Components: FilterMapping<GPU.Filter> = {
-  base_frequency: ({ value: _, defaultValue, ...props }) => (
+  base_frequency: ({ defaultValue, ...props }) => (
     <UnitMinMaxRangeInput
       Unit={FrequencyUnits}
       defaultUnit="MHz"
@@ -17,7 +17,7 @@ const Components: FilterMapping<GPU.Filter> = {
       {...props}
     />
   ),
-  boost_frequency: ({ value: _, defaultValue, ...props }) => (
+  boost_frequency: ({ defaultValue, ...props }) => (
     <UnitMinMaxRangeInput
       Unit={FrequencyUnits}
       defaultUnit="MHz"
@@ -27,7 +27,7 @@ const Components: FilterMapping<GPU.Filter> = {
       {...props}
     />
   ),
-  memory_size: ({ value: _, defaultValue, ...props }) => (
+  memory_size: ({ defaultValue, ...props }) => (
     <UnitMinMaxRangeInput
       Unit={MemoryUnits}
       defaultUnit="GB"
@@ -47,7 +47,7 @@ const Components: FilterMapping<GPU.Filter> = {
       placeholder="selectMemoryType"
     />
   ),
-  tdp: ({ value: _, defaultValue, ...props }) => (
+  tdp: ({ defaultValue, ...props }) => (
     <MinMaxRangeInput min={defaultValue?.[0]} max={defaultValue?.[1]} {...props} />
   ),
 };

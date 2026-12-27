@@ -4,7 +4,7 @@ import React, { useRef } from "react";
 
 import { ArrayFormApi } from "@/type/form";
 import { Button, DeleteButton } from "@/ui/Button";
-import { Input, OptionSelect } from "@/ui/Input";
+import { Input, NumberInput, OptionSelect } from "@/ui/Input";
 
 import { Table } from "../utils/Table";
 import { GenericListInputForm } from "../utils/TanstackForm";
@@ -59,11 +59,10 @@ function Component({
                   <Table.Cell className="relative">
                     <form.Field name={`items[${index}].count`}>
                       {(subField) => (
-                        <Input
-                          type="number"
+                        <NumberInput
                           name={subField.name}
-                          value={subField.state.value ?? 0}
-                          onChange={(e) => subField.handleChange(Number(e.target.value))}
+                          value={subField.state.value}
+                          onChange={subField.handleChange}
                         />
                       )}
                     </form.Field>

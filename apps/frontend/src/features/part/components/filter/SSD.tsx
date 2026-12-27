@@ -27,7 +27,7 @@ const Components: FilterMapping<SSD.Filter> = {
       placeholder="selectSSDFormFactor"
     />
   ),
-  capacity: ({ value: _, defaultValue, ...props }) => (
+  capacity: ({ defaultValue, ...props }) => (
     <UnitMinMaxRangeInput
       Unit={MemoryUnits}
       defaultUnit="GB"
@@ -47,7 +47,7 @@ const Components: FilterMapping<SSD.Filter> = {
       placeholder="selectInterface"
     />
   ),
-  read_speed: ({ value: _, defaultValue, ...props }) => (
+  read_speed: ({ defaultValue, ...props }) => (
     <UnitMinMaxRangeInput
       Unit={MemorySpeedUnit}
       defaultUnit="MB/s"
@@ -57,7 +57,7 @@ const Components: FilterMapping<SSD.Filter> = {
       {...props}
     />
   ),
-  write_speed: ({ value: _, defaultValue, ...props }) => (
+  write_speed: ({ defaultValue, ...props }) => (
     <UnitMinMaxRangeInput
       Unit={MemorySpeedUnit}
       defaultUnit="MB/s"

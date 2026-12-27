@@ -1,28 +1,68 @@
 "use client";
 
 import { UnitInterface } from "@pc-builder/shared/Units";
-import { ChangeEvent, DetailedHTMLProps, InputHTMLAttributes, useCallback, useRef } from "react";
+import { DetailedHTMLProps, InputHTMLAttributes, useState } from "react";
 
 import { RowWrapper } from "../Layout/FlexWrapper";
 import { mergeClass } from "../mergeClass";
-import { defaultStyle, cleanEvent } from "./base";
+import { defaultStyle } from "./base";
 
 export type InputProps = DetailedHTMLProps<InputHTMLAttributes<HTMLInputElement>, HTMLInputElement>;
 
-export function Input({ className, onChange, ...rest }: InputProps) {
-  return (
-    <input
-      className={mergeClass(defaultStyle, className)}
-      onChange={(e) => cleanEvent(e, onChange)}
-      {...rest}
-    />
-  );
+export function Input({ className, ...rest }: InputProps) {
+  return <input className={mergeClass(defaultStyle, className)} {...rest} />;
 }
 
-export function SuffixInput({ suffix, ...rest }: { suffix: string } & InputProps) {
+export type NumberInputProps = Omit<
+  InputProps,
+  "type" | "value" | "defaultValue" | "onChange" | "onBlur"
+> & {
+  value: number | null | undefined;
+  /** Null when the input is empty. */
+  onChange: (value: number | null) => void;
+};
+
+/**
+ * The text of an input which holds a number. What is being written ("3.", "3500 MHz") stays as
+ * it is until the input is left, or the value is changed elsewhere.
+ *
+ * @param parse Reads the number of a text: null when it has none, undefined when it is not one.
+ */
+function useNumberText(
+  { value = null, onChange }: Pick<NumberInputProps, "value" | "onChange">,
+  parse: (text: string) => number | null | undefined,
+  format: (value: number) => string
+) {
+  const [draft, setDraft] = useState<{ text: string; value: number | null } | null>(null);
+  const formatted = value === null ? "" : format(value);
+
+  return {
+    value: draft && draft.value === value ? draft.text : formatted,
+    onChange: (e: React.ChangeEvent<HTMLInputElement>) => {
+      const text = e.target.value;
+      const next = parse(text);
+      setDraft({ text, value: next === undefined ? value : next });
+      if (next !== undefined) onChange(next);
+    },
+    onBlur: () => setDraft(null),
+  };
+}
+
+const parseNumber = (text: string) => {
+  if (!text.trim()) return null;
+  const number = Number(text);
+  return Number.isNaN(number) ? undefined : number;
+};
+
+export function NumberInput({ value, onChange, ...rest }: NumberInputProps) {
+  const text = useNumberText({ value, onChange }, parseNumber, String);
+  return <Input type="number" step="any" {...rest} {...text} />;
+}
+
+export function SuffixInput({ suffix, ...rest }: { suffix: string } & NumberInputProps) {
   return (
     <RowWrapper className="items-center gap-2 w-full">
-      <Input {...rest} />
+      <NumberInput {...rest} />
       <span className="text-sm font-semibold text-text/65 whitespace-nowrap bg-border/40 px-3 py-1.5 rounded-xl border border-border/60">
         {suffix}
       </span>
@@ -30,73 +70,22 @@ export function SuffixInput({ suffix, ...rest }: { suffix: string } & InputProps
   );
 }
 
+/** A number in the {@link defaultUnit}, which can be written in any of the units. */
 export function UnitInput<T extends string>({
   Unit,
   defaultUnit,
-  name,
-  defaultValue,
+  value,
   onChange,
   ...rest
 }: {
   Unit: UnitInterface<T>;
   defaultUnit: NoInfer<T>;
-} & Omit<InputProps, "type">) {
-  const SubmitInput = useRef<HTMLInputElement>(null);
-  defaultValue = defaultValue ?? 0;
+} & NumberInputProps) {
+  const parse = (text: string) => {
+    const [number, unit] = Unit.parse(text) ?? [parseNumber(text), defaultUnit];
+    return typeof number === "number" ? Unit.exchange(number, unit, defaultUnit) : number;
+  };
+  const text = useNumberText({ value, onChange }, parse, (number) => `${number} ${defaultUnit}`);
 
-  const onChangeInput = useCallback(
-    (e: ChangeEvent<HTMLInputElement>) => {
-      const value = e.currentTarget.value;
-      const [num, unit] = Unit.parse(value) ?? [null, null];
-      let finalValue: string = "0";
-
-      if (num) {
-        e.currentTarget.value = `${num} ${unit}`;
-        finalValue = Unit.exchange(num, unit, defaultUnit).toString();
-      } else {
-        e.currentTarget.value = "";
-      }
-
-      SubmitInput.current!.value = finalValue;
-
-      if (onChange) {
-        const proxyTarget = new Proxy(SubmitInput.current!, {
-          get(target, prop) {
-            if (prop === "value") {
-              return finalValue;
-            }
-            const value = Reflect.get(target, prop);
-            if (typeof value === "function") {
-              return value.bind(target);
-            }
-            return value;
-          },
-          set(target, prop, value) {
-            return Reflect.set(target, prop, value);
-          },
-        });
-        const proxyEvent = new Proxy(e, {
-          get(target, prop) {
-            if (prop === "target" || prop === "currentTarget") {
-              return proxyTarget;
-            }
-            const value = Reflect.get(target, prop);
-            if (typeof value === "function") {
-              return value.bind(target);
-            }
-            return value;
-          },
-        });
-        onChange(proxyEvent);
-      }
-    },
-    [defaultUnit, Unit, onChange]
-  );
-
-  return (
-    <>
-      <input type="hidden" ref={SubmitInput} name={name} value={defaultValue} />
-      <Input defaultValue={`${defaultValue} ${defaultUnit}`} onChange={onChangeInput} {...rest} />
-    </>
-  );
+  return <Input {...rest} {...text} />;
 }

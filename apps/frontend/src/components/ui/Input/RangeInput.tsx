@@ -11,8 +11,8 @@ import { InputProps } from "./Input";
 
 export type RangeInputChangeEvent = TransformedChangeEvent<[number, number], HTMLInputElement>;
 
+/** For the forms which are sent as they are: the inputs hold the value, not a state. */
 type InputRangeProps = Omit<InputProps, "value" | "defaultValue" | "onChange"> & {
-  value?: [number, number];
   defaultValue?: [number, number];
   onChange?: (e: RangeInputChangeEvent) => void;
 };
@@ -22,7 +22,6 @@ type ElementTuple = [HTMLInputElement | null, HTMLInputElement | null];
 export function MinMaxRangeInput({
   name,
   id,
-  value,
   defaultValue,
   onChange,
   min,
@@ -45,14 +44,12 @@ export function MinMaxRangeInput({
   };
 
   const updateChange = (tupleValue: [number, number], e: ChangeEvent<HTMLInputElement>) => {
-    if (!value) {
-      rangeInputsRef.current.forEach((input, index) => {
-        input!.value = tupleValue[index].toString();
-      });
-      numberInputsRef.current.forEach((input, index) => {
-        input!.value = tupleValue[index].toString();
-      });
-    }
+    rangeInputsRef.current.forEach((input, index) => {
+      input!.value = tupleValue[index].toString();
+    });
+    numberInputsRef.current.forEach((input, index) => {
+      input!.value = tupleValue[index].toString();
+    });
 
     if (onChange) {
       const proxyTarget = transformEvent(e, () => tupleValue);
@@ -76,7 +73,6 @@ export function MinMaxRangeInput({
     <RowWrapper className="w-full items-center gap-3 bg-well border border-transparent rounded-xl px-4 py-2.5 transition-all duration-200 focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/15">
       <input
         {...rest}
-        value={value?.[0]}
         type="number"
         className="w-16 text-center bg-transparent border-none p-0 text-sm focus:ring-0 focus:outline-none text-text placeholder-text/30 font-medium"
         id={`${id}-min-input`}
@@ -90,7 +86,6 @@ export function MinMaxRangeInput({
         <div className="absolute left-0 right-0 top-1/2 -translate-y-1/2 h-0.75 bg-border rounded-full pointer-events-none" />
         <input
           {...rest}
-          value={value?.[0]}
           ref={(el) => {
             rangeInputsRef.current[0] = el;
           }}
@@ -105,7 +100,6 @@ export function MinMaxRangeInput({
         />
         <input
           {...rest}
-          value={value?.[1]}
           ref={(el) => {
             rangeInputsRef.current[1] = el;
           }}
@@ -121,7 +115,6 @@ export function MinMaxRangeInput({
       </div>
       <input
         {...rest}
-        value={value?.[1]}
         type="number"
         className="w-16 text-center bg-transparent border-none p-0 text-sm focus:ring-0 focus:outline-none text-text placeholder-text/30 font-medium"
         id={`${id}-max-input`}
@@ -144,7 +137,6 @@ export function UnitMinMaxRangeInput<T extends string>({
   defaultUnit,
   name,
   id,
-  value,
   defaultValue,
   onChange,
   min,
@@ -178,14 +170,12 @@ export function UnitMinMaxRangeInput<T extends string>({
       number,
     ];
 
-    if (!value) {
-      rangeInputsRef.current.forEach((input, index) => {
-        input!.value = numberValue[index].toString();
-      });
-      numberInputsRef.current.forEach((input, index) => {
-        input!.value = `${tupleValue[index][0]} ${tupleValue[index][1]}`;
-      });
-    }
+    rangeInputsRef.current.forEach((input, index) => {
+      input!.value = numberValue[index].toString();
+    });
+    numberInputsRef.current.forEach((input, index) => {
+      input!.value = `${tupleValue[index][0]} ${tupleValue[index][1]}`;
+    });
 
     if (onChange) {
       const proxyTarget = transformEvent(e, () => numberValue);
@@ -231,7 +221,6 @@ export function UnitMinMaxRangeInput<T extends string>({
         <div className="absolute left-0 right-0 top-1/2 -translate-y-1/2 h-0.75 bg-border rounded-full pointer-events-none" />
         <input
           {...props}
-          value={value?.[0]}
           ref={(el) => {
             rangeInputsRef.current[0] = el;
           }}
@@ -246,7 +235,6 @@ export function UnitMinMaxRangeInput<T extends string>({
         />
         <input
           {...props}
-          value={value?.[1]}
           ref={(el) => {
             rangeInputsRef.current[1] = el;
           }}
@@ -262,7 +250,6 @@ export function UnitMinMaxRangeInput<T extends string>({
       </div>
       <input
         {...props}
-        value={value?.[1]}
         className="w-16 text-center bg-transparent border-none p-0 text-sm focus:ring-0 focus:outline-none text-text placeholder-text/30 font-medium"
         id={`${id}-max-input`}
         defaultValue={toDefaultUnitValue(defaultValue?.[1] ?? max)}

@@ -140,60 +140,13 @@ export function GenericListInputForm<Item extends object>(
   return InputField;
 }
 
+/** The value of a text or a choice. When it is empty, the field has none. */
 export function mapChange<TParentData extends object, TName extends DeepKeys<TParentData>>(
-  field: Pick<FieldApi<TParentData, TName>, "state" | "handleChange">,
-  type: "number"
-): {
-  defaultValue: Exclude<DeepValue<TParentData, TName>, null> | undefined;
-  onChange: (e: { target: { value: string } }) => void;
-};
-
-export function mapChange<TParentData extends object, TName extends DeepKeys<TParentData>>(
-  field: Pick<FieldApi<TParentData, TName>, "state" | "handleChange">,
-  type: "select"
-): {
-  value: Exclude<DeepValue<TParentData, TName>, null> | "";
-  onChange: (e: { target: { value: string } }) => void;
-};
-
-export function mapChange<TParentData extends object, TName extends DeepKeys<TParentData>>(
-  field: Pick<FieldApi<TParentData, TName>, "state" | "handleChange">,
-  type?: "string"
-): {
-  defaultValue: Exclude<DeepValue<TParentData, TName>, null> | undefined;
-  onChange: (e: { target: { value: string } }) => void;
-};
-
-export function mapChange<TParentData extends object, TName extends DeepKeys<TParentData>>(
-  field: Pick<FieldApi<TParentData, TName>, "state" | "handleChange">,
-  type: "number" | "string" | "select" = "string"
+  field: Pick<FieldApi<TParentData, TName>, "state" | "handleChange">
 ) {
-  if (type === "number") {
-    return {
-      defaultValue: field.state.value ?? undefined,
-      onChange: (e: { target: { value: string } }) => {
-        const value = e.target.value as Updater<DeepValue<TParentData, TName>>;
-
-        field.handleChange(value);
-      },
-    };
-  }
-  if (type === "select") {
-    return {
-      value: field.state.value ?? "",
-      onChange: (e: { target: { value: string } }) => {
-        const value = e.target.value as Updater<DeepValue<TParentData, TName>>;
-
-        field.handleChange(value);
-      },
-    };
-  }
   return {
-    defaultValue: field.state.value ?? undefined,
-    onChange: (e: { target: { value: string } }) => {
-      const value = e.target.value as Updater<DeepValue<TParentData, TName>>;
-
-      field.handleChange(value);
-    },
+    value: (field.state.value ?? "") as string,
+    onChange: (e: { target: { value: string } }) =>
+      field.handleChange((e.target.value || null) as Updater<DeepValue<TParentData, TName>>),
   };
 }

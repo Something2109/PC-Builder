@@ -9,7 +9,7 @@ import {
 } from "react";
 
 import { mergeClass } from "../mergeClass";
-import { defaultStyle, cleanEvent } from "./base";
+import { defaultStyle } from "./base";
 
 export type TextAreaProps = DetailedHTMLProps<
   TextareaHTMLAttributes<HTMLTextAreaElement>,
@@ -34,7 +34,7 @@ export function TextArea({ className, onChange, ...rest }: TextAreaProps) {
       onInput={resize}
       onChange={(e) => {
         resize();
-        cleanEvent(e, onChange);
+        onChange?.(e);
       }}
       {...rest}
     />
@@ -66,7 +66,7 @@ export function AutoGrowingTextArea({
       rows={1}
       onChange={(e) => {
         resize();
-        cleanEvent(e, onChange);
+        onChange?.(e);
       }}
       className={mergeClass(
         "resize-none overflow-hidden bg-transparent w-full focus:outline-none border-none p-0",

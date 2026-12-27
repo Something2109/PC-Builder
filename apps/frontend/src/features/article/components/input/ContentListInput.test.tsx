@@ -1,4 +1,4 @@
-import { Content, ContentName, createBlock } from "@pc-builder/shared/article";
+import { ArticleDtoSchema, Content, ContentName, createBlock } from "@pc-builder/shared/article";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
@@ -131,4 +131,30 @@ it.each([
   fireEvent.click(screen.getByRole("button", { name: new RegExp(`${name}$`) }));
 
   expect(saved()).toEqual([{ ...createBlock(type), id: expect.any(String) }]);
+});
+
+it.each([
+  { id: "a", type: ContentName.Paragraph, content: "old" },
+  { id: "a", type: ContentName.Section, title: "old", content: [] },
+  { id: "a", type: ContentName.Image, src: "/cdn/a.webp", caption: "old" },
+] as Content[])("can be saved when the text of a block is emptied: %o", (block) => {
+  const saved = draw([block]);
+  fireEvent.change(screen.getByDisplayValue("old"), { target: { value: "" } });
+
+  const dto = { title: "Title", standfirst: "", content: saved() };
+  expect(ArticleDtoSchema.safeParse(dto).error).toBeUndefined();
+});
+
+it("shows a text which is changed from the outside", () => {
+  const store = new GenericItemTreeStore<ArticleTreeItemData>(
+    mapContentToTreeNodes([{ id: "a", type: ContentName.Paragraph, content: "old" }])
+  );
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <ContentListInput store={store} />
+    </QueryClientProvider>
+  );
+  act(() => store.setNodeItem("a", { type: ContentName.Paragraph, content: "new" }));
+
+  expect(screen.getByDisplayValue("new")).toBeInTheDocument();
 });

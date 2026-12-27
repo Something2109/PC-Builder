@@ -3,7 +3,7 @@ import React from "react";
 import { z } from "zod";
 
 import { FieldApi } from "@/type/form";
-import { ChoiceInput, Input, OptionSelect, SuffixInput, UnitInput } from "@/ui/Input";
+import { ChoiceInput, Input, NumberInput, OptionSelect, SuffixInput, UnitInput } from "@/ui/Input";
 
 import { inspectFieldSchema } from "./schemaInspector";
 import { mapChange } from "./TanstackForm";
@@ -20,6 +20,8 @@ export function DynamicField<TParentData extends object, TName extends DeepKeys<
   label,
 }: DynamicFieldProps<TParentData, TName>) {
   const fieldConfig = inspectFieldSchema(schema);
+  const changeNumber = (value: number | null) =>
+    field.handleChange(value as Parameters<typeof field.handleChange>[0]);
 
   switch (fieldConfig.type) {
     case "number":
@@ -29,11 +31,9 @@ export function DynamicField<TParentData extends object, TName extends DeepKeys<
             Unit={fieldConfig.unitConfig.unit}
             defaultUnit={fieldConfig.unitConfig.target}
             placeholder={label}
-            defaultValue={field.state.value as number}
+            value={field.state.value as number | null}
             name={field.name as string}
-            onChange={(e) =>
-              field.handleChange(Number(e.target.value) as Parameters<typeof field.handleChange>[0])
-            }
+            onChange={changeNumber}
           />
         );
       }
@@ -42,43 +42,32 @@ export function DynamicField<TParentData extends object, TName extends DeepKeys<
         return (
           <SuffixInput
             suffix={fieldConfig.suffixConfig.suffix}
-            type="number"
             placeholder={label}
-            defaultValue={field.state.value as number}
+            value={field.state.value as number | null}
             name={field.name as string}
-            onChange={(e) =>
-              field.handleChange(Number(e.target.value) as Parameters<typeof field.handleChange>[0])
-            }
+            onChange={changeNumber}
           />
         );
       }
 
       return (
-        <Input
-          type="number"
+        <NumberInput
           placeholder={label}
           name={field.name as string}
-          defaultValue={field.state.value as number}
-          onChange={(e) =>
-            field.handleChange(Number(e.target.value) as Parameters<typeof field.handleChange>[0])
-          }
+          value={field.state.value as number | null}
+          onChange={changeNumber}
         />
       );
 
-    case "enum": {
-      const selectProps = mapChange(field, "select") as {
-        value: string;
-        onChange: (e: { target: { value: string } }) => void;
-      };
+    case "enum":
       return (
         <OptionSelect
           options={fieldConfig.options || []}
           required={fieldConfig.isRequired}
           name={field.name as string}
-          {...selectProps}
+          {...mapChange(field)}
         />
       );
-    }
 
     case "boolean":
       return (
@@ -93,12 +82,9 @@ export function DynamicField<TParentData extends object, TName extends DeepKeys<
       );
 
     case "string":
-    default: {
-      const stringProps = mapChange(field, "string") as {
-        defaultValue: string | undefined;
-        onChange: (e: { target: { value: string } }) => void;
-      };
-      return <Input type="text" placeholder={label} name={field.name as string} {...stringProps} />;
-    }
+    default:
+      return (
+        <Input type="text" placeholder={label} name={field.name as string} {...mapChange(field)} />
+      );
   }
 }

@@ -16,7 +16,7 @@ const Components: FilterMapping<PSU.Filter> = {
       placeholder="selectPSUFormFactor"
     />
   ),
-  wattage: ({ value: _, defaultValue, ...props }) => (
+  wattage: ({ defaultValue, ...props }) => (
     <MinMaxRangeInput min={defaultValue?.[0]} max={defaultValue?.[1]} {...props} />
   ),
   efficiency: ({ defaultValue, product, context }) => (

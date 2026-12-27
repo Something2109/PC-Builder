@@ -53,7 +53,7 @@ export function ParagraphInput({ item, onChange }: BlockInputProps<ContentName.P
     <div ref={box} className="group/text relative w-full flex items-start gap-2">
       <AutoGrowingTextArea
         placeholder="Write something..."
-        defaultValue={item.content}
+        value={item.content}
         onChange={(e) => onChange({ content: e.target.value })}
         onKeyDown={handleKeyDown}
         onPaste={handlePaste}

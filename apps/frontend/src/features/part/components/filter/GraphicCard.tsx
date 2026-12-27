@@ -6,7 +6,7 @@ import { MinMaxRangeInput, UnitMinMaxRangeInput } from "@/ui/Input";
 import { GenericFilterBar, FilterMapping } from "../utils/Filter";
 
 const Components: FilterMapping<GraphicCard.Filter> = {
-  length: ({ value: _, defaultValue, ...props }) => (
+  length: ({ defaultValue, ...props }) => (
     <UnitMinMaxRangeInput
       Unit={LengthUnits}
       defaultUnit="mm"
@@ -16,7 +16,7 @@ const Components: FilterMapping<GraphicCard.Filter> = {
       {...props}
     />
   ),
-  base_frequency: ({ value: _, defaultValue, ...props }) => (
+  base_frequency: ({ defaultValue, ...props }) => (
     <UnitMinMaxRangeInput
       Unit={FrequencyUnits}
       defaultUnit="MHz"
@@ -26,7 +26,7 @@ const Components: FilterMapping<GraphicCard.Filter> = {
       {...props}
     />
   ),
-  boost_frequency: ({ value: _, defaultValue, ...props }) => (
+  boost_frequency: ({ defaultValue, ...props }) => (
     <UnitMinMaxRangeInput
       Unit={FrequencyUnits}
       defaultUnit="MHz"
@@ -36,7 +36,7 @@ const Components: FilterMapping<GraphicCard.Filter> = {
       {...props}
     />
   ),
-  width: ({ value: _, defaultValue, ...props }) => (
+  width: ({ defaultValue, ...props }) => (
     <UnitMinMaxRangeInput
       Unit={LengthUnits}
       defaultUnit="mm"
@@ -46,7 +46,7 @@ const Components: FilterMapping<GraphicCard.Filter> = {
       {...props}
     />
   ),
-  height: ({ value: _, defaultValue, ...props }) => (
+  height: ({ defaultValue, ...props }) => (
     <UnitMinMaxRangeInput
       Unit={LengthUnits}
       defaultUnit="mm"
@@ -56,7 +56,7 @@ const Components: FilterMapping<GraphicCard.Filter> = {
       {...props}
     />
   ),
-  minimum_psu: ({ value: _, defaultValue, ...props }) => (
+  minimum_psu: ({ defaultValue, ...props }) => (
     <MinMaxRangeInput min={defaultValue?.[0]} max={defaultValue?.[1]} {...props} />
   ),
 };

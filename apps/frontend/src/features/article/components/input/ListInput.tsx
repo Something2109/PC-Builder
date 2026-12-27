@@ -15,7 +15,7 @@ export function ListInput({ item, onChange }: BlockInputProps<ContentName.List>)
         <input
           type="text"
           maxLength={3}
-          defaultValue={item.symbol}
+          value={item.symbol}
           onChange={(e) => onChange({ symbol: e.target.value })}
           className="w-10 bg-card border border-border rounded px-1.5 py-0.5 text-center font-bold text-text focus:outline-none"
         />

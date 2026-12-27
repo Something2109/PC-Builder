@@ -6,43 +6,6 @@ export const defaultStyle =
 export const rangeDivStyle = "relative hidden md:block flex-1 self-stretch";
 export const rangeInputStyle = "absolute w-full top-1/2 -translate-y-1/2 first:bg-range-input";
 
-// Intercepts the default onChange event and proxies its target value
-// to return undefined instead of empty string.
-export function cleanEvent<T extends HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>(
-  e: ChangeEvent<T>,
-  onChange?: (e: ChangeEvent<T>) => void
-) {
-  if (!onChange) return;
-  const proxyTarget = new Proxy(e.target, {
-    get(target, prop) {
-      if (prop === "value") {
-        return target.value || undefined;
-      }
-      const value = Reflect.get(target, prop);
-      if (typeof value === "function") {
-        return value.bind(target);
-      }
-      return value;
-    },
-    set(target, prop, value) {
-      return Reflect.set(target, prop, value);
-    },
-  });
-  const proxyEvent = new Proxy(e, {
-    get(target, prop) {
-      if (prop === "target" || prop === "currentTarget") {
-        return proxyTarget;
-      }
-      const value = Reflect.get(target, prop);
-      if (typeof value === "function") {
-        return value.bind(target);
-      }
-      return value;
-    },
-  });
-  onChange(proxyEvent);
-}
-
 type InputElement = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
 
 export type TransformedChangeEvent<

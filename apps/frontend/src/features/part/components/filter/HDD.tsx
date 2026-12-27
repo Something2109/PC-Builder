@@ -17,7 +17,7 @@ const Components: FilterMapping<HDD.Filter> = {
       placeholder="selectHDDFormFactor"
     />
   ),
-  capacity: ({ value: _, defaultValue, ...props }) => (
+  capacity: ({ defaultValue, ...props }) => (
     <UnitMinMaxRangeInput
       Unit={MemoryUnits}
       defaultUnit="GB"
@@ -37,7 +37,7 @@ const Components: FilterMapping<HDD.Filter> = {
       placeholder="selectInterface"
     />
   ),
-  read_speed: ({ value: _, defaultValue, ...props }) => (
+  read_speed: ({ defaultValue, ...props }) => (
     <UnitMinMaxRangeInput
       Unit={MemorySpeedUnit}
       defaultUnit="MB/s"
@@ -47,7 +47,7 @@ const Components: FilterMapping<HDD.Filter> = {
       {...props}
     />
   ),
-  write_speed: ({ value: _, defaultValue, ...props }) => (
+  write_speed: ({ defaultValue, ...props }) => (
     <UnitMinMaxRangeInput
       Unit={MemorySpeedUnit}
       defaultUnit="MB/s"
@@ -57,7 +57,7 @@ const Components: FilterMapping<HDD.Filter> = {
       {...props}
     />
   ),
-  rotational_speed: ({ value: _, defaultValue, ...props }) => (
+  rotational_speed: ({ defaultValue, ...props }) => (
     <MinMaxRangeInput min={defaultValue?.[0]} max={defaultValue?.[1]} {...props} />
   ),
 };

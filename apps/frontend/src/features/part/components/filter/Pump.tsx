@@ -16,7 +16,7 @@ const Components: FilterMapping<Pump.Filter> = {
       placeholder="selectPumpFormFactor"
     />
   ),
-  flow_rate: ({ value: _, defaultValue, ...props }) => (
+  flow_rate: ({ defaultValue, ...props }) => (
     <MinMaxRangeInput step={0.01} min={defaultValue?.[0]} max={defaultValue?.[1]} {...props} />
   ),
   power_connector: ({ defaultValue, product, context }) => (

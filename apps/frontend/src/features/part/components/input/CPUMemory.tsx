@@ -65,8 +65,8 @@ function Component({
                           name={subField.name}
                           Unit={TransferSpeedUnit}
                           defaultUnit="MT/s"
-                          defaultValue={subField.state.value ?? 0}
-                          onChange={(e) => subField.handleChange(Number(e.target.value))}
+                          value={subField.state.value}
+                          onChange={subField.handleChange}
                         />
                       )}
                     </form.Field>
@@ -78,8 +78,8 @@ function Component({
                           name={subField.name}
                           Unit={MemoryUnits}
                           defaultUnit="GB"
-                          defaultValue={subField.state.value ?? 0}
-                          onChange={(e) => subField.handleChange(Number(e.target.value))}
+                          value={subField.state.value}
+                          onChange={subField.handleChange}
                         />
                       )}
                     </form.Field>
@@ -88,11 +88,10 @@ function Component({
                     <form.Field name={`items[${index}].channel_count`}>
                       {(subField) => (
                         <SuffixInput
-                          type="number"
                           name={subField.name}
                           suffix="channel(s)"
-                          defaultValue={subField.state.value ?? 0}
-                          onChange={(e) => subField.handleChange(Number(e.target.value))}
+                          value={subField.state.value}
+                          onChange={subField.handleChange}
                         />
                       )}
                     </form.Field>
@@ -104,8 +103,8 @@ function Component({
                           Unit={MemorySpeedUnit}
                           defaultUnit="GB/s"
                           name={subField.name}
-                          defaultValue={subField.state.value ?? 0}
-                          onChange={(e) => subField.handleChange(Number(e.target.value))}
+                          value={subField.state.value}
+                          onChange={subField.handleChange}
                         />
                       )}
                     </form.Field>
