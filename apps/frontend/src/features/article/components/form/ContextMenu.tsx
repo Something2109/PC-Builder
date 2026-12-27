@@ -4,6 +4,7 @@ import { ContentName } from "@pc-builder/shared/article";
 import React from "react";
 
 import { ContextMenuItem, ContextMenuSeparator } from "../../../../components/ui/ContextMenu";
+import { BLOCK_TYPES, BLOCKS } from "../input/blocks";
 
 interface BlockContextMenuProps {
   isFirst: boolean;
@@ -17,22 +18,15 @@ interface BlockContextMenuProps {
   onClose: () => void;
 }
 
-const BLOCKS = [
-  { type: ContentName.Paragraph, icon: "✏️", label: "Paragraph" },
-  { type: ContentName.Section, icon: "#", label: "Section Heading" },
-  { type: ContentName.List, icon: "•", label: "Bullet List" },
-  { type: ContentName.Image, icon: "🖼️", label: "Image Block" },
-];
-
 function AddBlock({ label, onAdd }: { label: string; onAdd: (type: ContentName) => void }) {
   return (
     <div role="group" aria-label={label}>
       <div className="px-3 py-1 text-xs font-bold text-muted select-none">{label}</div>
       {/* Two columns for fingers: the items are taller, and the whole menu has to fit */}
       <div className="pointer-coarse:grid pointer-coarse:grid-cols-2">
-        {BLOCKS.map(({ type, icon, label }) => (
+        {BLOCK_TYPES.map((type) => (
           <ContextMenuItem key={type} onClick={() => onAdd(type)}>
-            <span>{icon}</span> {label}
+            <span>{BLOCKS[type].icon}</span> {BLOCKS[type].menuLabel}
           </ContextMenuItem>
         ))}
       </div>

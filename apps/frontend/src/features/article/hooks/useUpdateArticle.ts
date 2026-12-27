@@ -1,8 +1,9 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import axios from "axios";
 import { useRouter } from "next/navigation";
 
 import axiosInstance from "@/lib/axios";
+
+import { saveErrorMessage } from "../utils/saveError";
 
 export function useUpdateArticle() {
   const queryClient = useQueryClient();
@@ -25,13 +26,7 @@ export function useUpdateArticle() {
     },
     onError: (err: unknown) => {
       console.error("Failed to update article:", err);
-      let errMsg = "An error occurred while saving the article.";
-      if (axios.isAxiosError(err)) {
-        errMsg = err.response?.data?.message || err.message || errMsg;
-      } else if (err instanceof Error) {
-        errMsg = err.message;
-      }
-      alert(errMsg);
+      alert(saveErrorMessage(err, "An error occurred while saving the article."));
     },
   });
 

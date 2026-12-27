@@ -16,7 +16,7 @@ vi.mock("./ParagraphInput", async (load) => {
   const { ParagraphInput } = await load<typeof import("./ParagraphInput")>();
   return {
     ParagraphInput: (props: Parameters<typeof ParagraphInput>[0]) => {
-      drawn.push(props.content.content);
+      drawn.push(props.item.content);
       return ParagraphInput(props);
     },
   };

@@ -1,6 +1,6 @@
 "use client";
 
-import { Article, Content, ContentName } from "@pc-builder/shared/article";
+import { Article, Content, ContentName, isContainerBlock } from "@pc-builder/shared/article";
 import { EditorRoles } from "@pc-builder/shared/user";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -23,7 +23,7 @@ const Components = {
   [ContentName.Section]: Section,
   [ContentName.Image]: Picture,
   [ContentName.List]: List,
-};
+} satisfies Record<ContentName, unknown>;
 
 function ContentListComponent({
   contents,
@@ -51,7 +51,7 @@ function ContentListComponent({
         prefix={sectionPrefix}
         key={content.id || `${content.type}-${index}`}
       >
-        {"content" in content && typeof content.content !== "string" && (
+        {isContainerBlock(content) && (
           <ContentListComponent
             parent={content.type}
             contents={content.content}
@@ -71,10 +71,8 @@ function calculateReadingTime(contents: Content[]): number {
         words += item.content.split(/\s+/).length;
       } else if (item.type === ContentName.Section) {
         words += item.title.split(/\s+/).length;
-        count(item.content);
-      } else if (item.type === ContentName.List) {
-        count(item.content);
       }
+      if (isContainerBlock(item)) count(item.content);
     }
   }
   count(contents);

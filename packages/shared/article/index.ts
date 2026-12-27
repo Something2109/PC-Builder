@@ -43,9 +43,15 @@ export const BaseContentSchema = z.object({
   type: z.enum(ContentName),
 });
 
-export const ContentArray: z.ZodType<Content[], z.ZodType, any> = z.lazy(() =>
-  z.union([Section, List, Paragraph, Image]).array()
+/** Any block. Its type picks the schema, so that an error names the field which is wrong. */
+export const Content: z.ZodType<Content, z.ZodType, any> = z.lazy(() =>
+  z.discriminatedUnion(
+    "type",
+    Object.values(Blocks).map(({ schema }) => schema) as unknown as [typeof Paragraph]
+  )
 );
+
+export const ContentArray: z.ZodType<Content[], z.ZodType, any> = z.lazy(() => Content.array());
 
 export type Section = {
   id: string;
@@ -60,6 +66,8 @@ export const Section: z.ZodType<Section, z.ZodType, any> = BaseContentSchema.ext
   content: ContentArray,
 });
 
+const DEFAULT_SYMBOL = "•";
+
 export type List = {
   id: string;
   type: ContentName.List;
@@ -69,7 +77,7 @@ export type List = {
 
 export const List: z.ZodType<List, z.ZodType, any> = BaseContentSchema.extend({
   type: z.literal(ContentName.List),
-  symbol: Primitive.String,
+  symbol: Primitive.String.transform((symbol) => symbol || DEFAULT_SYMBOL),
   content: ContentArray,
 });
 
@@ -91,7 +99,56 @@ export const Paragraph = BaseContentSchema.extend({
 
 export type Content = Paragraph | Image | List | Section;
 
-export const Content = z.union([Section, List, Paragraph, Image]);
+/** The blocks which hold others. */
+export type Container = Extract<Content, { content: Content[] }>;
+
+type BlockDefinition<T extends ContentName> = Readonly<{
+  schema: z.ZodType;
+  /** What a new block holds. With a list as its `content`, the block holds others. */
+  empty: Omit<Extract<Content, { type: T }>, "id" | "type">;
+}>;
+
+/**
+ * Every type of block. A new one is declared here, and in the `BLOCKS` (its input) and the
+ * `Components` (its display) of the frontend: the type check asks for both.
+ */
+export const Blocks: { readonly [T in ContentName]: BlockDefinition<T> } = {
+  [ContentName.Paragraph]: { schema: Paragraph, empty: { content: "" } },
+  [ContentName.Section]: { schema: Section, empty: { title: "", content: [] } },
+  [ContentName.List]: { schema: List, empty: { symbol: DEFAULT_SYMBOL, content: [] } },
+  [ContentName.Image]: { schema: Image, empty: { src: "", caption: "" } },
+};
+
+/** Whether the blocks of this type hold others. */
+export function isContainer(type: ContentName): boolean {
+  const { empty } = Blocks[type];
+  return "content" in empty && Array.isArray(empty.content);
+}
+
+export const isContainerBlock = (block: Content): block is Container => isContainer(block.type);
+
+/** A new block, with nothing in it. */
+export function createBlock(type: ContentName): Content {
+  return { id: generateId(), type, ...structuredClone(Blocks[type].empty) } as Content;
+}
+
+/** The blocks to save. The editor finds a block by its id: of two with the same one, it loses one. */
+const UniqueContentArray = ContentArray.superRefine((contents, ctx) => {
+  const ids = new Set<string>();
+  const check = (blocks: Content[], path: (string | number)[]) =>
+    blocks.forEach((block, index) => {
+      if (ids.has(block.id)) {
+        ctx.addIssue({
+          code: "custom",
+          path: [...path, index, "id"],
+          message: `Two blocks have the id "${block.id}"`,
+        });
+      }
+      ids.add(block.id);
+      if (isContainerBlock(block)) check(block.content, [...path, index, "content"]);
+    });
+  check(contents, []);
+});
 
 export const ArticleBasicInfoSchema = z.object({
   title: Primitive.String.min(3, "Title must be at least 3 characters"),
@@ -124,7 +181,7 @@ export const Summary = Article.omit({ content: true });
 export type Summary = z.infer<typeof Summary>;
 
 export const ArticleDtoSchema = ArticleBasicInfoSchema.extend({
-  content: ContentArray,
+  content: UniqueContentArray,
   status: z.enum(ArticleStatus).default(ArticleStatus.Draft),
 });
 
