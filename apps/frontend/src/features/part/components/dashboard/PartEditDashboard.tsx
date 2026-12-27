@@ -69,7 +69,7 @@ export default function PartEditDashboard({
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* Left Sticky Sidebar - Preview and Navigation */}
-        <div className="lg:col-span-4 lg:sticky lg:top-24 space-y-6">
+        <div className="lg:col-span-4 lg:sticky lg:top-6 space-y-6">
           {/* Preview Card */}
           <div className="surface relative overflow-hidden p-6">
             <div className="flex flex-col items-center text-center space-y-4">

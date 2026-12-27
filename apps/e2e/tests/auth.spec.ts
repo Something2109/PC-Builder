@@ -27,7 +27,7 @@ test("logging out on a protected page goes back to the sign in", async ({ page, 
   await signIn(page, account);
   await expect(page).toHaveURL("/build/saved");
 
-  await logOut(page, account);
+  await logOut(page);
 
   await expect(page).toHaveURL(/\/auth\/login/);
   await expect(page.getByLabel("Username")).toBeVisible();
@@ -49,7 +49,7 @@ test("a visitor creates an account, and comes back signed in", async ({ page, co
   await page.getByRole("button", { name: "Create account" }).click();
 
   await expect(page).toHaveURL("/build/saved");
-  await expect(page.getByRole("button", { name: username })).toBeVisible();
+  await expect(page.getByRole("link", { name: username })).toBeVisible();
   expect(await isSignedIn(context)).toBe(true);
 });
 
@@ -72,8 +72,7 @@ test("a new password logs out the other devices, not this one", async ({
   await page.goto("/build/saved");
   await signIn(page, account);
   await expect(page).toHaveURL("/build/saved");
-  await page.getByRole("button", { name: account.username }).click();
-  await page.getByRole("link", { name: "Account", exact: true }).click();
+  await page.getByRole("link", { name: account.username }).click();
   await expect(page).toHaveURL("/account");
 
   const changePassword = async (current: string) => {
@@ -99,7 +98,7 @@ test("a new password logs out the other devices, not this one", async ({
   expect((await context.request.post("/api/auth/refresh")).status()).toBe(200);
   await other.close();
 
-  await logOut(page, account);
+  await logOut(page);
   await expect(page).toHaveURL(/\/auth\/login/);
   expect((await signIn(page, account)).status()).toBe(401);
   expect((await signIn(page, { ...account, password: newPassword })).status()).toBe(200);

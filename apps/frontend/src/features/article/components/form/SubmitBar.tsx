@@ -30,7 +30,7 @@ export function SubmitBar({
   const isPublished = status === ArticleStatus.Published;
 
   return (
-    <div className="fixed bottom-[max(0.5rem,env(safe-area-inset-bottom))] sm:bottom-6 left-0 right-0 z-40 px-2 sm:px-4">
+    <div className="fixed bottom-[max(0.5rem,env(safe-area-inset-bottom))] sm:bottom-6 left-0 lg:left-(--sidebar-width) right-0 z-40 px-2 sm:px-4">
       <div className="max-w-xl mx-auto bg-card backdrop-blur-md border border-border rounded-2xl shadow-xl p-2 sm:px-5 sm:py-3.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-text">
         <div className="hidden sm:flex flex-col">
           <span className="text-xs font-bold text-muted">
