@@ -71,7 +71,7 @@ A NestJS (v11+) application providing a RESTful JSON API.
 - **[package.json](./apps/backend/package.json)**: NestJS microservices, database connectors, and security tools.
 - **`apps/backend/src/`**: NestJS modules, controllers, and services (business logic layer):
   - [app.module.ts](./apps/backend/src/app.module.ts): Application root module configuring global filters, guards, and DB connections.
-  - `article/`: Mongoose-powered endpoints for managing rich guides/articles.
+  - `article/`: Endpoints for managing rich guides/articles.
   - `auth/`: JWT authentication endpoints, hashing, and token issuing.
   - `build/`: Logic for creating and validating PC builds (evaluates rules for component compatibility).
   - `saved-build/`: The builds users keep in their account and share with a link.
@@ -84,7 +84,7 @@ A NestJS (v11+) application providing a RESTful JSON API.
   - `sellers/`: Maps component listings to external retailers and crawled pricing.
   - `user/`: User database model definition.
   - > [!NOTE]
-  - > Articles are stored in MongoDB and managed by the Mongoose schema defined under [Article.entity.ts](./apps/backend/src/article/entities/Article.entity.ts).
+  - > Articles are stored in MySQL and managed by the Sequelize model defined under [Article.entity.ts](./apps/backend/models/article/Article.entity.ts).
 
 #### 🕷️ Crawler — `apps/crawler/`
 

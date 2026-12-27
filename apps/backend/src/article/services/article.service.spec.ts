@@ -1,440 +1,266 @@
+import type { ArticleService } from "./article.service";
+
 import { Logger } from "@nestjs/common";
-import { getModelToken } from "@nestjs/mongoose";
-import { Test, TestingModule } from "@nestjs/testing";
-import { ArticleStatus } from "@pc-builder/shared/article";
+import { ArticleDto, ArticleStatus, ContentName } from "@pc-builder/shared/article";
+import { Products } from "@pc-builder/shared/part";
 
-import { ArticleService } from "./article.service";
+import { describeOnMySQL, openTestDatabase } from "@/models/testing";
 
-describe("ArticleService", () => {
+import { MongoArticle, moveArticles } from "../move-articles";
+
+const OLD_ID = "67ace10589ccd1654816748e";
+
+const dto = (values: Partial<ArticleDto> = {}): ArticleDto => ({
+  title: "Build a PC",
+  standfirst: "Step by step",
+  topic: ["guides"],
+  part: [Products.CPU],
+  content: [{ id: "a", type: ContentName.Paragraph, content: "Chọn CPU 😀" }],
+  status: ArticleStatus.Published,
+  ...values,
+});
+
+describeOnMySQL("ArticleService", () => {
+  let close: () => Promise<void>;
+  let model: any;
   let service: ArticleService;
-  let modelMock: any;
 
-  // Helper class to mock Mongoose query chaining
-  class MockQuery {
-    constructor(private resolveValue: any) {}
-    select = jest.fn().mockReturnThis();
-    sort = jest.fn().mockReturnThis();
-    skip = jest.fn().mockReturnThis();
-    limit = jest.fn().mockReturnThis();
-    exec = jest.fn().mockImplementation(() => Promise.resolve(this.resolveValue));
-    then = jest
-      .fn()
-      .mockImplementation((onfulfilled: any) =>
-        Promise.resolve(this.resolveValue).then(onfulfilled)
-      );
-  }
+  const page = { page: 1, limit: 10 };
+  const titles = async (criteria: object = {}) =>
+    (await service.list({ ...page, ...criteria })).map(({ title }) => title);
+  /** An article as the database keeps it, without the checks of the service. */
+  const insert = (values: object) =>
+    model.bulkCreate([{ ...dto(), slug: null, views: 0, ...values }]);
 
-  const createMockDocument = (data: any) => {
-    const doc: any = {
-      author: "admin",
-      content: [],
-      ...data,
-      toJSON: jest.fn().mockImplementation(function (this: any) {
-        return {
-          _id: this._id || "64b73b5e4a5d893f412c98a5",
-          author: this.author || "admin",
-          content: this.content || [],
-          ...this,
-        };
-      }),
-      set: jest.fn().mockImplementation(function (this: any, updates: any) {
-        Object.assign(this, updates);
-        return this;
-      }),
-      save: jest.fn().mockImplementation(function (this: any) {
-        return Promise.resolve(this);
-      }),
-      deleteOne: jest.fn().mockResolvedValue(true),
-    };
-    return doc;
-  };
+  beforeAll(async () => {
+    const database = await openTestDatabase();
+    close = database.close;
+    model = database.connection.models.article;
+    const { ArticleService } = require("./article.service");
+    service = new ArticleService(model);
+  }, 60_000);
 
-  beforeEach(async () => {
-    modelMock = {
-      find: jest.fn(),
-      findOne: jest.fn(),
-      findById: jest.fn(),
-      create: jest.fn(),
-      updateOne: jest.fn(),
-    };
+  afterAll(() => close?.());
+  beforeEach(() => model.destroy({ where: {} }));
 
-    const module: TestingModule = await Test.createTestingModule({
-      providers: [
-        ArticleService,
-        {
-          provide: getModelToken("article"),
-          useValue: modelMock,
-        },
-      ],
-    }).compile();
+  describe("create", () => {
+    it("keeps the article, and opens it by its id and its slug", async () => {
+      const created = await service.create(dto({ cover: "/images/a.webp" }));
 
-    service = module.get<ArticleService>(ArticleService);
-  });
+      expect(created).toMatchObject({
+        ...dto({ cover: "/images/a.webp" }),
+        ...{ slug: "build-a-pc", author: "admin", views: 0 },
+        id: expect.stringMatching(/^[0-9a-f]{24}$/),
+        publishedAt: expect.any(Date),
+      });
+      const { id, title, content } = created;
+      expect(await service.getByIdOrSlug(id)).toMatchObject({ id, title, content });
+      expect(await service.getByIdOrSlug("build-a-pc")).toMatchObject({ id, title, content });
+    });
 
-  it("should be defined", () => {
-    expect(service).toBeDefined();
+    it("gives each article its own slug, which is never too long", async () => {
+      await service.create(dto());
+      expect((await service.create(dto())).slug).toBe("build-a-pc-1");
+      expect((await service.create(dto())).slug).toBe("build-a-pc-2");
+
+      const title = "long ".repeat(500);
+      const slugs = [await service.create(dto({ title })), await service.create(dto({ title }))];
+      expect(slugs[0].slug).not.toBe(slugs[1].slug);
+    });
+
+    it("refuses a product which does not exist", async () => {
+      await expect(service.create(dto({ part: ["toaster"] }))).rejects.toThrow(/toaster/);
+      expect(await model.count()).toBe(0);
+    });
   });
 
   describe("list", () => {
-    it("should return a list of article summaries", async () => {
-      const criteria = {
-        page: 1,
-        limit: 10,
-        topic: "guides",
-      };
+    it("gives the published articles only, the newest first", async () => {
+      const on = (day: number) => ({ publishedAt: new Date(2026, 1, day), slug: `on-${day}` });
+      await insert({ title: "First", ...on(1) });
+      await insert({ title: "Third", ...on(3) });
+      await insert({ title: "Second", ...on(2) });
+      await insert({ title: "Draft", status: ArticleStatus.Draft });
 
-      const mockData = [
-        {
-          _id: "64b73b5e4a5d893f412c98a5",
-          slug: "test-article",
-          title: "Test Article",
-          author: "admin",
-          standfirst: "Just a test",
-          createdAt: new Date(),
-          status: ArticleStatus.Published,
-          topic: ["guides"],
-          part: [],
-          content: [],
-        },
-      ];
+      expect(await titles()).toEqual(["Third", "Second", "First"]);
+      expect(await titles({ limit: 1, page: 2 })).toEqual(["Second"]);
+      expect(await titles({ status: ArticleStatus.Draft })).toEqual(["Draft"]);
+      expect((await service.list(page))[0]).not.toHaveProperty("content");
+    });
 
-      const mockDocs = mockData.map(createMockDocument);
-      modelMock.find.mockReturnValue(new MockQuery(mockDocs));
+    it("finds the articles of a topic and of a product", async () => {
+      await service.create(dto({ title: "One", topic: ["guides", 'a "b"'], part: [] }));
+      await service.create(dto({ title: "Two", topic: ["news"], part: [Products.PSU, "cpu"] }));
 
-      const result = await service.list(criteria);
+      expect(await titles({ topic: "guides" })).toEqual(["One"]);
+      expect(await titles({ topic: 'a "b"' })).toEqual(["One"]);
+      expect(await titles({ topic: "guide" })).toEqual([]);
+      expect(await titles({ part: Products.CPU })).toEqual(["Two"]);
+      expect(await titles({ part: Products.CPU, topic: "guides" })).toEqual([]);
+    });
 
-      expect(modelMock.find).toHaveBeenCalledWith({
-        topic: "guides",
-        status: ArticleStatus.Published,
-      });
-      expect(result).toHaveLength(1);
-      expect(result[0].title).toBe("Test Article");
+    it("sorts by a known column, and ignores the others", async () => {
+      await service.create(dto({ title: "Bbb" }));
+      await service.create(dto({ title: "Aaa" }));
+
+      expect(await titles({ sort_key: "title", sort_order: "asc" })).toEqual(["Aaa", "Bbb"]);
+      expect(await titles({ sort_key: "title", sort_order: "desc" })).toEqual(["Bbb", "Aaa"]);
+      expect(await titles({ sort_key: "price" })).toHaveLength(2);
+    });
+
+    it("lists articles with a large content", async () => {
+      const content = [{ id: "a", type: ContentName.Paragraph, content: "x".repeat(90_000) }];
+      for (let n = 0; n < 30; n++) await insert({ title: `Large ${n}`, content });
+
+      expect(await titles({ limit: 50 })).toHaveLength(30);
+    });
+
+    it("does not hide the others when one is broken", async () => {
+      const warn = jest.spyOn(Logger.prototype, "warn").mockImplementation();
+      await insert({ id: OLD_ID, title: "Hi" });
+      await insert({ title: "Good" });
+
+      expect(await titles()).toEqual(["Good"]);
+      expect(warn).toHaveBeenCalledWith(expect.stringMatching(`${OLD_ID}.*title`));
+      warn.mockRestore();
     });
   });
 
   describe("getByIdOrSlug", () => {
-    it("should find by ID if a valid Mongo ID is provided", async () => {
-      const id = "64b73b5e4a5d893f412c98a5";
-      const mockDoc = createMockDocument({
-        _id: id,
-        slug: "test-article",
-        title: "Test Article",
-        author: "admin",
-        standfirst: "Just a test",
-        createdAt: new Date(),
-        status: ArticleStatus.Published,
-        topic: [],
-        part: [],
-        content: [],
-      });
+    it("shows a draft in a preview only", async () => {
+      const { slug } = await service.create(dto({ status: ArticleStatus.Draft }));
 
-      modelMock.findOne.mockResolvedValue(mockDoc);
-      modelMock.updateOne.mockReturnValue({ exec: jest.fn().mockResolvedValue(true) });
-
-      const result = await service.getByIdOrSlug(id);
-
-      expect(modelMock.findOne).toHaveBeenCalledWith({ _id: id });
-      expect(result?.title).toBe("Test Article");
+      expect(await service.getByIdOrSlug(slug)).toBeNull();
+      expect(await service.getByIdOrSlug(slug, true)).toMatchObject({ slug, publishedAt: null });
+      expect(await service.getByIdOrSlug("nothing", true)).toBeNull();
     });
 
-    it("should find by slug if not a valid Mongo ID", async () => {
-      const slug = "test-article";
-      const mockDoc = createMockDocument({
-        _id: "64b73b5e4a5d893f412c98a5",
-        slug,
-        title: "Test Article",
-        author: "admin",
-        standfirst: "Just a test",
-        createdAt: new Date(),
-        status: ArticleStatus.Published,
-        topic: [],
-        part: [],
-        content: [],
-      });
+    it("counts the views, which are not a change of the article", async () => {
+      const date = new Date("2026-01-01T00:00:00.000Z");
+      await insert({ slug: "read", createdAt: date, updatedAt: date });
 
-      modelMock.findOne.mockResolvedValue(mockDoc);
-      modelMock.updateOne.mockReturnValue({ exec: jest.fn().mockResolvedValue(true) });
+      await service.getByIdOrSlug("read");
 
-      const result = await service.getByIdOrSlug(slug);
-
-      expect(modelMock.findOne).toHaveBeenCalledWith({ slug });
-      expect(result?.title).toBe("Test Article");
-    });
-
-    it("should return null if article is draft and preview is not allowed", async () => {
-      const slug = "draft-article";
-      const mockDoc = createMockDocument({
-        _id: "64b73b5e4a5d893f412c98a5",
-        slug,
-        title: "Draft Article",
-        author: "admin",
-        standfirst: "Just a test",
-        createdAt: new Date(),
-        status: ArticleStatus.Draft,
-        topic: [],
-        part: [],
-        content: [],
-      });
-
-      modelMock.findOne.mockResolvedValue(mockDoc);
-
-      const result = await service.getByIdOrSlug(slug, false);
-
-      expect(result).toBeNull();
-    });
-
-    it("should return article if draft and preview is allowed", async () => {
-      const slug = "draft-article";
-      const mockDoc = createMockDocument({
-        _id: "64b73b5e4a5d893f412c98a5",
-        slug,
-        title: "Draft Article",
-        author: "admin",
-        standfirst: "Just a test",
-        createdAt: new Date(),
-        status: ArticleStatus.Draft,
-        topic: [],
-        part: [],
-        content: [],
-      });
-
-      modelMock.findOne.mockResolvedValue(mockDoc);
-
-      const result = await service.getByIdOrSlug(slug, true);
-
-      expect(result?.title).toBe("Draft Article");
+      let row: any;
+      for (let n = 0; n < 50 && !row?.views; n++) {
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        row = await model.findOne({ raw: true });
+      }
+      expect(row).toMatchObject({ views: 1, updatedAt: date });
     });
   });
 
-  describe("create", () => {
-    it("should create article and ensure unique slug", async () => {
-      const dto = {
-        title: "Unique Article Title",
-        standfirst: "First stand",
-        content: [],
-        topic: [],
-        part: [],
-        status: ArticleStatus.Draft,
-      };
+  describe("update, publish and delete", () => {
+    it("changes the article but not its slug", async () => {
+      const { id } = await service.create(dto({ status: ArticleStatus.Draft }));
+      const changes = dto({ title: "Other", topic: [], status: ArticleStatus.Published });
 
-      const mockDoc = createMockDocument({
-        _id: "64b73b5e4a5d893f412c98a5",
-        slug: "unique-article-title",
-        createdAt: new Date(),
-        ...dto,
+      expect(await service.update(id, changes)).toMatchObject({ ...changes, slug: "build-a-pc" });
+      expect(await service.getByIdOrSlug(id)).toMatchObject({
+        ...changes,
+        publishedAt: expect.any(Date),
       });
+    });
 
-      modelMock.findOne.mockResolvedValueOnce(null); // No pre-existing slug
-      modelMock.create.mockResolvedValue(mockDoc);
+    it("publishes a draft", async () => {
+      const { id } = await service.create(dto({ status: ArticleStatus.Draft }));
 
-      const result = await service.create(dto);
+      await service.publish(id);
+      expect(await service.getByIdOrSlug(id)).toMatchObject({
+        status: ArticleStatus.Published,
+        publishedAt: expect.any(Date),
+      });
+    });
 
-      expect(modelMock.findOne).toHaveBeenCalledWith({ slug: "unique-article-title" });
-      expect(modelMock.create).toHaveBeenCalledWith(
-        expect.objectContaining({
-          slug: "unique-article-title",
-          title: "Unique Article Title",
-        })
+    it("gives back the deleted article", async () => {
+      const { id } = await service.create(dto());
+
+      expect(await service.delete(id)).toMatchObject({ id, title: "Build a PC" });
+      expect(await model.count()).toBe(0);
+    });
+
+    it("tells when there is no such article", async () => {
+      expect(await service.update("nothing", dto())).toBeNull();
+      expect(await service.publish(OLD_ID)).toBeNull();
+      expect(await service.delete(OLD_ID)).toBeNull();
+    });
+  });
+
+  it("opens the oldest articles by their id until they are saved, which gives them a slug", async () => {
+    await service.create(dto({ title: "Old Article" }));
+    await insert({ id: OLD_ID, title: "Old Article", status: ArticleStatus.Draft });
+
+    const [listed] = await service.list({ ...page, status: ArticleStatus.Draft });
+    expect(listed).toMatchObject({ id: OLD_ID, slug: OLD_ID });
+    expect(await service.getByIdOrSlug(OLD_ID, true)).toMatchObject({ slug: OLD_ID });
+    expect((await service.publish(OLD_ID))?.slug).toBe("old-article-1");
+  });
+
+  describe("moved from MongoDB", () => {
+    const date = new Date("2025-02-12T10:00:00.000Z");
+    const old = (values: Partial<MongoArticle> = {}): MongoArticle => ({
+      ...dto(),
+      ...{ _id: OLD_ID, slug: "old", author: "editor", views: 7 },
+      ...{ createdAt: date, updatedAt: date, publishedAt: date },
+      ...values,
+    });
+
+    it("only counts them until told to save", async () => {
+      expect(await moveArticles(model, [old()], false)).toEqual({
+        moved: 1,
+        kept: 0,
+        failed: [],
+      });
+      expect(await model.count()).toBe(0);
+    });
+
+    it("keeps their id, views and dates", async () => {
+      await moveArticles(model, [old()], true);
+
+      expect(await service.getByIdOrSlug(OLD_ID)).toMatchObject({
+        ...dto(),
+        ...{ id: OLD_ID, slug: "old", author: "editor", views: 7 },
+        ...{ createdAt: date, updatedAt: date, publishedAt: date },
+      });
+    });
+
+    it("takes the oldest ones, which miss most fields", async () => {
+      const oldest = { _id: OLD_ID, title: "Oldest", standfirst: "First", status: null };
+      await moveArticles(model, [oldest], true);
+
+      expect(await service.getByIdOrSlug(OLD_ID, true)).toMatchObject({
+        ...{ id: OLD_ID, slug: OLD_ID, title: "Oldest", author: "admin" },
+        ...{ status: ArticleStatus.Draft, topic: [], part: [], content: [] },
+        // The time in its id
+        createdAt: new Date(parseInt(OLD_ID.slice(0, 8), 16) * 1000),
+      });
+    });
+
+    it("can run again without taking back what was changed since", async () => {
+      await moveArticles(model, [old()], true);
+      await service.update(OLD_ID, dto({ title: "Changed" }));
+
+      expect(await moveArticles(model, [old()], true)).toEqual({ moved: 0, kept: 1, failed: [] });
+      expect(await titles()).toEqual(["Changed"]);
+    });
+
+    it("tells which ones could not be moved, and moves the others", async () => {
+      await service.create(dto({ title: "Taken" }));
+      const ids = ["a", "b", "c"].map((letter) => letter.repeat(24));
+
+      const result = await moveArticles(
+        model,
+        [
+          old({ _id: ids[0], slug: "taken" }),
+          old({ _id: ids[1], title: undefined }),
+          old({ _id: ids[2], slug: "free" }),
+        ],
+        true
       );
-      expect(result.slug).toBe("unique-article-title");
-    });
 
-    it("should append a counter to slug if it already exists", async () => {
-      const dto = {
-        title: "Duplicate Title",
-        standfirst: "First stand",
-        content: [],
-        topic: [],
-        part: [],
-        status: ArticleStatus.Draft,
-      };
-
-      const mockDoc = createMockDocument({
-        _id: "64b73b5e4a5d893f412c98a5",
-        slug: "duplicate-title-1",
-        createdAt: new Date(),
-        ...dto,
-      });
-
-      modelMock.findOne
-        .mockResolvedValueOnce({ _id: "other-id" }) // slug "duplicate-title" exists
-        .mockResolvedValueOnce(null); // slug "duplicate-title-1" is available
-      modelMock.create.mockResolvedValue(mockDoc);
-
-      const result = await service.create(dto);
-
-      expect(modelMock.findOne).toHaveBeenCalledTimes(2);
-      expect(result.slug).toBe("duplicate-title-1");
-    });
-  });
-
-  describe("update", () => {
-    it("should update article and save", async () => {
-      const id = "64b73b5e4a5d893f412c98a5";
-      const dto = {
-        title: "Updated Title",
-        standfirst: "Updated standfirst",
-        content: [],
-        topic: [],
-        part: [],
-        status: ArticleStatus.Draft,
-      };
-
-      const mockDoc = createMockDocument({
-        _id: id,
-        slug: "original-slug",
-        createdAt: new Date(),
-        title: "Original Title",
-        standfirst: "Original standfirst",
-        content: [],
-        topic: [],
-        part: [],
-        status: ArticleStatus.Draft,
-      });
-
-      modelMock.findById.mockResolvedValue(mockDoc);
-
-      const result = await service.update(id, dto);
-
-      expect(modelMock.findById).toHaveBeenCalledWith(id);
-      expect(mockDoc.set).toHaveBeenCalled();
-      expect(mockDoc.save).toHaveBeenCalled();
-      expect(result?.title).toBe("Updated Title");
-    });
-
-    it("should return null if article not found", async () => {
-      modelMock.findById.mockResolvedValue(null);
-      const result = await service.update("64b73b5e4a5d893f412c98a5", {
-        title: "Test",
-        standfirst: "Test",
-        content: [],
-        topic: [],
-        part: [],
-        status: ArticleStatus.Draft,
-      });
-      expect(result).toBeNull();
-    });
-  });
-
-  describe("delete", () => {
-    it("should find and delete article", async () => {
-      const id = "64b73b5e4a5d893f412c98a5";
-      const mockDoc = createMockDocument({
-        _id: id,
-        slug: "test-slug",
-        createdAt: new Date(),
-        title: "Test Title",
-        standfirst: "Test standfirst",
-        content: [],
-        topic: [],
-        part: [],
-        status: ArticleStatus.Draft,
-      });
-
-      modelMock.findById.mockResolvedValue(mockDoc);
-
-      const result = await service.delete(id);
-
-      expect(modelMock.findById).toHaveBeenCalledWith(id);
-      expect(mockDoc.deleteOne).toHaveBeenCalled();
-      expect(result?.title).toBe("Test Title");
-    });
-  });
-
-  describe("publish", () => {
-    it("should set status to Published and set publishedAt date", async () => {
-      const id = "64b73b5e4a5d893f412c98a5";
-      const mockDoc = createMockDocument({
-        _id: id,
-        slug: "test-slug",
-        createdAt: new Date(),
-        title: "Test Title",
-        standfirst: "Test standfirst",
-        content: [],
-        topic: [],
-        part: [],
-        status: ArticleStatus.Draft,
-      });
-
-      modelMock.findById.mockResolvedValue(mockDoc);
-
-      const result = await service.publish(id);
-
-      expect(mockDoc.status).toBe(ArticleStatus.Published);
-      expect(mockDoc.publishedAt).toBeInstanceOf(Date);
-      expect(mockDoc.save).toHaveBeenCalled();
-      expect(result?.status).toBe(ArticleStatus.Published);
-    });
-  });
-
-  describe("the oldest articles, without status nor slug", () => {
-    const id = "67ace10589ccd1654816748e";
-    const oldArticle = () =>
-      createMockDocument({
-        _id: id,
-        title: "Old Article",
-        standfirst: "Just a test",
-        createdAt: new Date(),
-        status: ArticleStatus.Draft, // The default of the schema
-        topic: [],
-        part: [],
-      });
-
-    it("are listed with the drafts", async () => {
-      const summary = oldArticle();
-      // The list does not select the content.
-      const { content: _, ...selected } = summary.toJSON();
-      summary.toJSON.mockReturnValue(selected);
-      modelMock.find.mockReturnValue(new MockQuery([summary]));
-
-      const [article] = await service.list({ page: 1, limit: 10, status: ArticleStatus.Draft });
-
-      expect(modelMock.find).toHaveBeenCalledWith({ status: { $in: [ArticleStatus.Draft, null] } });
-      expect(article).toMatchObject({ id, slug: id, title: "Old Article" });
-    });
-
-    it("are drafts when their status is null", async () => {
-      modelMock.find.mockReturnValue(new MockQuery([{ ...oldArticle(), status: null }]));
-
-      const [article] = await service.list({ page: 1, limit: 10, status: ArticleStatus.Draft });
-
-      expect(article.status).toBe(ArticleStatus.Draft);
-    });
-
-    it("do not hide the others when they are broken", async () => {
-      const warn = jest.spyOn(Logger.prototype, "warn").mockImplementation();
-      const broken = createMockDocument({ _id: "broken-id", title: "Hi", topic: [], part: [] });
-      modelMock.find.mockReturnValue(new MockQuery([broken, oldArticle()]));
-
-      const articles = await service.list({ page: 1, limit: 10, status: ArticleStatus.Draft });
-
-      expect(articles.map((article) => article.id)).toEqual([id]);
-      expect(warn).toHaveBeenCalledWith(expect.stringMatching(/broken-id.*title/));
-      warn.mockRestore();
-    });
-
-    it("can be previewed", async () => {
-      modelMock.findOne.mockResolvedValue(oldArticle());
-
-      expect(await service.getByIdOrSlug(id, true)).toMatchObject({ id, slug: id });
-    });
-
-    it("get a free slug when they are saved or published", async () => {
-      const taken = (query: { slug: string }) =>
-        Promise.resolve(query.slug === "old-article" ? {} : null);
-      modelMock.findOne.mockImplementation(taken);
-      modelMock.findById.mockImplementation(async () => oldArticle());
-
-      const dto = {
-        title: "Old Article",
-        standfirst: "Just a test",
-        topic: [],
-        part: [],
-        content: [],
-        status: ArticleStatus.Draft,
-      };
-      expect((await service.update(id, dto))?.slug).toBe("old-article-1");
-      expect((await service.publish(id))?.slug).toBe("old-article-1");
+      expect(result).toMatchObject({ moved: 1, kept: 0 });
+      expect(result.failed.map(({ id }) => id)).toEqual(ids.slice(0, 2));
+      expect(await service.getByIdOrSlug("free")).toMatchObject({ id: ids[2] });
     });
   });
 });

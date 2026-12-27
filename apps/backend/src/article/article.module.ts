@@ -1,12 +1,13 @@
 import { Module } from "@nestjs/common";
-import { MongooseModule } from "@nestjs/mongoose";
+import { SequelizeModule } from "@nestjs/sequelize";
+
+import ArticleModel from "@/models/article/Article.entity";
 
 import { ArticleController } from "./article.controller";
-import { ArticleSchema } from "./entities/Article.entity";
 import { ArticleService } from "./services/article.service";
 
 @Module({
-  imports: [MongooseModule.forFeature([{ name: "article", schema: ArticleSchema }])],
+  imports: [SequelizeModule.forFeature([ArticleModel])],
   controllers: [ArticleController],
   providers: [ArticleService],
 })

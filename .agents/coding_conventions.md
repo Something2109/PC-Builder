@@ -15,7 +15,7 @@ This document outlines the coding standards, styling conventions, naming pattern
   - E.g. [PartInformation.entity.ts](./apps/backend/models/parts/PartInformation.entity.ts)
   - E.g. [SellerProduct.entity.ts](./apps/backend/models/sellers/SellerProduct.entity.ts)
 - **Mongoose Entities**: Use PascalCase for filenames ending with `.entity.ts`.
-  - E.g. [Article.entity.ts](./apps/backend/src/article/entities/Article.entity.ts)
+  - E.g. [Article.entity.ts](./apps/backend/models/article/Article.entity.ts)
 - **React Components**: Use PascalCase for UI files.
   - E.g. [Article.tsx](./apps/frontend/src/features/article/components/Article.tsx)
 - **React Hooks**: Use camelCase starting with `use`.
