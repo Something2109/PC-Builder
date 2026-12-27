@@ -1,6 +1,6 @@
 import type { ArticleService } from "./article.service";
 
-import { Logger } from "@nestjs/common";
+import { ConflictException, Logger } from "@nestjs/common";
 import { ArticleDto, ArticleStatus, ContentName } from "@pc-builder/shared/article";
 import { Products } from "@pc-builder/shared/part";
 
@@ -64,6 +64,20 @@ describeOnMySQL("ArticleService", () => {
       const title = "long ".repeat(500);
       const slugs = [await service.create(dto({ title })), await service.create(dto({ title }))];
       expect(slugs[0].slug).not.toBe(slugs[1].slug);
+    });
+
+    it("gives a usable slug to every title", async () => {
+      const hex = "0123456789ABCDEF01234567";
+      const slugs = {
+        ...{ "C++": "article-c", "C#?": "article-c-1", "R9?": "article-r9" },
+        ...{ New: "article-new", "New!": "article-new-1", [hex]: `article-${hex.toLowerCase()}` },
+        ...{ News: "news", "RTX 5090": "rtx-5090" },
+      };
+
+      for (const [title, slug] of Object.entries(slugs)) {
+        expect(await service.create(dto({ title }))).toMatchObject({ title, slug });
+        expect(await service.getByIdOrSlug(slug)).toMatchObject({ title });
+      }
     });
 
     it("refuses a product which does not exist", async () => {
@@ -134,6 +148,70 @@ describeOnMySQL("ArticleService", () => {
     });
   });
 
+  describe("search", () => {
+    const { Draft } = ArticleStatus;
+    const add = (title: string, standfirst = "", values = {}) =>
+      service.create(dto({ title, standfirst, ...values }));
+
+    it("finds the articles with every word in the title or the standfirst", async () => {
+      await add("Build a quiet PC", "With a big cooler");
+      await add("Choose a cooler", "Air or water");
+      await add("A draft cooler", "", { status: Draft });
+
+      expect((await titles({ q: "COOLER" })).sort()).toEqual([
+        "Build a quiet PC",
+        "Choose a cooler",
+      ]);
+      expect(await titles({ q: "cooler  quiet" })).toEqual(["Build a quiet PC"]);
+      expect(await titles({ q: "cool wat" })).toEqual(["Choose a cooler"]);
+      expect(await titles({ q: "cooler keyboard" })).toEqual([]);
+      expect(await titles({ q: "cooler", status: Draft })).toEqual(["A draft cooler"]);
+      for (const q of ["", "  "]) expect(await titles({ q })).toHaveLength(2);
+    });
+
+    it("takes the wildcards and the quotes as plain characters", async () => {
+      await add("Save 50% now");
+      await add("Save 500 now");
+      await add("The part_id");
+      await add("The part-id");
+      await add("In C:\\Windows");
+      await add("It's here");
+
+      expect(await titles({ q: "50%" })).toEqual(["Save 50% now"]);
+      expect(await titles({ q: "part_id" })).toEqual(["The part_id"]);
+      expect(await titles({ q: "\\" })).toEqual(["In C:\\Windows"]);
+      expect(await titles({ q: "c:\\win" })).toEqual(["In C:\\Windows"]);
+      expect(await titles({ q: "it's" })).toEqual(["It's here"]);
+    });
+
+    it("combines with the other filters and the pages", async () => {
+      for (const n of [1, 2, 3]) await add(`Guide ${n}`);
+      await add("Guide 4", "", { topic: ["news"] });
+      await add("Other");
+
+      const found = await service.list({ page: 2, limit: 2, q: "guide", topic: "guides" });
+      expect(found.total).toBe(3);
+      expect(found.list).toHaveLength(1);
+    });
+
+    it("finds the words without their accents, in both directions", async () => {
+      await add("Hỗ trợ kỹ thuật");
+      await add("Ho tro ky thuat");
+      const both = ["Ho tro ky thuat", "Hỗ trợ kỹ thuật"];
+
+      for (const q of ["ho tro", "HỖ TRỢ", "hỗ trợ", "hỗ trợ".normalize("NFD")]) {
+        expect((await titles({ q })).sort()).toEqual(both);
+      }
+    });
+
+    it("takes đ for d", async () => {
+      await add("Đồ họa");
+
+      expect(await titles({ q: "đo hoa" })).toEqual(["Đồ họa"]);
+      expect(await titles({ q: "do hoa" })).toEqual(["Đồ họa"]);
+    });
+  });
+
   describe("related", () => {
     const { CPU, RAM, PSU } = Products;
 
@@ -200,6 +278,88 @@ describeOnMySQL("ArticleService", () => {
     });
   });
 
+  it("does not count the preview of an editor as a view", async () => {
+    await insert({ slug: "read" });
+    const increment = jest.spyOn(model, "increment");
+
+    try {
+      expect(await service.getByIdOrSlug("read", true)).toMatchObject({ slug: "read" });
+      expect(increment).not.toHaveBeenCalled();
+      await service.getByIdOrSlug("read");
+      expect(increment).toHaveBeenCalledTimes(1);
+    } finally {
+      increment.mockRestore();
+    }
+  });
+
+  describe("the version which was changed", () => {
+    const MESSAGE =
+      "This article was changed after you opened it. Your changes are not saved: copy them, then reload the page.";
+    const date = new Date("2026-01-01T00:00:00.000Z");
+    const insertOld = () => insert({ id: OLD_ID, slug: "old", createdAt: date, updatedAt: date });
+    const stored = (id = OLD_ID) => model.findByPk(id, { raw: true });
+
+    it("refuses to overwrite a later one", async () => {
+      await insertOld();
+      await service.update(OLD_ID, { ...dto({ title: "First" }), updatedAt: date });
+
+      const late = service.update(OLD_ID, { ...dto({ title: "Second" }), updatedAt: date });
+      await expect(late).rejects.toThrow(new ConflictException(MESSAGE));
+      await expect(late).rejects.toBeInstanceOf(ConflictException);
+      expect(await stored()).toMatchObject({ title: "First" });
+    });
+
+    it("compares whole seconds, and never saves the time of the request", async () => {
+      await insertOld();
+      const updatedAt = new Date(date.getTime() + 999);
+
+      await service.update(OLD_ID, { ...dto({ title: "Other" }), updatedAt });
+      expect((await stored()).updatedAt.getTime()).toBeGreaterThan(Date.now() - 60_000);
+    });
+
+    it("gives the time which is stored, to send with the next save", async () => {
+      const created = await service.create(dto());
+      const { id } = created;
+      let updatedAt = created.updatedAt!;
+
+      // Many saves in one second: each of them is a new version
+      for (const title of ["One", "Two", "Three"]) {
+        const saved = await service.update(id, { ...dto({ title }), updatedAt });
+        expect(saved!.updatedAt!.getTime()).toBeGreaterThan(updatedAt.getTime());
+        updatedAt = saved!.updatedAt!;
+        expect((await stored(id)).updatedAt).toEqual(updatedAt);
+      }
+    });
+
+    it("saves one of two simultaneous changes, even right after the last save", async () => {
+      const { id, updatedAt } = await service.create(dto());
+
+      const results = await Promise.allSettled(
+        ["One", "Two"].map((title) => service.update(id, { ...dto({ title }), updatedAt }))
+      );
+      expect(results.map(({ status }) => status).sort()).toEqual(["fulfilled", "rejected"]);
+      const refused = results.find(({ status }) => status === "rejected") as PromiseRejectedResult;
+      expect(refused.reason).toBeInstanceOf(ConflictException);
+    });
+
+    it("is another one once the article is published", async () => {
+      const draft = dto({ status: ArticleStatus.Draft });
+      const { id, updatedAt } = await service.create(draft);
+      await service.publish(id);
+
+      await expect(service.update(id, { ...draft, updatedAt })).rejects.toThrow(ConflictException);
+    });
+
+    it("is not checked without its time", async () => {
+      await insertOld();
+      await service.update(OLD_ID, dto({ title: "First" }));
+
+      expect(await service.update(OLD_ID, dto({ title: "Second" }))).toMatchObject({
+        title: "Second",
+      });
+    });
+  });
+
   describe("update, publish and delete", () => {
     it("changes the article but not its slug", async () => {
       const { id } = await service.create(dto({ status: ArticleStatus.Draft }));
@@ -256,5 +416,26 @@ describeOnMySQL("ArticleService", () => {
     expect(list[0]).toMatchObject({ id: OLD_ID, slug: OLD_ID });
     expect(await service.getByIdOrSlug(OLD_ID, true)).toMatchObject({ slug: OLD_ID });
     expect((await service.publish(OLD_ID))?.slug).toBe("old-article-1");
+  });
+
+  it.each([
+    ["c", "C++"],
+    ["new", "New"],
+    ["0123456789abcdef01234567", "0123456789abcdef01234567"],
+  ])("replaces the unusable slug %s when the article is saved", async (slug, title) => {
+    for (const save of ["update", "publish"] as const) {
+      await model.destroy({ where: {} });
+      await insert({ id: OLD_ID, slug, title });
+
+      expect((await service.list(page)).list).toMatchObject([{ id: OLD_ID, slug: OLD_ID }]);
+      expect(await service.getByIdOrSlug(OLD_ID)).toMatchObject({ slug: OLD_ID });
+
+      const saved =
+        save === "update"
+          ? await service.update(OLD_ID, dto({ title }))
+          : await service.publish(OLD_ID);
+      expect(saved).toMatchObject({ slug: `article-${slug}` });
+      expect(await service.getByIdOrSlug(`article-${slug}`)).toMatchObject({ id: OLD_ID });
+    }
   });
 });

@@ -7,7 +7,12 @@ export type ArticleFilter = {
   part?: Products;
   topic?: string;
   status?: ArticleStatus;
+  /** The words to find in the title or the standfirst. */
+  q?: string;
 };
+
+/** The longest search, in characters. */
+const MAX_SEARCH_LENGTH = 200;
 
 export class QueryFilterPipe implements PipeTransform {
   transform(
@@ -25,9 +30,17 @@ export class QueryFilterPipe implements PipeTransform {
     const part = this.check(value["part"], Object.values(Products));
     if (part) criteria.part = part;
 
+    const q = typeof value["q"] === "string" ? this.toSearch(value["q"]) : "";
+    if (q) criteria.q = q;
+
     const pageOptions = API.toPageOptions(value);
 
     return { ...criteria, ...pageOptions };
+  }
+
+  private toSearch(text: string): string {
+    // By characters: a cut by index can leave half of an emoji
+    return Array.from(text.trim()).slice(0, MAX_SEARCH_LENGTH).join("").trim();
   }
 
   private check<T>(value: string | string[], list: T[]): T | null {
