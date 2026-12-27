@@ -1,5 +1,5 @@
 import { Tokens } from "@pc-builder/shared/API";
-import { JwtPayload } from "@pc-builder/shared/user";
+import { Detail, JwtPayload } from "@pc-builder/shared/user";
 import { cookies } from "next/headers";
 
 import { getBackendUrl } from "@/utils/api";
@@ -35,6 +35,25 @@ export async function verifyToken(): Promise<JwtPayload | null> {
     }
   } catch (err) {
     console.error("Token verification failed:", err);
+  }
+
+  return null;
+}
+
+/** The account of the signed in user, or null when it cannot be read. */
+export async function getAccount(): Promise<Detail | null> {
+  const user = await verifyToken();
+  if (!user) return null;
+
+  try {
+    const response = await fetch(getBackendUrl(`/api/user/${encodeURIComponent(user.username)}`), {
+      cache: "no-store",
+      headers: await authHeaders(),
+    });
+    if (response.ok) return (await response.json()) as Detail;
+    console.error(`Failed to read the account: ${response.status}`);
+  } catch (err) {
+    console.error("Failed to read the account:", err);
   }
 
   return null;

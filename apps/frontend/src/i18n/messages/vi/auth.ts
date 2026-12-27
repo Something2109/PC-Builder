@@ -26,7 +26,15 @@ const auth: TextsOf<typeof en> = {
   hidePassword: "Ẩn mật khẩu",
 
   account: "Tài khoản",
-  accountText: "Đổi mật khẩu đăng nhập của bạn.",
+  accountText: "Đổi tên mọi người nhìn thấy và mật khẩu đăng nhập của bạn.",
+  displayName: "Tên hiển thị",
+  displayNameText:
+    "Hiện làm tên tác giả của các bài viết bạn gửi từ bây giờ. Nếu để trống, tên đăng nhập sẽ được hiện.",
+  displayNameSaved: "Đã lưu tên của bạn.",
+  displayNameFailed: "Không tải được tên của bạn. Bạn tải lại trang nhé.",
+  saveName: "Lưu tên",
+  savingName: "Đang lưu tên...",
+
   changePassword: "Đổi mật khẩu",
   changePasswordText: "Các thiết bị khác sẽ bị đăng xuất, có thể mất đến 30 phút.",
   passwordChanged: "Đã đổi mật khẩu.",

@@ -31,6 +31,18 @@ describe("UsernameAuthorizationGuard", () => {
 });
 
 describe("AccountUpdateSchema", () => {
+  it.each([
+    ["  Lan Anh ", "Lan Anh"],
+    ["   ", null],
+    [null, null],
+  ])("saves the name %j as %j", (name, expected) => {
+    expect(AccountUpdateSchema.parse({ name })).toEqual({ name: expected });
+  });
+
+  it("refuses a name which is too long", () => {
+    expect(AccountUpdateSchema.safeParse({ name: "x".repeat(101) }).success).toBe(false);
+  });
+
   it("does not let users choose their role", () => {
     expect(AccountUpdateSchema.parse({ name: "Name", role: Roles.ADMIN })).toEqual({
       name: "Name",

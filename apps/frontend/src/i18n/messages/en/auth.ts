@@ -23,7 +23,15 @@ export default {
   hidePassword: "Hide password",
 
   account: "Account",
-  accountText: "Change the password you use to log in.",
+  accountText: "Change the name others see and the password you use to log in.",
+  displayName: "Display name",
+  displayNameText:
+    "Shown as the author of the articles you submit from now on. Without one, your username is shown.",
+  displayNameSaved: "Your name is saved.",
+  displayNameFailed: "Your name could not be loaded. Please reload the page.",
+  saveName: "Save the name",
+  savingName: "Saving the name...",
+
   changePassword: "Change password",
   changePasswordText: "Your other devices will be logged out. It can take up to 30 minutes.",
   passwordChanged: "Your password is changed.",
