@@ -1,6 +1,6 @@
 ## PC‑Builder
 
-Full‑stack PC parts catalog and builder with articles/guides. This project provides a Next.js frontend and a NestJS backend with MySQL and MongoDB. Everything is dockerized and fronted by Nginx.
+Full‑stack PC parts catalog and builder with articles/guides. This project provides a Next.js frontend and a NestJS backend with MySQL. Everything is dockerized and fronted by Nginx.
 
 ### Features
 
@@ -14,7 +14,7 @@ Full‑stack PC parts catalog and builder with articles/guides. This project pro
 
 - Frontend: Next.js (App Router), React, TailwindCSS
 - Backend: NestJS, TypeScript, JWT
-- Databases: MySQL (Sequelize), MongoDB (Mongoose)
+- Database: MySQL (Sequelize)
 - Infra: Docker Compose, Nginx reverse proxy
 
 ## Architecture
@@ -23,7 +23,7 @@ Full‑stack PC parts catalog and builder with articles/guides. This project pro
   - `/` → Next.js UI
   - `/api/**` → NestJS API (global prefix is `api`)
 - Next.js connects to API using `BACKEND_HOST` (already set within Docker services)
-- NestJS connects to MySQL + MongoDB via environment variables
+- NestJS connects to MySQL via environment variables
 
 ## Prerequisites
 
@@ -51,7 +51,7 @@ Notes:
 
 ### Development (hot reload)
 
-Runs Next.js, NestJS, Nginx, MySQL, MongoDB in dev mode with live updates.
+Runs Next.js, NestJS, Nginx, MySQL in dev mode with live updates.
 
 ```bash
 docker compose --profile development up -d
@@ -91,7 +91,6 @@ docker compose --profile production down
   machines: every other port below is bound to `127.0.0.1`.
 - MCP server: mapped `5002:3012`. Endpoint `/mcp`, see [apps/mcp-server](./apps/mcp-server)
 - MySQL: `3306` (client) and `33060` (X Protocol)
-- MongoDB: `27017`
 
 Useful URLs (once running):
 
@@ -108,7 +107,6 @@ Frontend (`nextjs`):
 Backend (`nestjs`):
 
 - `MYSQL_HOST`, `MYSQL_PORT`
-- `MONGO_HOST`
 - `DATABASE_NAME`, `DATABASE_USERNAME`, `DATABASE_PASSWORD`
 - `JWT_SECRET`, `CSRF_SECRET`
 - `CRAWLER_INGEST_TOKEN`: shared with the crawler, which only answers requests carrying it, and
@@ -126,10 +124,9 @@ MCP server (`mcp-server`):
 - `MCP_AUTH_TOKEN` (required in production): bearer token MCP clients must send
 - Optional: `BACKEND_TIMEOUT_MS`
 
-Databases (`database` stack):
+Database (`database` stack):
 
 - MySQL: `MYSQL_DATABASE`, `MYSQL_USER`, `MYSQL_PASSWORD`, `MYSQL_ROOT_PASSWORD`
-- MongoDB: `MONGO_INITDB_DATABASE`
 
 All of the above are wired for you in the compose files; you primarily need to supply the secrets in `.env`.
 
@@ -191,4 +188,4 @@ For coding standards, syntax formatting rules, and folder structure guidelines, 
 - The API is behind Nginx; prefer `http://localhost:3000/api` in a browser/tool.
 - If you want to reach the backend directly without Nginx, use `http://localhost:5000/api`.
 - Ensure `.env` is present before starting the stack; compose will error if required secrets are missing.
-- MySQL and MongoDB use named volumes (`Mysql`, `Mongo`) for data persistence.
+- MySQL uses a named volume (`Mysql`) for data persistence.

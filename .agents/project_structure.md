@@ -14,7 +14,6 @@ graph TD
     Nginx                            -->|/| NextJS[Next.js Frontend]
     Nginx                            -->|/api/*| NestJS[NestJS Backend API]
     NestJS                           -->|Sequelize ORM| MySQL[(MySQL Database)]
-    NestJS                           -->|Mongoose ODM| MongoDB[(MongoDB Database)]
     Crawler[Crawler Script]          -->|Shared definitions| NestJS
 ```
 
@@ -114,7 +113,7 @@ Contains common validation schemas (Zod), interfaces, constants, and utilities s
 ### 3. Docker Infrastructure (`docker/`)
 
 - **[compose.yaml](./compose.yaml)**: Root docker-compose configuration. Includes individual docker service specifications.
-- **`docker/database/`**: Sets up [mysql:9.5](./docker/database/compose.yaml#L2) and custom MongoDB service, including container health checks.
+- **`docker/database/`**: Sets up [mysql:9.5](./docker/database/compose.yaml#L2), including container health checks.
 - **`docker/nestjs/`**: Contains the Backend Dockerfile and environment configuration for dev/prod profiles.
 - **`docker/nextjs/`**: Contains the Frontend Dockerfile supporting Next.js standalone server mode.
 - **`docker/nginx/`**: Nginx Docker configuration mapping `/` to frontend and `/api` to backend.

@@ -5,14 +5,14 @@
 - **Goal**: A full‑stack PC parts catalog and builder with articles/guides.
 - **Frontend**: Next.js App Router UI for browsing parts, building PCs, search, auth, and content.
 - **Backend**: NestJS API providing parts data, builds, auth, users, and articles.
-- **Data**: MySQL (relational) + MongoDB (document) with optional crawlers for ingest.
+- **Data**: MySQL with optional crawlers for ingest.
 - **Runtime**: Dockerized services with Nginx reverse proxy.
 
 ### Tech stack
 
 - **Frontend**: Next.js ^15, React ^19, TailwindCSS ^4, Axios, Zod
-- **Backend**: NestJS ^11, JWT, Sequelize (MySQL), Mongoose (MongoDB)
-- **Databases**: MySQL, MongoDB
+- **Backend**: NestJS ^11, JWT, Sequelize (MySQL)
+- **Database**: MySQL
 - **Infra**: Docker Compose (multi-file via includes), Nginx (reverse proxy)
 - **Language**: TypeScript ^5
 
@@ -22,12 +22,12 @@
   - Routes `/<everything-else>` → `nextjs` UI
   - Routes `/api/**` → `nestjs` API (Nest global prefix is `api`)
 - `nextjs` connects to the API using the `BACKEND_HOST` environment variable.
-- `nestjs` connects to MySQL via Sequelize and MongoDB via Mongoose.
+- `nestjs` connects to MySQL via Sequelize.
 
 ### Runtime services (compose)
 
 - Root `compose.yaml` includes sub-stacks:
-  - `docker/database/compose.yaml`: `mysql`, `mongo`
+  - `docker/database/compose.yaml`: `mysql`
   - `docker/nestjs/compose.yaml`: `nestjs-dev`, `nestjs-prod`
   - `docker/nextjs/compose.yaml`: `nextjs-dev`, `nextjs-prod`
   - `docker/nginx/compose.yaml`: `nginx-dev`, `nginx-prod`
@@ -42,12 +42,10 @@
   - `JWT_SECRET`
 - Backend (`nestjs`):
   - `MYSQL_HOST`, `MYSQL_PORT`
-  - `MONGO_HOST`
   - `DATABASE_NAME`, `DATABASE_USERNAME`, `DATABASE_PASSWORD`
   - `JWT_SECRET`
-- Databases (`database` stack):
+- Database (`database` stack):
   - MySQL: `MYSQL_DATABASE`, `MYSQL_USER`, `MYSQL_PASSWORD`, `MYSQL_ROOT_PASSWORD`
-  - MongoDB: `MONGO_INITDB_DATABASE`
 
 ### Frontend layout (Next.js App Router) — `apps/frontend/`
 
@@ -74,12 +72,11 @@
 - Entry: `src/main.ts` sets global prefix `api`, attaches `cookieParser`, listens on `PORT` (default 3000)
 - Root module: `src/app.module.ts`
   - Modules: `ArticleModule`, `AuthModule`, `PartModule`, `BuildModule`, `UserModule`
-  - Databases: `SequelizeModule` (MySQL), `MongooseModule` (MongoDB)
+  - Database: `SequelizeModule` (MySQL)
   - Auth: Global `AuthGuard` via `APP_GUARD`, `JwtModule` configured with `JWT_SECRET`
   - Middleware: `SessionExtractionMiddleware` for all routes
 - Feature modules under `src/*` with entities/services/pipes/guards
 - SQL models live in `models/` with `sequelize-typescript` integration (CPU, GPU, Motherboard, etc.) and options in `models/sequelize.options.ts`
-- Mongo schemas used by Mongoose (e.g. for articles/content) under `src/article/entities/`
 
 ### Shared Library — `packages/shared/`
 

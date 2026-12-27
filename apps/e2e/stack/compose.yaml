@@ -3,8 +3,6 @@
 services:
   mysql:
     ports: !reset []
-  mongo:
-    ports: !reset []
   nestjs-prod:
     ports: !reset []
     healthcheck:

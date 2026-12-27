@@ -4,7 +4,6 @@ const TABLE = "raw_part";
 
 /**
  * Create the table of the crawled parts, which were in MongoDB.
- * The command `move-raw-parts` moves the old ones.
  */
 export async function up({ context: queryInterface }: { context: QueryInterface }) {
   await queryInterface.sequelize.query(

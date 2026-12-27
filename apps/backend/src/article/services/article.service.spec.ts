@@ -6,8 +6,6 @@ import { Products } from "@pc-builder/shared/part";
 
 import { describeOnMySQL, openTestDatabase } from "@/models/testing";
 
-import { MongoArticle, moveArticles } from "../move-articles";
-
 const OLD_ID = "67ace10589ccd1654816748e";
 
 const dto = (values: Partial<ArticleDto> = {}): ArticleDto => ({
@@ -194,73 +192,5 @@ describeOnMySQL("ArticleService", () => {
     expect(listed).toMatchObject({ id: OLD_ID, slug: OLD_ID });
     expect(await service.getByIdOrSlug(OLD_ID, true)).toMatchObject({ slug: OLD_ID });
     expect((await service.publish(OLD_ID))?.slug).toBe("old-article-1");
-  });
-
-  describe("moved from MongoDB", () => {
-    const date = new Date("2025-02-12T10:00:00.000Z");
-    const old = (values: Partial<MongoArticle> = {}): MongoArticle => ({
-      ...dto(),
-      ...{ _id: OLD_ID, slug: "old", author: "editor", views: 7 },
-      ...{ createdAt: date, updatedAt: date, publishedAt: date },
-      ...values,
-    });
-
-    it("only counts them until told to save", async () => {
-      expect(await moveArticles(model, [old()], false)).toEqual({
-        moved: 1,
-        kept: 0,
-        failed: [],
-      });
-      expect(await model.count()).toBe(0);
-    });
-
-    it("keeps their id, views and dates", async () => {
-      await moveArticles(model, [old()], true);
-
-      expect(await service.getByIdOrSlug(OLD_ID)).toMatchObject({
-        ...dto(),
-        ...{ id: OLD_ID, slug: "old", author: "editor", views: 7 },
-        ...{ createdAt: date, updatedAt: date, publishedAt: date },
-      });
-    });
-
-    it("takes the oldest ones, which miss most fields", async () => {
-      const oldest = { _id: OLD_ID, title: "Oldest", standfirst: "First", status: null };
-      await moveArticles(model, [oldest], true);
-
-      expect(await service.getByIdOrSlug(OLD_ID, true)).toMatchObject({
-        ...{ id: OLD_ID, slug: OLD_ID, title: "Oldest", author: "admin" },
-        ...{ status: ArticleStatus.Draft, topic: [], part: [], content: [] },
-        // The time in its id
-        createdAt: new Date(parseInt(OLD_ID.slice(0, 8), 16) * 1000),
-      });
-    });
-
-    it("can run again without taking back what was changed since", async () => {
-      await moveArticles(model, [old()], true);
-      await service.update(OLD_ID, dto({ title: "Changed" }));
-
-      expect(await moveArticles(model, [old()], true)).toEqual({ moved: 0, kept: 1, failed: [] });
-      expect(await titles()).toEqual(["Changed"]);
-    });
-
-    it("tells which ones could not be moved, and moves the others", async () => {
-      await service.create(dto({ title: "Taken" }));
-      const ids = ["a", "b", "c"].map((letter) => letter.repeat(24));
-
-      const result = await moveArticles(
-        model,
-        [
-          old({ _id: ids[0], slug: "taken" }),
-          old({ _id: ids[1], title: undefined }),
-          old({ _id: ids[2], slug: "free" }),
-        ],
-        true
-      );
-
-      expect(result).toMatchObject({ moved: 1, kept: 0 });
-      expect(result.failed.map(({ id }) => id)).toEqual(ids.slice(0, 2));
-      expect(await service.getByIdOrSlug("free")).toMatchObject({ id: ids[2] });
-    });
   });
 });

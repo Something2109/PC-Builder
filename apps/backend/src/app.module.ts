@@ -2,9 +2,7 @@ import { Module, Logger, MiddlewareConsumer } from "@nestjs/common";
 import { ConfigModule, ConfigService } from "@nestjs/config";
 import { APP_FILTER, APP_GUARD } from "@nestjs/core";
 import { JwtModule } from "@nestjs/jwt";
-import { MongooseModule } from "@nestjs/mongoose";
 import { SequelizeModule } from "@nestjs/sequelize";
-import { Connection } from "mongoose";
 
 import { getConnectionOptions } from "@/models/sequelize.options";
 
@@ -24,7 +22,6 @@ import { SeriesModule } from "./series/series.module";
 import { UserModule } from "./user/user.module";
 import { AppExceptionFilter } from "./utils/filters/exception.filter";
 import { MigrationService } from "./utils/migration.service";
-import { mongoUri } from "./utils/mongo-uri";
 import { AuthGuard } from "./utils/role/role.guard";
 import { SessionExtractionMiddleware } from "./utils/session.middleware";
 
@@ -60,26 +57,6 @@ const sequelizeLogger = new Logger("Sequelize");
         // Every query, at verbose level (enabled with LOG_LEVEL=verbose)
         logging: (sql: string) => sequelizeLogger.verbose(sql),
       }),
-    }),
-    MongooseModule.forRootAsync({
-      inject: [ConfigService],
-      useFactory: (config: ConfigService) => {
-        return {
-          uri: mongoUri((key) => config.get<string>(key)),
-          onConnectionCreate: (connection: Connection) => {
-            const logger = new Logger("Mongodb");
-
-            connection.on("connected", () => logger.log("Mongodb database connected"));
-            connection.on("open", () => logger.verbose("Mongodb database open"));
-            connection.on("disconnected", () => logger.warn("Mongodb database disconnected"));
-            connection.on("reconnected", () => logger.log("Mongodb database reconnected"));
-            connection.on("disconnecting", () => logger.verbose("Mongodb database disconnecting"));
-            connection.on("error", (err: Error) =>
-              logger.error(`Mongodb connection error: ${err.message}`, err.stack)
-            );
-          },
-        };
-      },
     }),
     ArticleModule,
     AuthModule,

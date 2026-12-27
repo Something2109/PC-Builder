@@ -2,7 +2,6 @@ import { Products } from "@pc-builder/shared/part";
 
 import { describeOnMySQL, openTestDatabase } from "@/models/testing";
 
-import { MongoRawPart, moveRawParts } from "./move-raw-parts";
 import { RawPart, saveRawParts } from "./raw-parts";
 
 const PAGE = "https://x.example/a";
@@ -80,47 +79,5 @@ describeOnMySQL("The crawled parts", () => {
     await saveRawParts(model, [part("s1", url, record)]);
 
     expect(await stored()).toEqual([["s1", url, record]]);
-  });
-
-  describe("moved from MongoDB", () => {
-    const date = new Date("2026-05-01T10:00:00.000Z");
-    const old = (url: string | null, record: object): MongoRawPart => ({
-      ...{ scraper: "lianli", product: Products.FAN, url, sessionId: "old" },
-      ...{ record: JSON.stringify(record), createdAt: date, updatedAt: date },
-    });
-
-    it("only counts them until told to save", async () => {
-      expect(await moveRawParts(model, [old(PAGE, { a: 1 })], false)).toEqual({
-        moved: 1,
-        skipped: 0,
-      });
-      expect(await stored()).toEqual([]);
-    });
-
-    it("keeps their crawl and dates, and can run again", async () => {
-      const list = [old(PAGE, { a: 1 }), old(PAGE, { a: 2 }), old(null, { a: 3 })];
-      await moveRawParts(model, list.slice(0, 1), true);
-      await moveRawParts(model, list, true);
-
-      expect(await stored()).toEqual([
-        ["old", PAGE, { a: 1 }],
-        ["old", PAGE, { a: 2 }],
-        ["old", null, { a: 3 }],
-      ]);
-      const [{ createdAt, updatedAt }] = await model.findAll({ raw: true });
-      expect([createdAt, updatedAt]).toEqual([date, date]);
-    });
-
-    it("leaves out the pages which were crawled since", async () => {
-      await saveRawParts(model, [part("new", PAGE, { a: 2 })]);
-
-      const list = [old(PAGE, { a: 1 }), old(PAGE, { a: 2 }), old("https://x.example/b", { b: 1 })];
-      expect(await moveRawParts(model, list, true)).toEqual({ moved: 1, skipped: 2 });
-
-      expect(await stored()).toEqual([
-        ["new", PAGE, { a: 2 }],
-        ["old", "https://x.example/b", { b: 1 }],
-      ]);
-    });
   });
 });
