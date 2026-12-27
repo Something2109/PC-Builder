@@ -53,7 +53,7 @@ export default class HDDSpecModel extends Model implements HDDSpec.Model {
   @Column(DataType.INTEGER)
   declare rotational_speed: number | null;
 
-  @Column(DataType.TINYINT)
+  @Column(DataType.INTEGER)
   declare capacity: number | null;
 
   @Column({

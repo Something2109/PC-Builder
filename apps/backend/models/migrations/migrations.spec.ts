@@ -22,7 +22,8 @@ describe("Migrations", () => {
   it("create the table of every model", async () => {
     const { Connection } = require("@/models/Connection");
     const tables = Object.values(Connection.models).map((model: any) => model.getTableName());
-    const query = jest.fn();
+    // An empty database, which has no foreign key to change either
+    const query = jest.fn(async (_sql: string) => []);
     const context = {
       tableExists: jest.fn(async () => false),
       sequelize: { query },
