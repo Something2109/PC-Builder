@@ -36,7 +36,7 @@ it("says that the crawler is down, then shows the controls once it answers", asy
 });
 
 it("offers to skip the saved products of a brand, but not of a shop", async () => {
-  const scraper = { domain: "x.example", supportedProducts: ["psu"] };
+  const scraper = { domain: "https://x.example", supportedProducts: ["psu"] };
   const scrapers = [
     { ...scraper, name: "gskill", type: "parts" },
     { ...scraper, name: "hacom", type: "sellers" },
@@ -61,6 +61,10 @@ it("offers to skip the saved products of a brand, but not of a shop", async () =
     products: ["psu"],
     skipKnown: false,
   });
+
+  for (const link of screen.getAllByRole("link", { name: "https://x.example" })) {
+    expect(link.getAttribute("href")).toBe("https://x.example");
+  }
 
   fireEvent.click(skip);
   await act(async () => void fireEvent.click(start));
