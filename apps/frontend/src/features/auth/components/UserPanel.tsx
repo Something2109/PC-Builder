@@ -1,57 +1,55 @@
 "use client";
 
+import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { useState } from "react";
 
 import { useAuth, useLogoutAction } from "@/features/auth";
 import { useT } from "@/i18n/client";
-import { Button, RedirectButton } from "@/ui/Button";
-import { ColumnWrapper } from "@/ui/Layout/FlexWrapper";
+import { SidebarItem, sidebarItemClass } from "@/ui/SidebarItem";
 import { isAuthForm, loginHref } from "@/utils/redirect";
 
-export function UserPanel() {
+/** The account, at the bottom of the sidebar. */
+export function UserPanel({ onNavigate }: Readonly<{ onNavigate?: () => void }>) {
   const t = useT("layout");
   const user = useAuth();
-  const [isLogginOut, logout] = useLogoutAction();
-  const [display, setDisplay] = useState(false);
+  const [isLoggingOut, logout] = useLogoutAction();
   const pathname = usePathname();
   const search = useSearchParams();
 
   if (isAuthForm(pathname)) return;
 
   if (!user)
-    return <RedirectButton href={loginHref(pathname, search)}>{t("logIn")}</RedirectButton>;
+    return (
+      <Link
+        href={loginHref(pathname, search)}
+        title={t("logIn")}
+        className={sidebarItemClass}
+        onClick={onNavigate}
+      >
+        <SidebarItem icon="logIn">{t("logIn")}</SidebarItem>
+      </Link>
+    );
 
   return (
-    <div className="relative text-center">
-      <Button
-        className="w-28 border-2 px-2 py-1"
-        title={user.username}
-        onClick={() => setDisplay(!display)}
+    <>
+      <Link
+        href="/account"
+        title={`${t("account")}: ${user.username}`}
+        aria-current={pathname === "/account" ? "page" : undefined}
+        className={sidebarItemClass}
+        onClick={onNavigate}
       >
-        <span className="truncate">{user.username}</span>
-      </Button>
-      <ColumnWrapper
-        className={`absolute transition-nav h-fit overflow-y-hidden ${
-          display ? "max-h-28" : "max-h-0"
-        }  z-5 top-full w-28 rounded bg-accent`}
+        <SidebarItem icon="account">{user.username}</SidebarItem>
+      </Link>
+      <button
+        type="button"
+        title={t("logOut")}
+        className={sidebarItemClass}
+        disabled={isLoggingOut}
+        onClick={logout}
       >
-        <RedirectButton
-          href="/account"
-          onClick={() => setDisplay(false)}
-          className="px-2 py-1 border-0 rounded hover:bg-well "
-        >
-          {t("account")}
-        </RedirectButton>
-        <Button
-          type="button"
-          onClick={logout}
-          className="px-2 py-1 border-0 rounded hover:bg-well "
-          disabled={isLogginOut}
-        >
-          {t("logOut")}
-        </Button>
-      </ColumnWrapper>
-    </div>
+        <SidebarItem icon="logOut">{t("logOut")}</SidebarItem>
+      </button>
+    </>
   );
 }

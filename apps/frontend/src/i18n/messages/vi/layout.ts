@@ -7,6 +7,9 @@ const layout: TextsOf<typeof en> = {
   parts: "Linh kiện",
   build: "Build PC",
   menu: "Menu",
+  closeMenu: "Đóng menu",
+  collapseSidebar: "Thu gọn thanh bên",
+  expandSidebar: "Mở rộng thanh bên",
   darkMode: "Đổi giao diện sáng/tối",
 
   logIn: "Đăng nhập",

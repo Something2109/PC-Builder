@@ -268,7 +268,7 @@ function ArticleComponent({ article }: { article: Article }) {
           </div>
 
           {/* Right Column: Sticky Metadata Sidebar & TOC */}
-          <div className="lg:col-span-4 space-y-8 lg:sticky lg:top-24 h-fit">
+          <div className="lg:col-span-4 space-y-8 lg:sticky lg:top-6 h-fit">
             {/* Meta Card */}
             <div className="bg-well backdrop-blur-sm border border-border rounded-2xl p-5 md:p-6 space-y-4">
               <h3 className="text-sm font-bold text-muted">{t("details")}</h3>

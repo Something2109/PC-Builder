@@ -79,7 +79,7 @@ export default function BuildPlanner({ available }: { available: Products[] }) {
         </div>
 
         {/* Sidebar Column */}
-        <div className="lg:col-span-1 lg:sticky lg:top-24 space-y-6">
+        <div className="lg:col-span-1 lg:sticky lg:top-6 space-y-6">
           {/* Build Overview Card */}
           <Surface>
             <h2 className="text-xl font-bold tracking-tight mb-4 text-text">{t("summary")}</h2>

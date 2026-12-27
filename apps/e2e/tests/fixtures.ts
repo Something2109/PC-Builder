@@ -63,8 +63,7 @@ export async function signIn(page: Page, { username, password }: Account) {
   }
 }
 
-export async function logOut(page: Page, { username }: Account) {
-  await page.getByRole("button", { name: username }).click();
+export async function logOut(page: Page) {
   await page.getByRole("button", { name: "Log Out" }).click();
 }
 

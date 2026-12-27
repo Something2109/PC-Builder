@@ -10,8 +10,9 @@ import { clientMessagesOf } from "@/i18n/messages";
 import { getLocale, getT } from "@/i18n/server";
 import { ThemeBody } from "@/layout/Body";
 import Footer from "@/layout/Footer";
-import Header from "@/layout/Header";
 import QueryProvider from "@/layout/QueryProvider";
+import Sidebar from "@/layout/Sidebar";
+import { sidebarScript } from "@/layout/sidebarState";
 import { themeScript } from "@/layout/theme";
 import { getTopicsWithArticles } from "@/utils/catalog";
 import { getSiteUrl } from "@/utils/site";
@@ -72,20 +73,20 @@ export default async function RootLayout({
   ]);
 
   return (
-    // The theme script adds the class before React hydrates.
+    // The scripts add the theme and the state of the sidebar before React hydrates.
     <html
       lang={locale}
       className={`${inter.variable} ${outfit.variable} ${jakarta.variable} ${lora.variable}`}
       suppressHydrationWarning
     >
       <head>
-        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        <script dangerouslySetInnerHTML={{ __html: themeScript + sidebarScript }} />
       </head>
       <I18nProvider locale={locale} messages={clientMessagesOf(locale)}>
         <QueryProvider>
           <AuthWrapper user={user}>
             <ThemeBody>
-              <Header topics={topics} />
+              <Sidebar topics={topics} />
               <BuildProvider>
                 <main className="container w-11/12 min-h-screen mx-auto *:my-4">{children}</main>
               </BuildProvider>

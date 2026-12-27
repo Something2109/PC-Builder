@@ -4,6 +4,9 @@ export default {
   parts: "Parts",
   build: "Build PC",
   menu: "Menu",
+  closeMenu: "Close the menu",
+  collapseSidebar: "Collapse the sidebar",
+  expandSidebar: "Expand the sidebar",
   darkMode: "Toggle dark mode",
 
   logIn: "Log in",

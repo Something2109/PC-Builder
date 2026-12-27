@@ -36,6 +36,15 @@
   --soft-shadow-hover: 0 4px 8px rgb(28 62 110 / 0.06), 0 20px 40px rgb(28 62 110 / 0.17);
 }
 
+/* The room which the sidebar takes beside the page, from the width where it stays open. */
+:root {
+  --sidebar-width: 16rem;
+}
+
+[data-sidebar="collapsed"] {
+  --sidebar-width: 4.5rem;
+}
+
 /* Outfit has no Vietnamese letters. */
 :root:lang(vi) {
   --title-font: var(--font-jakarta);
@@ -93,14 +102,43 @@
 /* Vietnamese only has a capital letter at the start. */
 @custom-variant lang-vi (&:where(:lang(vi)));
 
+/* The sidebar while it only shows its icons. */
+@custom-variant rail {
+  @media (width >= 64rem) {
+    &:where([data-sidebar="collapsed"] *) {
+      @slot;
+    }
+  }
+}
+
 @layer base {
+  @media (width >= 64rem) {
+    body {
+      padding-left: var(--sidebar-width);
+    }
+  }
+
+  @media (width < 64rem) {
+    /* The page stays where it is behind the open menu. */
+    html:has(#sidebar[data-open="true"]) {
+      overflow: hidden;
+    }
+  }
+
   body {
     background-color: var(--background);
     color: var(--text);
     font-family: var(--font-sans);
     transition:
       background-color 0.3s ease,
-      color 0.3s ease;
+      color 0.3s ease,
+      padding-left 0.2s ease;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    body {
+      transition: none;
+    }
   }
 
   h1,
