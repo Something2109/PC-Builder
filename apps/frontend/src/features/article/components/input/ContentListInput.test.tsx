@@ -85,7 +85,9 @@ it("keeps a block which is dropped on a paragraph, which cannot hold it", async 
   const middle = { dataTransfer, clientX: 100, clientY: 50 };
 
   await act(async () => {
-    fireEvent.dragStart(within(first).getByTitle("Drag to Reorder"), { dataTransfer });
+    fireEvent.dragStart(within(first).getByRole("button", { name: "Move or change" }), {
+      dataTransfer,
+    });
   });
   await act(async () => {
     fireEvent.dragOver(second, middle);

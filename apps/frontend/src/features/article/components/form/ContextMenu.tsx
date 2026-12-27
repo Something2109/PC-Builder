@@ -6,63 +6,68 @@ import React from "react";
 import { ContextMenuItem, ContextMenuSeparator } from "../../../../components/ui/ContextMenu";
 
 interface BlockContextMenuProps {
-  index: number;
-  totalNodes: number;
+  isFirst: boolean;
+  isLast: boolean;
   onInsertBelow: (type: ContentName) => void;
+  /** Only for the blocks which hold others. */
+  onInsertInside?: (type: ContentName) => void;
   onDelete: () => void;
   onMoveUp: () => void;
   onMoveDown: () => void;
   onClose: () => void;
 }
 
+const BLOCKS = [
+  { type: ContentName.Paragraph, icon: "✏️", label: "Paragraph" },
+  { type: ContentName.Section, icon: "#", label: "Section Heading" },
+  { type: ContentName.List, icon: "•", label: "Bullet List" },
+  { type: ContentName.Image, icon: "🖼️", label: "Image Block" },
+];
+
+function AddBlock({ label, onAdd }: { label: string; onAdd: (type: ContentName) => void }) {
+  return (
+    <div role="group" aria-label={label}>
+      <div className="px-3 py-1 text-xs font-bold text-muted select-none">{label}</div>
+      {/* Two columns for fingers: the items are taller, and the whole menu has to fit */}
+      <div className="pointer-coarse:grid pointer-coarse:grid-cols-2">
+        {BLOCKS.map(({ type, icon, label }) => (
+          <ContextMenuItem key={type} onClick={() => onAdd(type)}>
+            <span>{icon}</span> {label}
+          </ContextMenuItem>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export function ArticleContextMenu({
-  index,
-  totalNodes,
+  isFirst,
+  isLast,
   onInsertBelow,
+  onInsertInside,
   onDelete,
   onMoveUp,
   onMoveDown,
   onClose,
 }: BlockContextMenuProps) {
+  const add = (insert: (type: ContentName) => void) => (type: ContentName) => {
+    insert(type);
+    onClose();
+  };
+
   return (
     <>
-      <div className="px-3 py-1 text-xs font-bold text-muted select-none">Add Part Below</div>
-      <ContextMenuItem
-        onClick={() => {
-          onInsertBelow(ContentName.Paragraph);
-          onClose();
-        }}
-      >
-        <span>✏️</span> Paragraph
-      </ContextMenuItem>
-      <ContextMenuItem
-        onClick={() => {
-          onInsertBelow(ContentName.Section);
-          onClose();
-        }}
-      >
-        <span>Heading</span> Section Heading
-      </ContextMenuItem>
-      <ContextMenuItem
-        onClick={() => {
-          onInsertBelow(ContentName.List);
-          onClose();
-        }}
-      >
-        <span>•</span> Bullet List
-      </ContextMenuItem>
-      <ContextMenuItem
-        onClick={() => {
-          onInsertBelow(ContentName.Image);
-          onClose();
-        }}
-      >
-        <span>🖼️</span> Image Block
-      </ContextMenuItem>
+      {onInsertInside && (
+        <>
+          <AddBlock label="Add Inside" onAdd={add(onInsertInside)} />
+          <ContextMenuSeparator />
+        </>
+      )}
+      <AddBlock label="Add Below" onAdd={add(onInsertBelow)} />
       <ContextMenuSeparator />
       <div className="px-3 py-1 text-xs font-bold text-muted select-none">Block Actions</div>
       <ContextMenuItem
-        disabled={index === 0}
+        disabled={isFirst}
         onClick={() => {
           onMoveUp();
           onClose();
@@ -71,7 +76,7 @@ export function ArticleContextMenu({
         <span>↑</span> Move Up
       </ContextMenuItem>
       <ContextMenuItem
-        disabled={index === totalNodes - 1}
+        disabled={isLast}
         onClick={() => {
           onMoveDown();
           onClose();

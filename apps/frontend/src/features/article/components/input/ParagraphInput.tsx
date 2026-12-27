@@ -19,7 +19,7 @@ export function ParagraphInput({ content, prefix, onChange }: ParagraphInputProp
         </span>
       )}
       <AutoGrowingTextArea
-        placeholder="Type '/' for commands..."
+        placeholder="Write something..."
         defaultValue={content.content}
         onChange={(e) => onChange(e.target.value)}
         className="font-serif text-lg leading-relaxed text-text tracking-wide"

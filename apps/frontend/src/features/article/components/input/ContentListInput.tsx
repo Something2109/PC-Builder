@@ -1,8 +1,7 @@
 "use client";
 
-import type { ItemInstance } from "@headless-tree/core";
-
 import { Content as ArticleContent, ContentName } from "@pc-builder/shared/article";
+import { useEffect, useRef } from "react";
 
 import { ContextMenuWrapper } from "@/components/ui/ContextMenu";
 import { useGenericTree } from "@/hooks/useGenericTree";
@@ -42,6 +41,23 @@ interface ContentListInputProps {
   store: GenericItemTreeStore<ArticleTreeItemData>;
 }
 
+const isFolder = (node: GenericFlattenItemTreeNode<ArticleTreeItemData>) =>
+  node.item?.type === ContentName.Section || node.item?.type === ContentName.List;
+
+/** The blocks which hold others, at any depth. */
+const foldersOf = (store: GenericItemTreeStore<ArticleTreeItemData>, id: string): string[] => {
+  const node = store.getNode(id);
+  if (!node) return [];
+  return [...(isFolder(node) ? [id] : []), ...node.children.flatMap((c) => foldersOf(store, c))];
+};
+
+const ADD_BUTTONS = [
+  { type: ContentName.Paragraph, icon: "✏️", label: "Add Paragraph" },
+  { type: ContentName.Section, icon: "#", label: "Add Section" },
+  { type: ContentName.Image, icon: "🖼️", label: "Add Image" },
+  { type: ContentName.List, icon: "•", label: "Add List" },
+];
+
 export function ContentListInput({ store }: ContentListInputProps) {
   const tree = useGenericTree(store, {
     getItemName: (node) => {
@@ -50,52 +66,40 @@ export function ContentListInput({ store }: ContentListInputProps) {
       }
       return node.name;
     },
-    isItemFolder: (node) => {
-      return node.item?.type === ContentName.Section || node.item?.type === ContentName.List;
-    },
+    isItemFolder: isFolder,
+    initialExpandedItems: () => foldersOf(store, store.root.id),
   });
 
-  // Action handlers
-  const handleAppendBlock = (type: ContentName) => {
-    const val = defaultValue[type]();
-    const { id, ...rest } = val;
-    store.addNode({
-      id,
-      name: type,
-      item: rest as ArticleTreeItemData,
-      children: [],
-    });
-  };
+  const editorRef = useRef<HTMLDivElement>(null);
+  const addedRef = useRef<string | null>(null);
 
-  const handleInsertBlockBelow = (targetNodeId: string, type: ContentName) => {
-    const val = defaultValue[type]();
-    const { id, ...rest } = val;
+  // Go to the block which was just added, once it is drawn
+  useEffect(() => {
+    if (!addedRef.current) return;
 
-    const targetNode = store.getNode(targetNodeId);
-    if (!targetNode) return;
+    const blocks = editorRef.current?.querySelectorAll<HTMLElement>("[data-item-id]") ?? [];
+    const block = [...blocks].find(({ dataset }) => dataset.itemId === addedRef.current);
+    if (!block) return;
 
-    const parentId = targetNode.parent || "root";
-    const parentNode = store.getNode(parentId);
-    if (!parentNode) return;
+    addedRef.current = null;
+    (block.querySelector("textarea") ?? block).focus({ preventScroll: true });
+    block.scrollIntoView({ block: "nearest" });
+  });
 
-    const newNodeId = store.addNode(
-      {
-        id,
-        name: type,
-        item: rest as ArticleTreeItemData,
-        children: [],
-      },
-      parentId
-    );
+  /** Add a block to the end of the parent, or below one of its blocks. */
+  const addBlock = (type: ContentName, parentId = store.root.id, belowId?: string) => {
+    const { id, ...rest } = defaultValue[type]();
+    store.addNode({ id, name: type, item: rest as ArticleTreeItemData, children: [] }, parentId);
 
-    // Reorder so it appears directly below the target node
-    const currentChildren = [...parentNode.children];
-    const targetIndex = currentChildren.indexOf(targetNodeId);
-    if (targetIndex !== -1) {
-      const filtered = currentChildren.filter((cid) => cid !== newNodeId);
-      filtered.splice(targetIndex + 1, 0, newNodeId);
-      store.updateChildren(parentId, filtered);
+    if (belowId) {
+      const siblings = store.getNode(parentId)!.children.filter((other) => other !== id);
+      siblings.splice(siblings.indexOf(belowId) + 1, 0, id);
+      store.updateChildren(parentId, siblings);
     }
+
+    if (parentId !== store.root.id) tree.getItemInstance(parentId).expand();
+    if (isFolder(store.getNode(id)!)) tree.getItemInstance(id).expand();
+    addedRef.current = id;
   };
 
   const handleDeleteBlock = (nodeId: string) => {
@@ -130,66 +134,57 @@ export function ContentListInput({ store }: ContentListInputProps) {
     }
   };
 
-  const visibleNodes = tree.getItems();
-
   return (
-    <div className="w-full">
+    <div ref={editorRef} className="w-full">
       {/* Headless Tree Container */}
       <div {...tree.getContainerProps()} className="space-y-1 w-full focus:outline-none">
-        {visibleNodes.map(
-          (node: ItemInstance<GenericFlattenItemTreeNode<ArticleTreeItemData>>, index: number) => {
-            return (
-              <ContextMenuWrapper
-                key={node.getId()}
-                menu={({ onClose }) => (
-                  <ArticleContextMenu
-                    index={index}
-                    totalNodes={visibleNodes.length}
-                    onInsertBelow={(type) => handleInsertBlockBelow(node.getId(), type)}
-                    onDelete={() => handleDeleteBlock(node.getId())}
-                    onMoveUp={() => handleMoveUp(node.getId())}
-                    onMoveDown={() => handleMoveDown(node.getId())}
-                    onClose={onClose}
-                  />
-                )}
-              >
-                <EditorBlock node={node} store={store} />
-              </ContextMenuWrapper>
-            );
-          }
-        )}
+        {tree.getItems().map((node) => {
+          const id = node.getId();
+          const { posInSet, setSize } = node.getItemMeta();
+
+          return (
+            <ContextMenuWrapper
+              key={id}
+              menu={({ onClose }) => (
+                <ArticleContextMenu
+                  isFirst={posInSet === 0}
+                  isLast={posInSet === setSize - 1}
+                  onInsertBelow={(type) =>
+                    addBlock(type, store.getNode(id)?.parent ?? undefined, id)
+                  }
+                  onInsertInside={node.isFolder() ? (type) => addBlock(type, id) : undefined}
+                  onDelete={() => handleDeleteBlock(id)}
+                  onMoveUp={() => handleMoveUp(id)}
+                  onMoveDown={() => handleMoveDown(id)}
+                  onClose={onClose}
+                />
+              )}
+            >
+              {(openMenu) => (
+                <EditorBlock
+                  node={node}
+                  store={store}
+                  onOpenMenu={openMenu}
+                  onFill={() => addBlock(ContentName.Paragraph, id)}
+                />
+              )}
+            </ContextMenuWrapper>
+          );
+        })}
       </div>
 
       {/* Quick Add Inline Toolbar */}
       <div className="flex flex-wrap items-center justify-center gap-2 pt-6 pb-4 select-none">
-        <button
-          type="button"
-          onClick={() => handleAppendBlock(ContentName.Paragraph)}
-          className="flex items-center gap-1 py-1.5 px-3.5 bg-well hover:bg-accent/10 hover:text-accent-link text-sm text-muted rounded-lg border border-border transition-colors cursor-pointer"
-        >
-          <span>✏️</span> Add Paragraph
-        </button>
-        <button
-          type="button"
-          onClick={() => handleAppendBlock(ContentName.Section)}
-          className="flex items-center gap-1 py-1.5 px-3.5 bg-well hover:bg-accent/10 hover:text-accent-link text-sm text-muted rounded-lg border border-border transition-colors cursor-pointer"
-        >
-          <span>Heading</span> Add Section
-        </button>
-        <button
-          type="button"
-          onClick={() => handleAppendBlock(ContentName.Image)}
-          className="flex items-center gap-1 py-1.5 px-3.5 bg-well hover:bg-accent/10 hover:text-accent-link text-sm text-muted rounded-lg border border-border transition-colors cursor-pointer"
-        >
-          <span>🖼️</span> Add Image
-        </button>
-        <button
-          type="button"
-          onClick={() => handleAppendBlock(ContentName.List)}
-          className="flex items-center gap-1 py-1.5 px-3.5 bg-well hover:bg-accent/10 hover:text-accent-link text-sm text-muted rounded-lg border border-border transition-colors cursor-pointer"
-        >
-          <span>•</span> Add List
-        </button>
+        {ADD_BUTTONS.map(({ type, icon, label }) => (
+          <button
+            key={type}
+            type="button"
+            onClick={() => addBlock(type)}
+            className="flex items-center gap-1 py-1.5 px-3.5 pointer-coarse:min-h-11 bg-well hover:bg-accent/10 hover:text-accent-link text-sm text-muted rounded-lg border border-border transition-colors cursor-pointer"
+          >
+            <span>{icon}</span> {label}
+          </button>
+        ))}
       </div>
     </div>
   );

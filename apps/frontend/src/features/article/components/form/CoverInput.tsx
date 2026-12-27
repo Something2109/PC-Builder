@@ -52,7 +52,7 @@ export function CoverInput({ value, onChange }: CoverInputProps) {
         </div>
       )}
 
-      <div className="absolute inset-0 bg-black/10 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity gap-2 backdrop-blur-[1px]">
+      <div className="absolute inset-0 bg-black/10 flex items-center justify-center opacity-0 group-hover:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100 transition-opacity gap-2 backdrop-blur-[1px] pointer-coarse:backdrop-blur-none">
         <button
           type="button"
           onClick={() => setShowCoverSelector(!showCoverSelector)}
