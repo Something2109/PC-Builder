@@ -1,22 +1,24 @@
+import { Logger } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { Products } from "@pc-builder/shared/part";
 import { Model } from "mongoose";
 import { RetailService } from "src/retail/retail.service";
 
+import CrawlProcessLog from "@/models/crawler/CrawlProcessLog.entity";
 import PartInformation from "@/models/parts/PartInformation.entity";
 
 import { CrawlerService } from "./crawler.service";
-import { CrawlProcessLogClass } from "./entities/CrawlProcessLog.entity";
 import { RawPartClass } from "./entities/RawPart.entity";
 
 describe("CrawlerService", () => {
   const retail = { save: jest.fn() };
   const parts = { findAll: jest.fn() };
+  const logs = { destroy: jest.fn() };
   const rawParts = { distinct: jest.fn() };
   const service = new CrawlerService(
     new ConfigService(),
     retail as unknown as RetailService,
-    {} as Model<CrawlProcessLogClass>,
+    logs as unknown as typeof CrawlProcessLog,
     parts as unknown as typeof PartInformation,
     rawParts as unknown as Model<RawPartClass>
   );
@@ -45,6 +47,24 @@ describe("CrawlerService", () => {
       "https://brand.example/a",
       "https://brand.example/b",
     ]);
+  });
+
+  it("deletes the old logs at the start and every day, even after a failure", async () => {
+    jest.useFakeTimers();
+    const error = jest.spyOn(Logger.prototype, "error").mockImplementation();
+    logs.destroy.mockRejectedValueOnce(new Error("no table")).mockResolvedValue(0);
+
+    await service.onApplicationBootstrap();
+    expect(logs.destroy).toHaveBeenCalledTimes(1);
+    expect(error).toHaveBeenCalledTimes(1);
+    await jest.advanceTimersByTimeAsync(24 * 60 * 60 * 1000);
+    expect(logs.destroy).toHaveBeenCalledTimes(2);
+
+    service.onModuleDestroy();
+    await jest.advanceTimersByTimeAsync(24 * 60 * 60 * 1000);
+    expect(logs.destroy).toHaveBeenCalledTimes(2);
+    error.mockRestore();
+    jest.useRealTimers();
   });
 
   it("names the shop after its products, and leaves out a picture which is too long", async () => {

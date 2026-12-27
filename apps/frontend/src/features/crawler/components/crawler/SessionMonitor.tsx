@@ -295,7 +295,7 @@ export default function SessionMonitor({ sessions }: SessionMonitorProps) {
 }
 
 interface TraceWithId extends CrawlProcessLog {
-  _id: string;
+  id: number;
 }
 
 function SessionTraces({
@@ -305,7 +305,7 @@ function SessionTraces({
   sessionId: string;
   pollingActive: boolean;
 }) {
-  const [expandedTraceId, setExpandedTraceId] = useState<string | null>(null);
+  const [expandedTraceId, setExpandedTraceId] = useState<number | null>(null);
   const { data, isLoading } = useCrawlerTraces(sessionId, undefined, 1, 50, pollingActive);
 
   if (isLoading) {
@@ -325,11 +325,11 @@ function SessionTraces({
       </h4>
       <div className="flex flex-col gap-1.5 max-h-80 overflow-y-auto pr-1">
         {traces.map((trace) => {
-          const isExpanded = expandedTraceId === trace._id;
+          const isExpanded = expandedTraceId === trace.id;
           const isSuccess = trace.status === "SUCCESS";
           return (
             <div
-              key={trace._id}
+              key={trace.id}
               className={`text-xs border rounded-lg p-2.5 transition-all ${
                 isSuccess ? "bg-background border-border" : "bg-danger/10 border-danger/30"
               }`}
@@ -337,7 +337,7 @@ function SessionTraces({
               {/* Row header */}
               <div
                 className="flex items-center justify-between gap-2 cursor-pointer"
-                onClick={() => setExpandedTraceId(isExpanded ? null : trace._id)}
+                onClick={() => setExpandedTraceId(isExpanded ? null : trace.id)}
               >
                 <div className="flex items-center gap-2 overflow-hidden">
                   <span

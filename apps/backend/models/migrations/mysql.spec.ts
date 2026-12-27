@@ -3,17 +3,14 @@ import * as Mapping from "@pc-builder/shared/part/mapping";
 import { QueryTypes, Sequelize } from "sequelize";
 
 import { createMigrator } from "@/models/migrator";
+import { describeOnMySQL, openTestDatabase } from "@/models/testing";
 
 /**
  * The migrations on a real MySQL server, which the other tests replace: only it enforces the
- * foreign keys and the ranges of the columns. Skipped without `TEST_MYSQL_URL`, such as
- * `mysql://root:password@127.0.0.1:3306`. The tests work in a database of their own.
+ * foreign keys and the ranges of the columns.
  */
-const url = process.env.TEST_MYSQL_URL;
-const DATABASE = `migration_test_${process.pid}`;
-
-(url ? describe : describe.skip)("Migrations on MySQL", () => {
-  let server: Sequelize;
+describeOnMySQL("Migrations on MySQL", () => {
+  let close: () => Promise<void>;
   let connection: Sequelize;
   let service: any;
 
@@ -35,35 +32,12 @@ const DATABASE = `migration_test_${process.pid}`;
     service.create({ part: product, name, code_name: name, ...info }, Mapping.Info[product]);
 
   beforeAll(async () => {
-    const { hostname, port, username, password } = new URL(url!);
-    // A server just started wants its key used once without TLS. It then remembers the password,
-    // so the connection of the models, which must not accept a key this way, is let in.
-    const dialectOptions = { allowPublicKeyRetrieval: true };
-    server = new Sequelize(url!, { logging: false, dialectOptions });
-    await server.query(`CREATE DATABASE \`${DATABASE}\``);
-
-    // The models read them as soon as they are imported
-    Object.assign(process.env, {
-      ...{ DATABASE_HOST: hostname, DATABASE_PORT: port || "3306", DATABASE_NAME: DATABASE },
-      ...{ DATABASE_USERNAME: username, DATABASE_PASSWORD: decodeURIComponent(password) },
-    });
-    delete process.env.MYSQL_HOST;
-    delete process.env.MYSQL_PORT;
-    delete process.env.MYSQL_SSL_CA;
-
-    connection = require("@/models/Connection").Connection;
-    (connection as any).options.logging = false;
+    ({ connection, close } = await openTestDatabase());
     const { SequelizeCRUDService } = require("src/part/service/SequelizeCRUD.service");
     service = new SequelizeCRUDService(connection, undefined);
-
-    await createMigrator(connection).up();
   }, 60_000);
 
-  afterAll(async () => {
-    await connection?.close();
-    await server?.query(`DROP DATABASE IF EXISTS \`${DATABASE}\``);
-    await server?.close();
-  });
+  afterAll(() => close?.());
 
   it("deletes a part with all its information", async () => {
     const { id } = await create(Products.MAIN, "Board", {
