@@ -13,9 +13,9 @@ export class RawPartClass {
   @Prop({ type: String, enum: Object.values(Products), required: true })
   declare product: Products;
 
-  /** Not unique: some pages describe several versions of a product. */
-  @Prop({ type: String, required: true })
-  declare url: string;
+  /** Not unique: some pages describe several versions of a product. Null when it is not known. */
+  @Prop({ type: String, default: null })
+  declare url: string | null;
 
   /** Of the record, which tells the versions of a page apart. */
   @Prop({ type: String, required: true })

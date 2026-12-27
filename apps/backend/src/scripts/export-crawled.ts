@@ -12,7 +12,7 @@ import path from "node:path";
 import { parseArgs } from "node:util";
 
 import { RawPartClass, RawPartSchema } from "../crawler/entities/RawPart.entity";
-import { groupRawParts } from "../crawler/raw-parts";
+import { groupRawParts, newestCrawlFirst } from "../crawler/raw-parts";
 import { mongoUri } from "../utils/mongo-uri";
 
 async function main() {
@@ -29,7 +29,7 @@ async function main() {
     .lean();
   if (stored.length === 0) throw new Error("No crawled parts are kept");
 
-  for (const [file, records] of groupRawParts(stored)) {
+  for (const [file, records] of groupRawParts(newestCrawlFirst(stored))) {
     const target = path.join(values.out, file);
     await mkdir(path.dirname(target), { recursive: true });
     await writeFile(target, JSON.stringify(records, null, 2));

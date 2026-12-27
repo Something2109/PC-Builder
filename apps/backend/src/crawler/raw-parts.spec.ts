@@ -1,11 +1,17 @@
-import { CrawledPart } from "@pc-builder/shared/crawler";
 import { Products } from "@pc-builder/shared/part";
 import { Model } from "mongoose";
 
 import { RawPartClass } from "./entities/RawPart.entity";
-import { groupRawParts, rawPartWrites, saveRawParts } from "./raw-parts";
+import {
+  groupRawParts,
+  newestCrawlFirst,
+  RawPart,
+  rawPartWrites,
+  readRawParts,
+  saveRawParts,
+} from "./raw-parts";
 
-const part = (sessionId: string, url: string, record: Record<string, unknown>): CrawledPart => ({
+const part = (sessionId: string, url: string, record: Record<string, unknown>): RawPart => ({
   ...{ scraper: "lianli", sessionId, product: Products.FAN, url, record },
 });
 
@@ -50,6 +56,39 @@ describe("saveRawParts", () => {
         },
       ],
     ]);
+  });
+});
+
+describe("saveRawParts without an address", () => {
+  it("replaces nothing, as nothing tells what the record is of", async () => {
+    const model = { bulkWrite: jest.fn(), deleteMany: jest.fn() };
+    const { url: _, ...old } = part("s1", "", { Name: "Ryzen" });
+    await saveRawParts(model as unknown as Model<RawPartClass>, [old]);
+
+    expect(model.bulkWrite.mock.lastCall[0][0].updateOne.filter.url).toBeNull();
+    expect(model.deleteMany).not.toHaveBeenCalled();
+  });
+});
+
+describe("newestCrawlFirst", () => {
+  it("puts the last crawl first, and keeps the order inside of a crawl", () => {
+    const stored = (sessionId: string, name: string, day: number) => ({
+      ...{ sessionId, name, updatedAt: new Date(2026, 1, day) },
+    });
+    const list = [stored("old", "a", 1), stored("new", "b", 3), stored("old", "c", 2)];
+    expect(newestCrawlFirst(list).map(({ name }) => name)).toEqual(["b", "a", "c"]);
+  });
+});
+
+describe("readRawParts", () => {
+  it("is the reverse of groupRawParts, and leaves out what is not a record", () => {
+    const record = { url: "https://x.example/a", Model: "a" };
+    expect(readRawParts("arkintel", "cpu.json", [record, "https://x.example/b"], "s1")).toEqual([
+      { ...part("s1", record.url, record), scraper: "intel", product: Products.CPU },
+    ]);
+    expect(readRawParts("amd", "cpu.json", [{ Name: "b" }], "s1")[0].url).toBeUndefined();
+    expect(readRawParts("arkintel", "links.json", [record], "s1")).toEqual([]);
+    expect(readRawParts("arkintel", "cpu.json", { not: "a list" }, "s1")).toEqual([]);
   });
 });
 

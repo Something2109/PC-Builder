@@ -36,7 +36,11 @@ describe("CrawlerService", () => {
 
   it("lists the pages of the saved parts and of those waiting to be imported", async () => {
     parts.findAll.mockResolvedValue([{ url: "https://brand.example/a" }]);
-    rawParts.distinct.mockResolvedValue(["https://brand.example/a", "https://brand.example/b"]);
+    rawParts.distinct.mockResolvedValue([
+      null,
+      "https://brand.example/a",
+      "https://brand.example/b",
+    ]);
     expect(await service.knownParts()).toEqual([
       "https://brand.example/a",
       "https://brand.example/b",

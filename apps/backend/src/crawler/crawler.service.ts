@@ -144,7 +144,9 @@ export class CrawlerService {
       }),
       this.rawPartModel.distinct("url"),
     ]);
-    return [...new Set([...parts.map(({ url }) => url!), ...waiting])];
+    return [
+      ...new Set([...parts.map(({ url }) => url!), ...waiting.filter((url) => url !== null)]),
+    ];
   }
 
   async stopCrawl(name: string): Promise<{ message: string; session: CrawlerSession }> {

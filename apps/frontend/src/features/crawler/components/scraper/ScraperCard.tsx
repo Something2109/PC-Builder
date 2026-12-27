@@ -117,7 +117,7 @@ export default function ScraperCard({
 
       {/* The prices of a shop are always read again */}
       {type === ScraperType.PARTS && (
-        <label className="flex items-center gap-2 mb-3 text-xs text-muted cursor-pointer">
+        <label className="flex items-center gap-2 mt-auto mb-3 text-xs text-muted cursor-pointer">
           <input
             type="checkbox"
             className="accent-accent"

@@ -24,6 +24,13 @@ npm run export-crawled --workspace=apps/backend -- --out <crawled folder> --scra
 npm run map-data --workspace=apps/crawler -- --data <crawled folder> --brand intel --out <mapped folder>
 ```
 
+`import-crawled` does the reverse of `export-crawled`: it keeps the files of a data folder in MongoDB.
+
+```bash
+npm run import-crawled --workspace=apps/backend -- --data <data folder>         # only tells what would happen
+npm run import-crawled --workspace=apps/backend -- --data <data folder> --apply
+```
+
 The parts already in the database are left as they are: they are found by code name, by name within
 the same brand and product, or by page (`apps/backend/src/part/service/duplicates.ts`). Add `--fill`
 to give them the information they miss; a value they already have is never changed, and the ones that
