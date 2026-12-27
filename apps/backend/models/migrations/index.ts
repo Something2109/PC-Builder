@@ -14,6 +14,7 @@ import * as PartCascade from "./0010-part-cascade";
 import * as HddCapacity from "./0011-hdd-capacity";
 import * as CrawlProcessLog from "./0012-crawl-process-log";
 import * as RawPart from "./0013-raw-part";
+import * as Article from "./0014-article";
 
 /**
  * Every migration, in order.
@@ -38,6 +39,7 @@ const Migrations: RunnableMigration<QueryInterface>[] = [
   { name: "0011-hdd-capacity", up: HddCapacity.up, down: HddCapacity.down },
   { name: "0012-crawl-process-log", up: CrawlProcessLog.up, down: CrawlProcessLog.down },
   { name: "0013-raw-part", up: RawPart.up, down: RawPart.down },
+  { name: "0014-article", up: Article.up, down: Article.down },
 ];
 
 export default Migrations;

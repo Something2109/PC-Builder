@@ -25,7 +25,7 @@
 
 ### Modules
 
-- `apps/backend/src/article/`: CRUD for articles; has `Article.entity.ts`, service for articles.
+- `apps/backend/src/article/`: CRUD for articles; service for articles; the entity is in `models/article/`.
 - `apps/backend/src/auth/`: Login/refresh/guarding; `auth.guard.ts`, `auth.service.ts`. `session.service.ts` keeps one row per signed in device (`user_session`). `account.controller.ts` changes the password (`POST /api/account/password`) and closes the other sessions; it is not under `/api/auth`, which has no CSRF protection.
 - `apps/backend/src/alias/`: Aliases of the crawled keys. `alias.service.ts` changes them, `DbAliasRegistry` holds them in memory for the mapper.
 - `apps/backend/src/cdn/`: The only upload route (`POST /api/media/upload`); pictures are encoded again as WebP.
@@ -45,7 +45,8 @@
   - [mysql.spec.ts](../../apps/backend/models/migrations/mysql.spec.ts) runs the migrations on a real server. A test which needs one uses `models/testing.ts`: it runs when `TEST_MYSQL_URL` is set (as in CI), in a database it creates and drops.
   - `crawl_process_log` keeps the logs of the crawls for 14 days; `CrawlerService` deletes the older ones at the start and every day.
   - A part information attribute is declared in the shared zod schema, the entity and the product mapping; [schema-consistency.spec.ts](../../apps/backend/models/schema-consistency.spec.ts) checks they match.
-- MongoDB: Document store (via Mongoose) used for notion-like articles and content.
+  - `article`, `raw_part` and `crawl_process_log` were in MongoDB. `move-articles` and `move-raw-parts` copy the old rows.
+- MongoDB: No longer used by the endpoints; only the two commands above read it.
 
 ### Security & Middleware
 

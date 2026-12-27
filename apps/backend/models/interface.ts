@@ -12,6 +12,7 @@ enum Tables {
   ALIAS_LEARNER_LOG = "alias_learner_log",
   CRAWL_PROCESS_LOG = "crawl_process_log",
   RAW_PART = "raw_part",
+  ARTICLE = "article",
 }
 
 enum ModelScopes {
