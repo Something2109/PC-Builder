@@ -5,8 +5,15 @@ const TABLE = "article";
 /**
  * Create the table of the articles, which were in MongoDB.
  * The command `move-articles` moves the old ones.
+ *
+ * A database from before MongoDB can still have an `article` table with other columns. It is
+ * renamed, as its rows cannot be read anymore but are not ours to delete.
  */
 export async function up({ context: queryInterface }: { context: QueryInterface }) {
+  if (await queryInterface.tableExists(TABLE)) {
+    await queryInterface.renameTable(TABLE, `${TABLE}_old`);
+  }
+
   await queryInterface.sequelize.query(
     `CREATE TABLE IF NOT EXISTS \`${TABLE}\` (` +
       "`id` CHAR(24) NOT NULL, " +

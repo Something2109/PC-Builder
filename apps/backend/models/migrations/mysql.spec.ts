@@ -87,4 +87,17 @@ describeOnMySQL("Migrations on MySQL", () => {
     await migrator.up();
     expect(await deleteRules()).toEqual(applied);
   });
+
+  it("sets the article table of an older version aside", async () => {
+    const migrator = createMigrator(connection);
+    await migrator.down({ to: "0014-article" });
+    await connection.query("CREATE TABLE article (topic VARCHAR(255) PRIMARY KEY)");
+    await connection.query("INSERT INTO article VALUES ('old')");
+
+    await migrator.up();
+
+    const select = (sql: string) => connection.query(sql, { type: QueryTypes.SELECT });
+    expect(await select("SELECT id, slug FROM article")).toEqual([]);
+    expect(await select("SELECT topic FROM article_old")).toEqual([{ topic: "old" }]);
+  });
 });
