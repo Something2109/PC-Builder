@@ -5,7 +5,7 @@ import { useRef } from "react";
 
 import { AutoGrowingTextArea } from "@/ui/Input";
 
-import { Edit, isSafeHref, linkTo, toggleBold } from "../../utils/inlineText";
+import { Edit, isSafeHref, linkTo, toggleMark } from "../../utils/inlineText";
 import { BlockInputProps } from "./types";
 
 type Change = (text: string, start: number, end: number) => Edit;
@@ -25,7 +25,8 @@ function apply(textarea: HTMLTextAreaElement, change: Change) {
 }
 
 const TOOLS: { name: string; key: string; icon: React.ReactNode; change: Change }[] = [
-  { name: "Bold", key: "b", icon: <b>B</b>, change: toggleBold },
+  { name: "Bold", key: "b", icon: <b>B</b>, change: (...at) => toggleMark("**", ...at) },
+  { name: "Italic", key: "i", icon: <i>I</i>, change: (...at) => toggleMark("_", ...at) },
   { name: "Link", key: "k", icon: "🔗", change: (...at) => linkTo(...at) },
 ];
 
