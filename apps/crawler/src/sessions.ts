@@ -20,11 +20,13 @@ export const isCrawling = (name: string) =>
 /**
  * Crawl a website in a child process, and send what it finds to the backend.
  * @param products Every product of the scraper by default.
+ * @param knownFile The products to leave out, from {@link saveKnownParts}.
  * @returns The session, and a promise which ends with it, whatever its result.
  */
 export function startSession(
   scraper: ScraperEntry,
-  products?: Products[]
+  products?: Products[],
+  knownFile?: string
 ): { session: CrawlerSession; done: Promise<void> } {
   const { name } = scraper;
   const productsToCrawl = products ?? scraper.supportedProducts;
@@ -38,6 +40,7 @@ export function startSession(
     : path.join(__dirname, "index.js");
 
   const args = ["--path", scraper.path, "--product", ...productsToCrawl, "--session-id", sessionId];
+  if (knownFile) args.push("--known", knownFile);
 
   const child = fork(indexScript, args, {
     execArgv: indexScript.endsWith(".ts")

@@ -33,6 +33,8 @@ export const SerializedErrorSchema = z.object({
 export const CrawlStartSchema = z.object({
   name: z.string(),
   products: z.array(ProductSchema).optional(),
+  /** Leave out the pages of the parts saved in the database. The shops are always read again. */
+  skipKnown: z.boolean().optional(),
 });
 
 export const CrawlStopSchema = z.object({

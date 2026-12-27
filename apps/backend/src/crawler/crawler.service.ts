@@ -6,9 +6,11 @@ import {
 } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { InjectModel as InjectMongooseModel } from "@nestjs/mongoose";
+import { InjectModel } from "@nestjs/sequelize";
 import {
   CrawlIngestItem,
   CrawlSchedule,
+  CrawlStartPayload,
   ScraperInfo,
   CrawlerSession,
   Products,
@@ -17,8 +19,11 @@ import {
 } from "@pc-builder/shared/crawler";
 import { normalizeDomain } from "@pc-builder/shared/part/mapper/utils";
 import { Model } from "mongoose";
+import { Op } from "sequelize";
 import { RetailService } from "src/retail/retail.service";
 import { CRAWLER_TOKEN_HEADER } from "src/utils/internal/internal.guard";
+
+import PartInformation from "@/models/parts/PartInformation.entity";
 
 import { CrawlProcessLogClass } from "./entities/CrawlProcessLog.entity";
 
@@ -34,7 +39,9 @@ export class CrawlerService {
     private readonly configService: ConfigService,
     private readonly retailService: RetailService,
     @InjectMongooseModel(CrawlProcessLogClass.name)
-    private readonly crawlLogModel: Model<CrawlProcessLogClass>
+    private readonly crawlLogModel: Model<CrawlProcessLogClass>,
+    @InjectModel(PartInformation)
+    private readonly partModel: typeof PartInformation
   ) {
     this.crawlerServiceUrl =
       this.configService.get<string>("CRAWLER_SERVICE_URL") || "http://crawler:5001";
@@ -111,10 +118,19 @@ export class CrawlerService {
   }
 
   async startCrawl(
-    name: string,
-    products?: Products[]
+    payload: CrawlStartPayload
   ): Promise<{ message: string; session: CrawlerSession }> {
-    return this.callCrawler("/start", "POST", { name, products });
+    return this.callCrawler("/start", "POST", payload);
+  }
+
+  /** The pages the saved parts were read from, which a crawl can leave out. */
+  async knownParts(): Promise<string[]> {
+    const parts = await this.partModel.findAll({
+      attributes: ["url"],
+      where: { url: { [Op.ne]: null } },
+      raw: true,
+    });
+    return parts.map(({ url }) => url!);
   }
 
   async stopCrawl(name: string): Promise<{ message: string; session: CrawlerSession }> {

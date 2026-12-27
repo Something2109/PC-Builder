@@ -30,6 +30,7 @@ describe("CrawlerController internal endpoints", () => {
   const service = {
     ingestProducts: jest.fn().mockResolvedValue({ count: 1 }),
     ingestCrawlTraces: jest.fn().mockResolvedValue({ count: 1 }),
+    knownParts: jest.fn().mockResolvedValue(["https://brand.example/a"]),
   };
 
   beforeAll(async () => {
@@ -78,6 +79,13 @@ describe("CrawlerController internal endpoints", () => {
       .expect(403);
     expect(service.ingestProducts).not.toHaveBeenCalled();
     expect(service.ingestCrawlTraces).not.toHaveBeenCalled();
+  });
+
+  it("gives the pages of the saved parts to the crawler only", async () => {
+    const get = () => request(app.getHttpServer()).get("/crawler/known");
+    await get().expect(403);
+    expect(service.knownParts).not.toHaveBeenCalled();
+    await get().set("x-crawler-token", TOKEN).expect(200, ["https://brand.example/a"]);
   });
 
   it("still validates the payload of an authorized request", async () => {
