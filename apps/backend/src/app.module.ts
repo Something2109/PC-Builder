@@ -24,6 +24,7 @@ import { SeriesModule } from "./series/series.module";
 import { UserModule } from "./user/user.module";
 import { AppExceptionFilter } from "./utils/filters/exception.filter";
 import { MigrationService } from "./utils/migration.service";
+import { mongoUri } from "./utils/mongo-uri";
 import { AuthGuard } from "./utils/role/role.guard";
 import { SessionExtractionMiddleware } from "./utils/session.middleware";
 
@@ -63,16 +64,8 @@ const sequelizeLogger = new Logger("Sequelize");
     MongooseModule.forRootAsync({
       inject: [ConfigService],
       useFactory: (config: ConfigService) => {
-        const username = config.get<string>("DATABASE_USERNAME");
-        const password = config.get<string>("DATABASE_PASSWORD");
-        const host = config.get<string>("MONGO_HOST") || "localhost:27017";
-        const database = config.get<string>("DATABASE_NAME") || "PC_Builder";
-        const auth =
-          username && password
-            ? `${encodeURIComponent(username)}:${encodeURIComponent(password)}@`
-            : "";
         return {
-          uri: `mongodb://${auth}${host}/${database}`,
+          uri: mongoUri((key) => config.get<string>(key)),
           onConnectionCreate: (connection: Connection) => {
             const logger = new Logger("Mongodb");
 

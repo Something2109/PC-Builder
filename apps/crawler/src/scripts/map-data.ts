@@ -16,7 +16,7 @@ import path from "node:path";
 import { parseArgs } from "node:util";
 
 import { BrandMappers } from "../mappers";
-import { mapBrand, SourceReport } from "../mappers/core/run";
+import { mapBrand, presentSources, SourceReport } from "../mappers/core/run";
 
 function top(values: Record<string, number>, count: number) {
   return Object.entries(values)
@@ -84,7 +84,13 @@ async function main() {
     if (!mapper)
       throw new Error(`Unknown brand "${name}": ${Object.keys(BrandMappers).join(", ")}`);
 
-    const sources = mapper.sources.filter(({ file }) => file.includes(values.file ?? ""));
+    const chosen = mapper.sources.filter(({ file }) => file.includes(values.file ?? ""));
+    const sources = presentSources(chosen, values.data);
+    const missing = chosen.filter((source) => !sources.includes(source));
+    if (missing.length > 0) {
+      console.warn(`Not in the data folder: ${missing.map(({ file }) => file).join(", ")}`);
+    }
+    if (sources.length === 0) continue;
     const { parts, reports } = await mapBrand({ ...mapper, sources }, values.data);
     reports.forEach((report) => print(report, values.verbose));
 

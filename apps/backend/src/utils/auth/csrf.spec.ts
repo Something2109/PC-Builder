@@ -5,6 +5,7 @@ describe("skipCsrfProtection", () => {
 
   it("skips the crawler's internal ingest endpoints, query string or not", () => {
     expect(skips("/api/crawler/ingest")).toBe(true);
+    expect(skips("/api/crawler/parts")).toBe(true);
     expect(skips("/api/crawler/trace")).toBe(true);
     expect(skips("/api/crawler/trace?batch=1")).toBe(true);
   });

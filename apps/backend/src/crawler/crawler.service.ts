@@ -8,6 +8,7 @@ import { ConfigService } from "@nestjs/config";
 import { InjectModel as InjectMongooseModel } from "@nestjs/mongoose";
 import { InjectModel } from "@nestjs/sequelize";
 import {
+  CrawledPart,
   CrawlIngestItem,
   CrawlSchedule,
   CrawlStartPayload,
@@ -26,6 +27,8 @@ import { CRAWLER_TOKEN_HEADER } from "src/utils/internal/internal.guard";
 import PartInformation from "@/models/parts/PartInformation.entity";
 
 import { CrawlProcessLogClass } from "./entities/CrawlProcessLog.entity";
+import { RawPartClass } from "./entities/RawPart.entity";
+import { saveRawParts } from "./raw-parts";
 
 /** The longest text of a column. */
 const MAX_LENGTH = 255;
@@ -41,7 +44,9 @@ export class CrawlerService {
     @InjectMongooseModel(CrawlProcessLogClass.name)
     private readonly crawlLogModel: Model<CrawlProcessLogClass>,
     @InjectModel(PartInformation)
-    private readonly partModel: typeof PartInformation
+    private readonly partModel: typeof PartInformation,
+    @InjectMongooseModel(RawPartClass.name)
+    private readonly rawPartModel: Model<RawPartClass>
   ) {
     this.crawlerServiceUrl =
       this.configService.get<string>("CRAWLER_SERVICE_URL") || "http://crawler:5001";
@@ -79,6 +84,12 @@ export class CrawlerService {
       this.logger.error(`Failed to bulk upsert crawled products: ${err.message}`, err.stack);
       throw new InternalServerErrorException(`Database ingestion failed: ${err.message}`);
     }
+  }
+
+  /** Keep the parts of the brands until `export-crawled` gives them to the mappers. */
+  async ingestParts(parts: CrawledPart[]): Promise<{ count: number }> {
+    if (parts.length > 0) await saveRawParts(this.rawPartModel, parts);
+    return { count: parts.length };
   }
 
   // Proxy helpers to communicate with the Express crawler service
@@ -123,14 +134,17 @@ export class CrawlerService {
     return this.callCrawler("/start", "POST", payload);
   }
 
-  /** The pages the saved parts were read from, which a crawl can leave out. */
+  /** The pages of the parts which are saved or wait to be, which a crawl can leave out. */
   async knownParts(): Promise<string[]> {
-    const parts = await this.partModel.findAll({
-      attributes: ["url"],
-      where: { url: { [Op.ne]: null } },
-      raw: true,
-    });
-    return parts.map(({ url }) => url!);
+    const [parts, waiting] = await Promise.all([
+      this.partModel.findAll({
+        attributes: ["url"],
+        where: { url: { [Op.ne]: null } },
+        raw: true,
+      }),
+      this.rawPartModel.distinct("url"),
+    ]);
+    return [...new Set([...parts.map(({ url }) => url!), ...waiting])];
   }
 
   async stopCrawl(name: string): Promise<{ message: string; session: CrawlerSession }> {

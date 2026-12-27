@@ -7,15 +7,18 @@ import PartInformation from "@/models/parts/PartInformation.entity";
 
 import { CrawlerService } from "./crawler.service";
 import { CrawlProcessLogClass } from "./entities/CrawlProcessLog.entity";
+import { RawPartClass } from "./entities/RawPart.entity";
 
 describe("CrawlerService", () => {
   const retail = { save: jest.fn() };
   const parts = { findAll: jest.fn() };
+  const rawParts = { distinct: jest.fn() };
   const service = new CrawlerService(
     new ConfigService(),
     retail as unknown as RetailService,
     {} as Model<CrawlProcessLogClass>,
-    parts as unknown as typeof PartInformation
+    parts as unknown as typeof PartInformation,
+    rawParts as unknown as Model<RawPartClass>
   );
 
   it("asks the crawler to leave out the saved products only when told to", async () => {
@@ -31,9 +34,13 @@ describe("CrawlerService", () => {
     fetchMock.mockRestore();
   });
 
-  it("lists the pages of the saved parts", async () => {
+  it("lists the pages of the saved parts and of those waiting to be imported", async () => {
     parts.findAll.mockResolvedValue([{ url: "https://brand.example/a" }]);
-    expect(await service.knownParts()).toEqual(["https://brand.example/a"]);
+    rawParts.distinct.mockResolvedValue(["https://brand.example/a", "https://brand.example/b"]);
+    expect(await service.knownParts()).toEqual([
+      "https://brand.example/a",
+      "https://brand.example/b",
+    ]);
   });
 
   it("names the shop after its products, and leaves out a picture which is too long", async () => {

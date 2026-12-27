@@ -1,7 +1,11 @@
 import { Request } from "express";
 
 /** Endpoints the crawler service posts to, which carry the shared crawler token, not a CSRF token. */
-const CRAWLER_INTERNAL_PATHS = new Set(["/api/crawler/ingest", "/api/crawler/trace"]);
+const CRAWLER_INTERNAL_PATHS = new Set([
+  "/api/crawler/ingest",
+  "/api/crawler/parts",
+  "/api/crawler/trace",
+]);
 
 /**
  * Whether a request is exempt from the CSRF protection: the auth routes, which give the

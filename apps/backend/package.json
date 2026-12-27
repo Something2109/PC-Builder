@@ -35,7 +35,8 @@
     "test:watch": "jest --watch",
     "test:cov": "jest --coverage",
     "migrate": "ts-node -r tsconfig-paths/register -r ./models/env.ts --project tsconfig.json models/migrate.ts",
-    "import-parts": "ts-node -r tsconfig-paths/register -r ./models/env.ts --project tsconfig.json src/scripts/import-parts.ts"
+    "import-parts": "ts-node -r tsconfig-paths/register -r ./models/env.ts --project tsconfig.json src/scripts/import-parts.ts",
+    "export-crawled": "ts-node -r tsconfig-paths/register -r ./models/env.ts --project tsconfig.json src/scripts/export-crawled.ts"
   },
   "devDependencies": {
     "@nestjs/cli": "^11.0.10",

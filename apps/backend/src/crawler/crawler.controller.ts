@@ -5,6 +5,8 @@ import {
   CrawlTestPayload,
   CrawlExtractPayload,
   CrawlIngestPayload,
+  CrawledPartsPayload,
+  CrawledPartsSchema,
   CrawlStartSchema,
   CrawlStopSchema,
   CrawlTestSchema,
@@ -33,6 +35,14 @@ export class CrawlerController {
   @UsePipes(new ZodValidationPipe(CrawlIngestSchema))
   async ingest(@Body() body: CrawlIngestPayload) {
     return this.crawlerService.ingestProducts(body.items);
+  }
+
+  // Keep the parts of the brands as they are (Internal endpoint, protected like /ingest)
+  @Post("parts")
+  @UseGuards(InternalServiceGuard)
+  @UsePipes(new ZodValidationPipe(CrawledPartsSchema))
+  async ingestParts(@Body() body: CrawledPartsPayload) {
+    return this.crawlerService.ingestParts(body.parts);
   }
 
   // GET /crawler/known - The pages of the saved parts (Internal endpoint, protected like /ingest)

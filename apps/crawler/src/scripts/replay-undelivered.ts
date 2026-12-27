@@ -1,6 +1,7 @@
 /**
  * Send again the batches the crawler server could not deliver to the backend, kept in
- * <log folder>/undelivered/<session>-items.jsonl and <session>-traces.jsonl.
+ * <log folder>/undelivered/<session>-items.jsonl, <session>-parts.jsonl and
+ * <session>-traces.jsonl.
  *
  * Usage: replay-undelivered [--dry-run] [file...]
  * Without files, every undelivered file is replayed. A file is deleted once the backend has
@@ -22,6 +23,7 @@ const REPLAYING = ".replaying";
 
 const KINDS = [
   { suffix: "-items.jsonl", endpoint: "/crawler/ingest", key: "items", batchSize: 100 },
+  { suffix: "-parts.jsonl", endpoint: "/crawler/parts", key: "parts", batchSize: 100 },
   { suffix: "-traces.jsonl", endpoint: "/crawler/trace", key: "traces", batchSize: 50 },
 ] as const;
 
@@ -128,7 +130,7 @@ export async function main(args = process.argv.slice(2)) {
 
   const unknown = given.filter((file) => !kindOf(file));
   if (unknown.length > 0) {
-    console.error(`Not an undelivered items or traces file: ${unknown.join(", ")}`);
+    console.error(`Not an undelivered items, parts or traces file: ${unknown.join(", ")}`);
     process.exitCode = 2;
     return;
   }

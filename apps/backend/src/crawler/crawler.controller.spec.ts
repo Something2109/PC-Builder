@@ -14,6 +14,14 @@ const item = {
   info: { product: Object.values(Products)[0], url: "https://shop.example/part-a" },
 };
 
+const part = {
+  scraper: "nvidia",
+  sessionId: "s1",
+  product: Object.values(Products)[0],
+  url: "https://brand.example/part-a",
+  record: { name: "Part A", memory: { size: 8 } },
+};
+
 const trace = {
   sessionId: "s1",
   scraperName: "shop.example",
@@ -29,6 +37,7 @@ describe("CrawlerController internal endpoints", () => {
   let app: INestApplication;
   const service = {
     ingestProducts: jest.fn().mockResolvedValue({ count: 1 }),
+    ingestParts: jest.fn().mockResolvedValue({ count: 1 }),
     ingestCrawlTraces: jest.fn().mockResolvedValue({ count: 1 }),
     knownParts: jest.fn().mockResolvedValue(["https://brand.example/a"]),
   };
@@ -57,6 +66,7 @@ describe("CrawlerController internal endpoints", () => {
 
   it.each([
     ["/crawler/ingest", { items: [item] }, "ingestProducts"],
+    ["/crawler/parts", { parts: [part] }, "ingestParts"],
     ["/crawler/trace", { traces: [trace] }, "ingestCrawlTraces"],
   ] as const)("%s takes a request with the crawler token", async (path, body, method) => {
     await request(app.getHttpServer())
@@ -69,6 +79,7 @@ describe("CrawlerController internal endpoints", () => {
 
   it.each([
     ["/crawler/ingest", { items: [item] }],
+    ["/crawler/parts", { parts: [part] }],
     ["/crawler/trace", { traces: [trace] }],
   ])("%s refuses a request without the token, before touching the service", async (path, body) => {
     await request(app.getHttpServer()).post(path).send(body).expect(403);
