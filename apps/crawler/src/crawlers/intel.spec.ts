@@ -101,6 +101,23 @@ describe("Intel crawler", () => {
     });
   });
 
+  it("reads the specification of a page in the older layout", async () => {
+    const cell = (key: string, value: string) => `<div class="row tech-section-row">
+      <div class="tech-label"><span>${key}</span> <button type="button">?</button></div>
+      <div class="tech-data"><span>${value}</span></div></div>`;
+    const body = `<div class="product-details"><h2 class="h3 headline">
+        Intel® Core™ Ultra 5  Processor 245KF</h2><h4 class="subtitle">24M Cache</h4></div>
+      <h3>CPU Specifications</h3>${cell("Total Cores", "14")}${cell("Cache", "24 MB Intel® Smart Cache")}`;
+
+    const { raw } = await extract(body, url);
+    expect(await intel.parse!(raw[0], {} as never)).toEqual({
+      url: url.href,
+      Model: "Intel® Core™ Ultra 5 Processor 245KF",
+      "Total Cores": "14",
+      Cache: "24 MB Intel® Smart Cache",
+    });
+  });
+
   it("fails on a product page without its name or its specification", async () => {
     await expect(extract(product(), url)).rejects.toThrow(url.href);
     await expect(extract(row("Cache", "4 MB"), url)).rejects.toThrow(url.href);

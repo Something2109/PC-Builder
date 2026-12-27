@@ -37,15 +37,28 @@ function readText(element: Element): string {
   return (copy.textContent ?? "").replace(/\s+/g, " ").trim();
 }
 
-/** The name in the title, which also has a `Specifications` element. */
+/**
+ * The name in the title, which also has a `Specifications` element.
+ * A few products still have the older layout, without a `h1`.
+ */
 function readModel(document: Document): string {
-  const nodes = [...(document.querySelector("h1")?.childNodes ?? [])];
+  const title = document.querySelector("h1") ?? document.querySelector(".product-details h2");
+  const nodes = [...(title?.childNodes ?? [])];
   const text = nodes.filter(({ nodeType }) => nodeType === document.TEXT_NODE);
   return text
     .map(({ textContent }) => textContent)
     .join(" ")
     .replace(/\s+/g, " ")
     .trim();
+}
+
+/** The names and values of the specification, in the current layout or the older one. */
+function readRows(document: Document): [string, string][] {
+  return [...document.querySelectorAll("tr, .tech-section-row")].flatMap((row) => {
+    const name = row.querySelector(".row-key, .tech-label");
+    const value = row.querySelector(".row-value, .tech-data");
+    return name && value ? [[readText(name), readText(value)] as [string, string]] : [];
+  });
 }
 
 const CrawlInfo: APIWebsiteInfo<ProductPage, Record<string, string>> = {
@@ -77,22 +90,14 @@ const CrawlInfo: APIWebsiteInfo<ProductPage, Record<string, string>> = {
       return { raw: [], next: [...next, path(info.product, page + 1)!] };
     }
 
-    if (!readModel(document) || !document.querySelector("tr .row-key")) {
+    if (!readModel(document) || readRows(document).length === 0) {
       throw new Error(`Cannot find the specification in ${url}`);
     }
     return { raw: [{ url: url.href, document }], next: [] };
   },
 
   async parse({ url, document }) {
-    const result: Record<string, string> = { url, Model: readModel(document) };
-
-    document.querySelectorAll("tr").forEach((row) => {
-      const name = row.querySelector(".row-key");
-      const value = row.querySelector(".row-value");
-      if (name && value) result[readText(name)] = readText(value);
-    });
-
-    return result;
+    return { url, Model: readModel(document), ...Object.fromEntries(readRows(document)) };
   },
 };
 
