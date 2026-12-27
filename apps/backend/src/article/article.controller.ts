@@ -23,6 +23,9 @@ const CreateValidator = new ZodValidationPipe(ArticleDtoSchema);
 const UpdateValidator = new ZodValidationPipe(ArticleDtoSchema);
 const QueryValidator = new QueryFilterPipe();
 
+/** How many related articles are given. */
+const RELATED_LIMIT = 4;
+
 function isEditor(session?: API.Session) {
   return session?.type === API.Tokens.ACCESS && EditorRoles.includes(session.sub.role);
 }
@@ -57,6 +60,11 @@ export class ArticleController {
       throw new NotFoundException(`Cannot find article: ${idOrSlug}`);
     }
     return result;
+  }
+
+  @Get(":idOrSlug/related")
+  async listRelated(@Param("idOrSlug") idOrSlug: string) {
+    return this.articleService.related(idOrSlug, RELATED_LIMIT);
   }
 
   @Role(...EditorRoles)

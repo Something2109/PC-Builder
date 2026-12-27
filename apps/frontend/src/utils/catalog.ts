@@ -25,7 +25,7 @@ export async function getTopicsWithArticles(): Promise<string[]> {
         const response = await fetch(getBackendUrl(`/api/article?topic=${topic}&limit=1`), {
           next: { revalidate: 60 },
         });
-        return response.ok && (await response.json()).length > 0 ? [topic] : [];
+        return response.ok && (await response.json()).total > 0 ? [topic] : [];
       } catch {
         return [];
       }

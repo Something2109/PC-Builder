@@ -1,3 +1,4 @@
+import { Payload } from "@pc-builder/shared/API";
 import { Summary } from "@pc-builder/shared/article";
 import { EditorRoles } from "@pc-builder/shared/user";
 import { notFound, redirect } from "next/navigation";
@@ -27,7 +28,7 @@ export default async function PartTopicEditPage({
 
   if (!response.ok) return notFound();
 
-  const articleSummaries = (await response.json()) as Summary[];
+  const { list: articleSummaries } = (await response.json()) as Payload<Summary>;
 
   if (articleSummaries.length > 0) {
     // If article(s) exist, redirect to editing the first one found

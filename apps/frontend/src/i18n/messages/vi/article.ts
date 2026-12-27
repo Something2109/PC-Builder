@@ -29,6 +29,8 @@ const article: TextsOf<typeof en> = {
   status: "Trạng thái",
   published: "Đã đăng",
   contents: "Mục lục",
+  related: "Bài viết liên quan",
+  articles: "bài viết",
 };
 
 export default article;

@@ -23,7 +23,7 @@ export default async function NewArticlePage({
     id: "",
     slug: "",
     title: "",
-    author: "admin",
+    author: "",
     standfirst: "",
     createdAt: new Date(),
     content: [],

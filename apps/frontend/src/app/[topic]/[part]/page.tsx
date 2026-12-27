@@ -5,7 +5,7 @@ import { Label } from "@pc-builder/shared/part/product";
 import { notFound } from "next/navigation";
 
 import { ArticleIndex } from "@/features/article/components/ArticleIndex";
-import { getArticleLists } from "@/features/article/server";
+import { getArticleLists, SearchParams } from "@/features/article/server";
 import { getLabels, getT } from "@/i18n/server";
 import { isTopic } from "@/utils/topics";
 
@@ -23,8 +23,10 @@ export async function generateMetadata({
 
 export default async function PartTopicPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ topic: string; part: Products }>;
+  searchParams: Promise<SearchParams>;
 }) {
   const { topic, part } = await params;
 
@@ -33,7 +35,7 @@ export default async function PartTopicPage({
     return notFound();
   }
 
-  const lists = await getArticleLists({ topic, part });
+  const lists = await getArticleLists(`/${topic}/${part}`, await searchParams, { topic, part });
   if (!lists || !isTopic(topic)) return notFound();
 
   const [t, label] = await Promise.all([getT("article"), getLabels()]);
@@ -45,6 +47,7 @@ export default async function PartTopicPage({
       description={t("productTopicText", { product: names.product })}
       articles={lists.articles}
       drafts={lists.drafts}
+      paging={lists.paging}
       newHref={lists.isEditor ? `/article/new?${new URLSearchParams({ topic, part })}` : undefined}
       empty={{
         title: t("noneForProduct", names),

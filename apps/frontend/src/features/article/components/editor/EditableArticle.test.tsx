@@ -65,6 +65,18 @@ it("adds and removes a product, and keeps the others", async () => {
   );
 });
 
+it("saves the name of the author", async () => {
+  const onSubmit = draw();
+  const input = screen.getByLabelText("Author:");
+  expect(input).toHaveValue("admin");
+  fireEvent.change(input, { target: { value: "Lan Anh" } });
+  await save();
+
+  await waitFor(() =>
+    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ author: "Lan Anh" }))
+  );
+});
+
 describe("leaving the editor", () => {
   /** Whether the browser is asked to warn before the page is closed */
   const warns = () => !window.dispatchEvent(new Event("beforeunload", { cancelable: true }));

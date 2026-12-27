@@ -67,7 +67,7 @@ describeOnMySQL("seedArticles", () => {
 
   it("publishes the articles, and leaves them as they are when it runs again", async () => {
     await seedArticles(model, true);
-    const listed = await service.list({ page: 1, limit: 50 });
+    const { list: listed } = await service.list({ page: 1, limit: 50 });
     expect(listed.map(({ title }) => title).sort()).toEqual([...all].sort());
 
     const [{ id, slug }] = listed;
