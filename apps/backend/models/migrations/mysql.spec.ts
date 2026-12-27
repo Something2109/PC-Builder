@@ -36,7 +36,10 @@ const DATABASE = `migration_test_${process.pid}`;
 
   beforeAll(async () => {
     const { hostname, port, username, password } = new URL(url!);
-    server = new Sequelize(url!, { logging: false });
+    // A server just started wants its key used once without TLS. It then remembers the password,
+    // so the connection of the models, which must not accept a key this way, is let in.
+    const dialectOptions = { allowPublicKeyRetrieval: true };
+    server = new Sequelize(url!, { logging: false, dialectOptions });
     await server.query(`CREATE DATABASE \`${DATABASE}\``);
 
     // The models read them as soon as they are imported
