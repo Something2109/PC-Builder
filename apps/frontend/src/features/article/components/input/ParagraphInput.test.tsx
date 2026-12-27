@@ -26,6 +26,16 @@ it.each([
 });
 
 it.each([
+  ["the button", () => fireEvent.click(screen.getByRole("button", { name: "Italic" }))],
+  ["Ctrl+I", (text: HTMLElement) => fireEvent.keyDown(text, { key: "i", ctrlKey: true })],
+])("makes the selected text italic with %s", (_, act) => {
+  const { text, onChange } = draw("one two", 4, 7);
+  act(text);
+
+  expect(onChange).toHaveBeenLastCalledWith({ content: "one _two_" });
+});
+
+it.each([
   ["the button", () => fireEvent.click(screen.getByRole("button", { name: "Link" }))],
   ["Ctrl+K", (text: HTMLElement) => fireEvent.keyDown(text, { key: "k", ctrlKey: true })],
 ])("links the selected text with %s", (_, act) => {

@@ -1,36 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { Edit, isSafeHref, linkTo, parseInline, toggleBold } from "./inlineText";
-
-describe("parseInline", () => {
-  it.each([
-    ["plain text", ["plain text"]],
-    ["", []],
-    ["a **b** c", ["a ", { bold: ["b"] }, " c"]],
-    ["see [the guide](/guide).", ["see ", { href: "/guide", text: ["the guide"] }, "."]],
-    ["**a [b](/c)**", [{ bold: ["a ", { href: "/c", text: ["b"] }] }]],
-    ["[a **b**](/c)", [{ href: "/c", text: ["a ", { bold: ["b"] }] }]],
-    ["[a](https://x.org/b_(c))", [{ href: "https://x.org/b_(c)", text: ["a"] }]],
-    ["**two\nlines**", [{ bold: ["two\nlines"] }]],
-  ])("reads %j", (text, parts) => expect(parseInline(text)).toEqual(parts));
-
-  it.each([
-    "2 ** 3 ** 4",
-    "**not closed",
-    "****",
-    "a * b",
-    "[a] (b)",
-    "[1] and (2)",
-    "[a]()",
-    "[a](https://)",
-    "[a](javascript:alert(1))",
-    "[a](//evil.example)",
-  ])("leaves %j as it is written", (text) => expect(parseInline(text)).toEqual([text]));
-
-  it("shows a mark after a backslash, and keeps the other backslashes", () => {
-    expect(parseInline("\\**a** \\[b](/c) C:\\Users")).toEqual(["**a** [b](/c) C:\\Users"]);
-  });
-});
+import { Edit, isSafeHref, linkTo, toggleMark } from "./inlineText";
 
 it.each([
   ["https://example.com/a?b=c", true],
@@ -63,7 +33,12 @@ describe("the changes of the text", () => {
     ["a |**b**| c", "a |b| c"],
     ["a || c", "a **||** c"],
   ])("makes the selection of %j bold, or not", (from, to) => {
-    expect(change(from, toggleBold)).toBe(to);
+    expect(change(from, (...at) => toggleMark("**", ...at))).toBe(to);
+  });
+
+  it("makes the selection italic, also in a bold text", () => {
+    expect(change("a **|b|** c", (...at) => toggleMark("_", ...at))).toBe("a **_|b|_** c");
+    expect(change("a **_|b|_** c", (...at) => toggleMark("_", ...at))).toBe("a **|b|** c");
   });
 
   it("links the selection, and leaves the address to write", () => {
