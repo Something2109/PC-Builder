@@ -1,11 +1,12 @@
-import { Article, ArticleStatus } from "@pc-builder/shared/article";
+import { Article, ArticleStatus, ContentName } from "@pc-builder/shared/article";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { EditableArticle } from "./EditableArticle";
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ back: vi.fn() }) }));
+const back = vi.hoisted(() => vi.fn());
+vi.mock("next/navigation", () => ({ useRouter: () => ({ back }) }));
 
 const article: Article = {
   ...{ id: "67ace10589ccd1654816748e", slug: "a-guide", title: "A guide", standfirst: "First" },
@@ -62,4 +63,46 @@ it("adds and removes a product, and keeps the others", async () => {
   await waitFor(() =>
     expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ part: ["psu", "cpu"] }))
   );
+});
+
+describe("leaving the editor", () => {
+  /** Whether the browser is asked to warn before the page is closed */
+  const warns = () => !window.dispatchEvent(new Event("beforeunload", { cancelable: true }));
+  const cancel = () => fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+
+  beforeEach(() => back.mockClear());
+
+  it("asks nothing when nothing was changed", () => {
+    const confirm = vi.spyOn(window, "confirm");
+    draw();
+
+    expect(warns()).toBe(false);
+    cancel();
+
+    expect(confirm).not.toHaveBeenCalled();
+    expect(back).toHaveBeenCalled();
+  });
+
+  it.each([
+    ["the title", "Untitled Article"],
+    ["a block", "Write something..."],
+  ])("asks before it loses the changes of %s", (_, placeholder) => {
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    draw({ content: [{ id: "a", type: ContentName.Paragraph, content: "text" }] });
+    fireEvent.change(screen.getByPlaceholderText(placeholder), { target: { value: "Changed" } });
+
+    expect(warns()).toBe(true);
+    cancel();
+    expect(back).not.toHaveBeenCalled();
+
+    // A link of the page, such as those of the header
+    const link = document.body.appendChild(document.createElement("a"));
+    link.href = "/part";
+    expect(fireEvent.click(link)).toBe(false);
+    link.remove();
+
+    confirm.mockReturnValue(true);
+    cancel();
+    expect(back).toHaveBeenCalled();
+  });
 });

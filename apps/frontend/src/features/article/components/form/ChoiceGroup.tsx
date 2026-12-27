@@ -26,7 +26,7 @@ export function ChoiceGroup({ label, options, value, onChange }: Readonly<Choice
               )
             }
             className={mergeClass(
-              "rounded-xl px-3 py-1 font-semibold capitalize transition-colors",
+              "rounded-xl px-3 py-1 pointer-coarse:min-h-10 font-semibold capitalize transition-colors",
               selected
                 ? "bg-accent text-on-accent hover:bg-accent-hover"
                 : "bg-card text-text hover:bg-border"

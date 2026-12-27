@@ -7,10 +7,10 @@ import {
   syncDataLoaderFeature,
   dragAndDropFeature,
   keyboardDragAndDropFeature,
-  createOnDropHandler,
+  isOrderedDragTarget,
 } from "@headless-tree/core";
 import { useTree } from "@headless-tree/react";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
 /**
  * The hotkeys of the library, which only leaves the keys to an `<input>`: in a `<textarea>`,
@@ -38,6 +38,8 @@ export interface UseGenericTreeOptions<T> {
   indent?: number;
   isItemFolder?: (node: GenericFlattenItemTreeNode<T>) => boolean;
   getItemName?: (node: GenericFlattenItemTreeNode<T>) => string;
+  /** The folders which are open at the start. */
+  initialExpandedItems?: () => string[];
 }
 
 export function useGenericTree<T>(
@@ -46,8 +48,11 @@ export function useGenericTree<T>(
 ) {
   const { indent = 20, isItemFolder = () => true, getItemName = (node) => node.name } = options;
 
+  const [expandedItems] = useState(() => options.initialExpandedItems?.() ?? []);
+
   const tree = useTree<GenericFlattenItemTreeNode<T>>({
     indent,
+    initialState: { expandedItems },
     rootItemId: treeStore.root.id,
     getItemName: (item) => getItemName(item.getItemData()),
     isItemFolder: (item) => isItemFolder(item.getItemData()),
@@ -68,10 +73,16 @@ export function useGenericTree<T>(
       dragAndDropFeature,
       keyboardDragAndDropFeature,
     ],
-    onDrop: createOnDropHandler((parentItem, newChildren) => {
-      const parentId = parentItem.getId();
-      treeStore.updateChildren(parentId, newChildren);
-    }),
+    // In one change: createOnDropHandler first takes the items away, which unmounts them
+    onDrop: (items, target) => {
+      const moved = items.map((item) => item.getId());
+      const parentId = target.item.getId();
+      const children = (treeStore.getNode(parentId)?.children ?? []).filter(
+        (id) => !moved.includes(id)
+      );
+      const index = isOrderedDragTarget(target) ? target.insertionIndex : children.length;
+      treeStore.updateChildren(parentId, children.toSpliced(index, 0, ...moved));
+    },
     canDrop: (items, target) => {
       const targetId = target.item.getId();
       const node = treeStore.getNode(targetId);

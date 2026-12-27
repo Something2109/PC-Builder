@@ -9,8 +9,9 @@ import {
 } from "@pc-builder/shared/article";
 import { Name as ProductName, Label as ProductLabel } from "@pc-builder/shared/part/product";
 import { useForm } from "@tanstack/react-form";
-import { useRef, useMemo } from "react";
+import { useMemo, useRef, useState } from "react";
 
+import { useLeaveWarning } from "@/hooks/useLeaveWarning";
 import { AutoGrowingTextArea } from "@/ui/Input";
 import { GenericItemTreeStore } from "@/utils/tree";
 
@@ -91,6 +92,11 @@ function EditableArticle({
     },
   });
 
+  const snapshot = (info: ArticleBasicInfo) =>
+    JSON.stringify([info, mapTreeNodesToContent(store.tree.children)]);
+  const [saved] = useState(() => snapshot(extractArticleBasicInfo(article)));
+  const canLeave = useLeaveWarning(() => !isSaving && snapshot(form.state.values) !== saved);
+
   const canvasRef = useRef<HTMLDivElement>(null);
 
   const handleSubmit = async (status: ArticleStatus) => {
@@ -103,7 +109,7 @@ function EditableArticle({
   };
 
   return (
-    <div ref={canvasRef} className="w-full max-w-none my-6 px-4 md:px-12 pb-24">
+    <div ref={canvasRef} className="w-full max-w-none my-6 md:px-12 pb-24">
       {/* Editor Cover area */}
       <div className="relative w-full h-50 md:h-65">
         <form.Subscribe selector={(state) => state.values.cover}>
@@ -120,10 +126,10 @@ function EditableArticle({
       </div>
 
       {/* Editing Canvas */}
-      <div className="pt-16 px-4 md:px-12">
+      <div className="pt-16 md:px-12">
         {/* Topic and part metadata inputs */}
         <div className="flex flex-wrap items-center gap-3 mb-6 text-sm bg-well border border-border rounded-2xl p-4">
-          <div className="flex items-center gap-1.5">
+          <div className="flex flex-wrap md:flex-nowrap items-center gap-1.5">
             <span className="text-muted font-semibold">Topic:</span>
             <form.Field name="topic">
               {(field) => (
@@ -139,7 +145,7 @@ function EditableArticle({
             </form.Field>
           </div>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex flex-wrap md:flex-nowrap items-center gap-1.5">
             <span className="text-muted font-semibold">Part Category:</span>
             <form.Field name="part">
               {(field) => (
@@ -219,6 +225,7 @@ function EditableArticle({
             status={isNew ? undefined : article.status}
             isSaving={isSaving}
             onDelete={onDelete}
+            canLeave={canLeave}
             onSubmit={handleSubmit}
           />
         )}
