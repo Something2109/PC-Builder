@@ -3,11 +3,12 @@ import { Paragraph as ParagraphType } from "@pc-builder/shared/article";
 import { RowWrapper } from "@/ui/Layout/FlexWrapper";
 
 import { ContentProps } from "../utils";
+import { InlineText } from "./InlineText";
 
 export function Paragraph({ content, prefix }: ContentProps<ParagraphType>) {
   const paragraph = (
     <p className="font-serif text-lg leading-relaxed text-text tracking-wide whitespace-pre-wrap">
-      {content.content}
+      <InlineText text={content.content} />
     </p>
   );
   return prefix ? (
