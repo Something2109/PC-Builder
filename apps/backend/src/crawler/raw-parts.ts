@@ -1,9 +1,9 @@
+import type RawPartModel from "@/models/crawler/RawPart.entity";
+
 import { CrawledPart } from "@pc-builder/shared/crawler";
 import { Products } from "@pc-builder/shared/part";
-import { Model } from "mongoose";
 import { createHash } from "node:crypto";
-
-import { RawPartClass } from "./entities/RawPart.entity";
+import { Op } from "sequelize";
 
 /** The folders of the mappers which are not named after the scraper. */
 const FOLDERS: Record<string, string> = { asus: "odinapiasus", intel: "arkintel" };
@@ -11,22 +11,25 @@ const FOLDERS: Record<string, string> = { asus: "odinapiasus", intel: "arkintel"
 /** The records crawled long ago do not all tell their page. */
 export type RawPart = Omit<CrawledPart, "url"> & { url?: string };
 
-export const rawPartWrites = (parts: RawPart[]) =>
-  parts.map(({ scraper, product, url, sessionId, record }) => {
-    const text = JSON.stringify(record);
-    const hash = createHash("sha256").update(text).digest("hex");
-    return {
-      updateOne: {
-        filter: { scraper, product, url: url ?? null, hash },
-        update: { $set: { sessionId, record: text } },
-        upsert: true,
-      },
-    };
-  });
+/** What makes a kept part unique. The page is part of it, as null when it is not known. */
+export const rawPartHash = (
+  scraper: string,
+  product: Products,
+  url: string | null,
+  record: string
+) =>
+  createHash("sha256")
+    .update(JSON.stringify([scraper, product, url, record]))
+    .digest("hex");
 
 /** Keep the parts of a batch, in place of what their pages said in the earlier crawls. */
-export async function saveRawParts(model: Model<RawPartClass>, parts: RawPart[]) {
-  await model.bulkWrite(rawPartWrites(parts));
+export async function saveRawParts(model: typeof RawPartModel, parts: RawPart[]) {
+  const rows = parts.map(({ scraper, product, url = null, sessionId, record }) => {
+    const text = JSON.stringify(record);
+    const hash = rawPartHash(scraper, product, url, text);
+    return { scraper, product, url, hash, record: text, sessionId };
+  });
+  await model.bulkCreate(rows, { updateOnDuplicate: ["sessionId", "updatedAt"] });
 
   const crawls = new Map<string, RawPart[]>();
   for (const part of parts) {
@@ -36,9 +39,11 @@ export async function saveRawParts(model: Model<RawPartClass>, parts: RawPart[])
   }
   for (const list of crawls.values()) {
     const [{ scraper, product, sessionId }] = list;
-    await model.deleteMany({
-      ...{ scraper, product, sessionId: { $ne: sessionId } },
-      url: { $in: [...new Set(list.map(({ url }) => url!))] },
+    await model.destroy({
+      where: {
+        ...{ scraper, product, sessionId: { [Op.ne]: sessionId } },
+        url: [...new Set(list.map(({ url }) => url!))],
+      },
     });
   }
 }
@@ -63,7 +68,7 @@ export function readRawParts(
 }
 
 /** The mappers keep the first of two records of a part, which has to be the one of the last crawl. */
-export function newestCrawlFirst<T extends Pick<RawPartClass, "sessionId" | "updatedAt">>(
+export function newestCrawlFirst<T extends Pick<RawPartModel, "sessionId" | "updatedAt">>(
   stored: T[]
 ): T[] {
   const last = new Map<string, number>();
@@ -74,7 +79,7 @@ export function newestCrawlFirst<T extends Pick<RawPartClass, "sessionId" | "upd
 }
 
 /** The records of each file the mappers read, by its path in the data folder. */
-export function groupRawParts(stored: Pick<RawPartClass, "scraper" | "product" | "record">[]) {
+export function groupRawParts(stored: Pick<RawPartModel, "scraper" | "product" | "record">[]) {
   const files = new Map<string, unknown[]>();
   for (const { scraper, product, record } of stored) {
     const file = `parts/${FOLDERS[scraper] ?? scraper}/${product}.json`;
