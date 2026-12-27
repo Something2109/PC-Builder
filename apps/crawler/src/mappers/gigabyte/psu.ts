@@ -7,13 +7,27 @@ import { basicInfo, read } from "./helpers";
 
 type Connectors = NonNullable<PartDraft[Infos.PSU_CONNECTOR]>;
 
+/** `500mm+120mm+120mm*2, 500mm*1`: a cable has a connector at the end of each length. */
+function countByLengths(lengths: string): number {
+  return lengths.split(",").reduce((total, cable) => {
+    const [connectors, cables = "1"] = cable.split("*");
+    return total + (connectors.match(/\d+/g)?.length ?? 0) * Number(cables.trim());
+  }, 0);
+}
+
 /**
  * Every `name x count`, one row for each type. The connectors sharing a cable are on one line:
- * `SATA x 3 + 4 Pin Peripheral x 1 : 500mm+120mm+120mm+120mm*1`; the lengths are not needed.
+ * `SATA x 3 + 4 Pin Peripheral x 1 : 500mm+120mm+120mm+120mm*1`; the lengths are
+ * only needed when there is no count, as in `SATA : 500mm+120mm+120mm*1`.
  */
 function connectors(text: string | undefined, context: MapContext): Connectors {
   const items = (text ?? "")
-    .replace(/\(*\d+mm.*/g, "")
+    .replace(
+      /^([a-z][^:\n]*?)\s*:\s*(\d+(?:mm)?(?:\s*[+*,]\s*\d+(?:mm)?)*)\s*$/gim,
+      (line, name: string, lengths: string) =>
+        /x\s*\d+$/i.test(name) ? line : `${name} x ${countByLengths(lengths)}`
+    )
+    .replace(/\(*\d+(?:\+\d+)*mm.*/g, "")
     .replace(/(x\s*\d+)\s*[+,&:]/g, "$1\n")
     .split("\n")
     .map((item) => item.replace(/[\s:]+$/, "").trim())
@@ -53,7 +67,7 @@ const PSU: MapperSource = {
         efficiency: efficiency(read(record, "80 PLUS")),
         // `Intel Form Factor ATX 12V v2.31`
         form_factor: psuFormFactor(read(record, "Type") ?? ""),
-        ...size(read(record, "Dimension"), context),
+        ...size(read(record, "Dimension", "Dimensions"), context),
       },
       [Infos.PSU_CONNECTOR]: connectors(read(record, "Connectors"), context),
     };

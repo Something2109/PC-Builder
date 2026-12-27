@@ -134,3 +134,11 @@ it("refuses a file that is not an undelivered items or traces file", async () =>
   expect(process.exitCode).toBe(2);
   expect(fetchMock).not.toHaveBeenCalled();
 });
+
+it("sends the parts of the brands to their own endpoint", async () => {
+  fetchMock.mockResolvedValue(new Response(null, { status: 201 }));
+  await replay.replayFile(writeUndelivered("s1-parts.jsonl", [{ n: 1 }]), false);
+  expect(sentBodies()).toEqual([
+    { url: "http://backend.test/api/crawler/parts", body: { parts: [{ n: 1 }] } },
+  ]);
+});

@@ -50,6 +50,22 @@ describe("Migrations", () => {
     ]);
   });
 
+  it("0009 makes room for the cores of the server processors, and takes it away", async () => {
+    const { name, up, down } = Migrations.find(({ name }) => name.startsWith("0009-"))!;
+    const query = jest.fn();
+    const context = { sequelize: { query } } as unknown as QueryInterface;
+
+    await up({ name, context });
+    await down!({ name, context });
+
+    expect(query.mock.calls).toEqual([
+      ["ALTER TABLE `cpu_core_config` MODIFY COLUMN `count` SMALLINT"],
+      // MySQL refuses to shrink the column while a value does not fit
+      ["UPDATE `cpu_core_config` SET `count` = NULL WHERE `count` > 127"],
+      ["ALTER TABLE `cpu_core_config` MODIFY COLUMN `count` TINYINT"],
+    ]);
+  });
+
   describe("0001-baseline", () => {
     it("only creates the missing tables, with their indexes", async () => {
       const existing = new Set(BaselineSchema.map(({ table }) => table));

@@ -35,6 +35,46 @@ it("says that the crawler is down, then shows the controls once it answers", asy
   expect(await screen.findByText("No scrapers configured in the registry.")).toBeTruthy();
 });
 
+it("offers to skip the saved products of a brand, but not of a shop", async () => {
+  const scraper = { domain: "https://x.example", supportedProducts: ["psu"] };
+  const scrapers = [
+    { ...scraper, name: "gskill", type: "parts" },
+    { ...scraper, name: "hacom", type: "sellers" },
+  ];
+  api.get.mockImplementation(async (url) => ({
+    data: url === "/crawler/scrapers" ? scrapers : [],
+  }));
+  api.post.mockResolvedValue({ data: {} });
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <CrawlerControl />
+    </QueryClientProvider>
+  );
+
+  // Only one: the prices of a shop are always read again
+  const skip = await screen.findByRole("checkbox", { name: "Skip the products already saved" });
+  const [start] = screen.getAllByRole("button", { name: "Start Background Crawl" });
+
+  await act(async () => void fireEvent.click(start));
+  expect(api.post).toHaveBeenLastCalledWith("/crawler/start", {
+    name: "gskill",
+    products: ["psu"],
+    skipKnown: false,
+  });
+
+  for (const link of screen.getAllByRole("link", { name: "https://x.example" })) {
+    expect(link.getAttribute("href")).toBe("https://x.example");
+  }
+
+  fireEvent.click(skip);
+  await act(async () => void fireEvent.click(start));
+  expect(api.post).toHaveBeenLastCalledWith("/crawler/start", {
+    name: "gskill",
+    products: ["psu"],
+    skipKnown: true,
+  });
+});
+
 it("keeps the controls when the list fails to load again", async () => {
   const client = new QueryClient();
   api.get.mockResolvedValue({ data: [] });

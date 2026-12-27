@@ -61,7 +61,7 @@ interface CrawlerControlContextType {
   pollingActive: boolean;
   setPollingActive: (active: boolean) => void;
   actionInProgress: string | null;
-  handleStartCrawl: (name: string, selectedProducts: string[]) => Promise<void>;
+  handleStartCrawl: (name: string, selectedProducts: string[], skipKnown: boolean) => Promise<void>;
   handleStopCrawl: (name: string) => Promise<void>;
 }
 
@@ -78,13 +78,16 @@ export function CrawlerControlProvider({ children }: { children: ReactNode }) {
     mutationFn: async ({
       name,
       selectedProducts,
+      skipKnown,
     }: {
       name: string;
       selectedProducts: string[];
+      skipKnown: boolean;
     }) => {
       await axiosInstance.post("/crawler/start", {
         name,
         products: selectedProducts,
+        skipKnown,
       });
     },
     onSuccess: () => {
@@ -112,11 +115,11 @@ export function CrawlerControlProvider({ children }: { children: ReactNode }) {
     },
   });
 
-  const handleStartCrawl = async (name: string, selectedProducts: string[]) => {
+  const handleStartCrawl = async (name: string, selectedProducts: string[], skipKnown: boolean) => {
     setActionInProgress(`start-${name}`);
     setError(null);
     try {
-      await startCrawlMutation.mutateAsync({ name, selectedProducts });
+      await startCrawlMutation.mutateAsync({ name, selectedProducts, skipKnown });
     } catch {
       // Handled in onError of mutation
     } finally {

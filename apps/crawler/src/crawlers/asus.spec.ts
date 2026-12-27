@@ -57,4 +57,43 @@ describe("Asus crawler", () => {
       Chipset: "X299",
     });
   });
+
+  const listRequest = (page: number) =>
+    asus.path!(Products.MAIN, page)!.request as unknown as { url: URL };
+  const readList = async (page: number, total: number, urls: string[]) => {
+    const ProductList = urls.map((ProductURL) => ({ ProductURL }));
+    const body = JSON.stringify({ Status: "200", Result: { TotalCount: total, ProductList } });
+    const info = { request: listRequest(page), product: Products.MAIN } as any;
+    const { next } = (await asus.extract(new Response(body), info)) as {
+      next: { request: { url: URL } }[];
+    };
+    return next.map(({ request }) => request.url);
+  };
+
+  it("asks for a page of the list, which the API refuses to give without its size", () => {
+    const { searchParams } = listRequest(3).url;
+    expect(searchParams.get("ProductLevel2Code")).toBe("motherboards");
+    expect(searchParams.get("PageIndex")).toBe("3");
+    expect(Number(searchParams.get("PageSize"))).toBeGreaterThan(0);
+  });
+
+  it("goes from the list to the specifications", async () => {
+    const urls = ["https://www.asus.com/prime-b650/", "https://rog.asus.com/strix-b650/"];
+    expect((await readList(1, 2, urls)).map((url) => url.origin + url.pathname)).toEqual([
+      "https://www.asus.com/prime-b650/techspec",
+      "https://rog.asus.com/strix-b650/spec",
+    ]);
+  });
+
+  it("goes on to the next page of the list until the last", async () => {
+    const size = Number(listRequest(1).url.searchParams.get("PageSize"));
+    const nextPages = async (page: number, total: number) =>
+      (await readList(page, total, ["https://www.asus.com/prime-b650/"]))
+        .filter((url) => url.searchParams.has("PageIndex"))
+        .map((url) => url.searchParams.get("PageIndex"));
+    expect(await nextPages(1, size * 2 + 1)).toEqual(["2"]);
+    expect(await nextPages(2, size * 2 + 1)).toEqual(["3"]);
+    expect(await nextPages(3, size * 2 + 1)).toEqual([]);
+    expect(await nextPages(1, size)).toEqual([]);
+  });
 });

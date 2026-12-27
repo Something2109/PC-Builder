@@ -216,7 +216,7 @@ describe("G.Skill AIO", () => {
       "Fan Connector": "4-Pin PWM",
       "Socket Compatibility": "Intel Socket 1200, 2011, 2011-3, 2066AMD Socket AM4, AM3+, FM2",
     });
-    expect(issues.map(({ field }) => field)).toEqual(["fan_spec.bearing"]);
+    expect(issues.map(({ field }) => field)).toEqual([]);
     expect(parts[0]).toMatchObject({
       name: "ENKI 240 AIO",
       cpu_block_spec: { plate: "Copper" },
@@ -238,6 +238,7 @@ describe("G.Skill AIO", () => {
         airflow: 93.5,
         static_pressure: 1.86,
         noise: 29.6,
+        bearing: "Hydraulic",
         connector: "4 pin",
       },
     });

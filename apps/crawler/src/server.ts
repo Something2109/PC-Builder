@@ -13,6 +13,7 @@ import { ZodError } from "zod";
 import { BACKEND_URL, backendHeaders, fetchWithRetry, logFailedResponse } from "./backend-client";
 import { ScraperRegistry } from "./core/registry";
 import { CrawlStream } from "./core/stream";
+import { saveKnownParts } from "./known-parts";
 import { crawlInTurn, readSchedule, startSchedule } from "./schedule";
 import { requireServiceToken } from "./service-auth";
 import { activeSessions, isCrawling, startSession } from "./sessions";
@@ -41,9 +42,9 @@ app.get("/scrapers", (req: Request, res: Response) => {
 });
 
 // 2. POST /start - Start crawling session
-app.post("/start", (req: Request, res: Response) => {
+app.post("/start", async (req: Request, res: Response) => {
   try {
-    const { name, products } = CrawlStartSchema.parse(req.body);
+    const { name, products, skipKnown } = CrawlStartSchema.parse(req.body);
 
     const scraper = ScraperRegistry.findByName(name);
 
@@ -51,11 +52,15 @@ app.post("/start", (req: Request, res: Response) => {
       return res.status(404).json({ error: `Scraper '${name}' not found` });
     }
 
+    // Before the check, so that nothing waits between it and the start
+    const knownFile =
+      skipKnown && scraper.type === ScraperType.PARTS ? await saveKnownParts() : undefined;
+
     if (isCrawling(name)) {
       return res.status(400).json({ error: `Scraper '${name}' is already crawling` });
     }
 
-    const { session } = startSession(scraper, products);
+    const { session } = startSession(scraper, products, knownFile);
     const { sessionId } = session;
 
     res.json({ message: `Crawl session for '${name}' started`, sessionId, session });

@@ -14,6 +14,7 @@ import { requestLogger } from "./utils/logging/request-logger";
 /** The routes which take batches of records. */
 const LARGE_BODY_PATHS = [
   "/api/crawler/ingest",
+  "/api/crawler/parts",
   "/api/crawler/trace",
   "/api/mapper",
   "/api/retail/import",

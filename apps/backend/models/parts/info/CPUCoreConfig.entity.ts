@@ -37,7 +37,7 @@ export default class CPUCoreConfigModel extends Model implements CPUCoreConfig.M
   @Column(DataType.STRING)
   declare name: string;
 
-  @Column(DataType.TINYINT)
+  @Column(DataType.SMALLINT)
   declare count: number | null;
 
   @Column(DataType.FLOAT)

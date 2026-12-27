@@ -21,6 +21,19 @@ export function numbers(text?: string): number[] {
   return [...(text ?? "").matchAll(new RegExp(NUMBER, "g"))].map(([match]) => toNumber(match));
 }
 
+/** The highest number of `600~1800RPM`, `2400 RPM±10% (MAX)` or `71.5*3 CFM`. */
+export function highest(text?: string): number | undefined {
+  const values = numbers(
+    text
+      ?.normalize("NFKC")
+      .replace(/±\s*\d+\s*(?:%|RPM)?/gi, " ")
+      .replace(/\d*%.*$/, " ")
+      .replace(/[*x×]\s*\d+(?=\D*$)/i, " ")
+      .replace(/H\s*2\s*[O0]/gi, " ")
+  );
+  return values.length > 0 ? Math.max(...values) : undefined;
+}
+
 /** The first number of the text, or the first one followed by the unit when given. */
 export function number(text?: string, unit?: RegExp): number | undefined {
   if (!text) return undefined;
@@ -259,12 +272,16 @@ export function modular(text?: string): Modular | undefined {
   return /\bnon\b|^no\b/i.test(text ?? "") ? "Non-Modular" : undefined;
 }
 
-/** The bearing type under its usual names; `Hydraulic`, `Magnetic`... have no value. */
+/**
+ * The bearing type under its usual names; `Magnetic`, `EBR`... have no value. A `Hydro Bearing` is
+ * not said to be a fluid dynamic one.
+ */
 export function bearing(text?: string): Bearing | undefined {
   if (/(?:fluid|hydro)[\s-]*dynamic|\b[FH]DB\b/i.test(text ?? "")) return "Fluid dynamic";
   if (/ball/i.test(text ?? "")) return "Ball";
   if (/rifle/i.test(text ?? "")) return "Rifle";
-  return /sleeve/i.test(text ?? "") ? "Sleeve" : undefined;
+  if (/sleeve/i.test(text ?? "")) return "Sleeve";
+  return /\bhydr(?:o|aulic)\b|liquid state/i.test(text ?? "") ? "Hydraulic" : undefined;
 }
 
 /** The metal of a cold plate or radiator: `Alluminium` (sic, in the schema) for `Aluminum`. */

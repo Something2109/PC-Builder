@@ -1,92 +1,95 @@
 import { JSDOM } from "jsdom";
 
 import { Products } from "../../types/Enum";
-import { APIWebsiteInfo } from "../../types/interface";
+import { APIWebsiteInfo, RequestObject, RequestOptions } from "../../types/interface";
 
-const domain = "https://ark.intel.com";
+const domain = "https://www.intel.com";
+/** The request the Advanced Search page loads its list with, 50 products at a time. */
+const searchPath = "/libs/apps/intel/support/ark/advancedFilterSearch";
 const mapping: { [key in Products]?: string } = {
   [Products.CPU]: "873",
 };
 
-const CrawlInfo: APIWebsiteInfo<Document, any> = {
+type ProductPage = { url: string; document: Document };
+
+function path(product: Products, page = 1): RequestOptions | null {
+  const productType = mapping[product];
+  if (!productType) return null;
+
+  const url = new URL(searchPath, domain);
+  url.searchParams.set("productType", productType);
+  url.searchParams.set("forwardPath", "/content/www/us/en/ark/featurefilter.html");
+  url.searchParams.set("pageNo", page.toString());
+  return { request: { url }, product };
+}
+
+/** One address for each product, so that it is only crawled once. */
+function productUrl(href: string): URL {
+  const [match] = href.match(/\/content\/www\/us\/en\/products\/sku\/\d+\/[^/?#]+\//) ?? [];
+  if (!match) throw new Error(`Cannot read the address of the product ${href}`);
+  return new URL(`${match}specifications.html`, domain);
+}
+
+/** The text of an element without its buttons (help, copy). */
+function readText(element: Element): string {
+  const copy = element.cloneNode(true) as Element;
+  copy.querySelectorAll("button").forEach((button) => button.remove());
+  return (copy.textContent ?? "").replace(/\s+/g, " ").trim();
+}
+
+/** The name in the title, which also has a `Specifications` element. */
+function readModel(document: Document): string {
+  const nodes = [...(document.querySelector("h1")?.childNodes ?? [])];
+  const text = nodes.filter(({ nodeType }) => nodeType === document.TEXT_NODE);
+  return text
+    .map(({ textContent }) => textContent)
+    .join(" ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+const CrawlInfo: APIWebsiteInfo<ProductPage, Record<string, string>> = {
   domain,
 
-  path(product: Products, page = 1) {
-    if (mapping[product]) {
-      const url = new URL(`${domain}/libs/apps/intel/support/ark/advancedFilterSearch`);
-      url.searchParams.set("productType", mapping[product]);
-      url.searchParams.set("forwardPath", "/content/www/us/en/ark/search/featurefilter.html");
-      url.searchParams.set("pageNo", page.toString());
-
-      return { request: { url }, product };
-    }
-
-    return null;
-  },
+  path,
 
   async extract(response, info) {
-    const text = await response.text();
-    const dom = new JSDOM(text).window.document;
+    const url = new URL((info.request as RequestObject).url);
+    const { document } = new JSDOM(await response.text()).window;
 
-    // Check if it's a search page
-    const productList = dom.querySelectorAll(".ark-product-name.ark-accessible-color.component a");
-    const requestUrl = new URL(
-      typeof info.request === "string" ? info.request : (info.request as any).url || info.request
-    );
+    if (url.pathname === searchPath) {
+      // The website answers with its home page when it does not know the search
+      const table = document.querySelector("#product-table");
+      if (!table) throw new Error(`Cannot find the list of processors in ${url}`);
 
-    if (productList.length > 0 && requestUrl.toString().includes("advancedFilterSearch")) {
-      const next = [...productList].map((element) => {
-        return {
-          request: { url: new URL(`${domain}${element.getAttribute("href")}`) },
-          product: info.product,
-        };
+      const page = Number(url.searchParams.get("pageNo"));
+      const products = [...table.querySelectorAll(".ark-product-name a")];
+      if (products.length === 0) {
+        if (page === 1) throw new Error(`Cannot find any processor in the list ${url}`);
+        // The page after the last one
+        return { raw: [], next: [] };
+      }
+
+      const next: RequestOptions[] = products.map((link) => {
+        const url = productUrl(link.getAttribute("href") ?? "");
+        return { request: { url }, product: info.product, productUrl: url };
       });
-      return { raw: [], next };
+      return { raw: [], next: [...next, path(info.product, page + 1)!] };
     }
 
-    const element = dom.querySelector(".specs-blade.specifications");
-
-    if (!element) {
-      // Only throw if we expected product page?
-      // Reuse exception logic
-      const urlStr =
-        typeof info.request === "string"
-          ? info.request
-          : (info.request as any).url?.toString() || info.request.toString();
-      throw new Error(`Cannot find content table in ${urlStr}`);
+    if (!readModel(document) || !document.querySelector("tr .row-key")) {
+      throw new Error(`Cannot find the specification in ${url}`);
     }
-
-    return { raw: [dom], next: [] }; // Raw is Document
+    return { raw: [{ url: url.href, document }], next: [] };
   },
 
-  async parse(raw) {
-    const result: any = {};
-    const title = raw.querySelector(".product-family-title-text .h1");
+  async parse({ url, document }) {
+    const result: Record<string, string> = { url, Model: readModel(document) };
 
-    if (title && title.textContent) {
-      result["Model"] = title.textContent;
-    }
-    raw.querySelectorAll(".specs-blade.specifications").forEach((spec) => {
-      spec.querySelectorAll(".blade-inside ul li").forEach((row) => {
-        const N = row.querySelector(".label");
-        const V = row.querySelector(".value");
-
-        if (N && V && N.textContent && V.textContent) {
-          let title = N.textContent.trim();
-          title = title
-            .replace("\x3c", "\x26lt;")
-            .replace("(", "(")
-            .replace("^", "^")
-            .replace("\x3e", "\x26gt;");
-          let content = V.textContent.trim();
-          content = content
-            .replace("\x3c", "\x26lt;")
-            .replace("(", "(")
-            .replace("^", "^")
-            .replace("\x3e", "\x26gt;");
-          result[title] = content.replaceAll(",", " | ");
-        }
-      });
+    document.querySelectorAll("tr").forEach((row) => {
+      const name = row.querySelector(".row-key");
+      const value = row.querySelector(".row-value");
+      if (name && value) result[readText(name)] = readText(value);
     });
 
     return result;

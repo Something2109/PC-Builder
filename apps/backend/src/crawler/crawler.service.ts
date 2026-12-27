@@ -6,9 +6,12 @@ import {
 } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { InjectModel as InjectMongooseModel } from "@nestjs/mongoose";
+import { InjectModel } from "@nestjs/sequelize";
 import {
+  CrawledPart,
   CrawlIngestItem,
   CrawlSchedule,
+  CrawlStartPayload,
   ScraperInfo,
   CrawlerSession,
   Products,
@@ -17,10 +20,15 @@ import {
 } from "@pc-builder/shared/crawler";
 import { normalizeDomain } from "@pc-builder/shared/part/mapper/utils";
 import { Model } from "mongoose";
+import { Op } from "sequelize";
 import { RetailService } from "src/retail/retail.service";
 import { CRAWLER_TOKEN_HEADER } from "src/utils/internal/internal.guard";
 
+import PartInformation from "@/models/parts/PartInformation.entity";
+
 import { CrawlProcessLogClass } from "./entities/CrawlProcessLog.entity";
+import { RawPartClass } from "./entities/RawPart.entity";
+import { saveRawParts } from "./raw-parts";
 
 /** The longest text of a column. */
 const MAX_LENGTH = 255;
@@ -34,7 +42,11 @@ export class CrawlerService {
     private readonly configService: ConfigService,
     private readonly retailService: RetailService,
     @InjectMongooseModel(CrawlProcessLogClass.name)
-    private readonly crawlLogModel: Model<CrawlProcessLogClass>
+    private readonly crawlLogModel: Model<CrawlProcessLogClass>,
+    @InjectModel(PartInformation)
+    private readonly partModel: typeof PartInformation,
+    @InjectMongooseModel(RawPartClass.name)
+    private readonly rawPartModel: Model<RawPartClass>
   ) {
     this.crawlerServiceUrl =
       this.configService.get<string>("CRAWLER_SERVICE_URL") || "http://crawler:5001";
@@ -74,6 +86,12 @@ export class CrawlerService {
     }
   }
 
+  /** Keep the parts of the brands until `export-crawled` gives them to the mappers. */
+  async ingestParts(parts: CrawledPart[]): Promise<{ count: number }> {
+    if (parts.length > 0) await saveRawParts(this.rawPartModel, parts);
+    return { count: parts.length };
+  }
+
   // Proxy helpers to communicate with the Express crawler service
   private async callCrawler(endpoint: string, method: "GET" | "POST", body?: any): Promise<any> {
     const url = `${this.crawlerServiceUrl}${endpoint}`;
@@ -111,10 +129,24 @@ export class CrawlerService {
   }
 
   async startCrawl(
-    name: string,
-    products?: Products[]
+    payload: CrawlStartPayload
   ): Promise<{ message: string; session: CrawlerSession }> {
-    return this.callCrawler("/start", "POST", { name, products });
+    return this.callCrawler("/start", "POST", payload);
+  }
+
+  /** The pages of the parts which are saved or wait to be, which a crawl can leave out. */
+  async knownParts(): Promise<string[]> {
+    const [parts, waiting] = await Promise.all([
+      this.partModel.findAll({
+        attributes: ["url"],
+        where: { url: { [Op.ne]: null } },
+        raw: true,
+      }),
+      this.rawPartModel.distinct("url"),
+    ]);
+    return [
+      ...new Set([...parts.map(({ url }) => url!), ...waiting.filter((url) => url !== null)]),
+    ];
   }
 
   async stopCrawl(name: string): Promise<{ message: string; session: CrawlerSession }> {

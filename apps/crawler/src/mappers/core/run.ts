@@ -1,4 +1,5 @@
 import Part from "@pc-builder/shared/part";
+import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 
@@ -59,6 +60,10 @@ function countFields(part: Part.DTO, filled: Record<string, number>) {
 }
 
 const compareCode = (code: string) => code.trim().toLowerCase();
+
+/** The sources whose file is in the folder: a crawl can be of some products only. */
+export const presentSources = (sources: MapperSource[], dataDir: string) =>
+  sources.filter(({ file }) => existsSync(path.join(dataDir, file)));
 
 /** Map every file of a brand, keeping one part for each code name (unique in the database). */
 export async function mapBrand({ brand, sources }: BrandMapper, dataDir: string) {

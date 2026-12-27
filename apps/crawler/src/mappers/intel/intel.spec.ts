@@ -25,6 +25,97 @@ describe("Intel memory without generation", () => {
   });
 });
 
+describe("Intel pages of 2026", () => {
+  const page = (id: string, raw: Record<string, unknown>) =>
+    cpu({
+      url: `https://www.intel.com/content/www/us/en/products/sku/${id}/specifications.html`,
+      ...raw,
+    });
+
+  it("reads the page, the lithography of the CPU tile and the last level cache", () => {
+    const { parts, issues, unread } = page("245690/intel-core-ultra-7-processor-260k", {
+      Model: "Intel® Core™ Ultra 7 Processor 260K",
+      "Code Name": "Products formerly Arrow Lake",
+      "Processor Number": "260K",
+      "Overall Peak TOPS (Int8)": "33",
+      "CPU Lithography": "TSMC N3B",
+      "GPU Lithography": "TSMC N5P",
+      Cache: "30 MB Intel® Smart Cache",
+      "Total L2 Cache": "36 MB",
+      "Recommended Customer Price": "$299.00",
+      "All Core Turbo Frequency": "2.8 GHz",
+      "GPU Peak TOPS (Int8)": "8",
+      "NPU Peak TOPS (Int8)": "13",
+      "Mobile Industry Processor Interface (MIPI)": "CPhy & DPhy",
+      "# of MIPI Lanes & Ports": "6 Lanes & 3 Ports",
+      "Sockets Supported": "FCLGA1851",
+    });
+    expect(parts[0]).toMatchObject({
+      url: "https://www.intel.com/content/www/us/en/products/sku/245690/intel-core-ultra-7-processor-260k/specifications.html",
+      cpu_spec: { lithography: "TSMC N3B", socket: "LGA1851" },
+      processor_cache: { L2_cache: 36, L3_cache: 30 },
+    });
+    expect(issues).toEqual([]);
+    expect(unread).toEqual([]);
+  });
+
+  it("knows the level of the cache of the new cores", () => {
+    const levels = (codeName: string, Cache: string, l2?: string) =>
+      page("1/x", {
+        Model: "Intel® Xeon® 698X Processor",
+        "Code Name": `Products formerly ${codeName}`,
+        Cache,
+        "Total L2 Cache": l2,
+      }).parts[0].processor_cache;
+    expect(levels("Panther Lake", "18 MB Intel® Smart Cache")).toEqual({ L3_cache: 18 });
+    expect(levels("Granite Rapids-D", "160 MB")).toEqual({ L3_cache: 160 });
+    expect(levels("Clearwater Forest", "576 MB")).toEqual({ L3_cache: 576 });
+    expect(levels("Twin Lake", "6 MB Intel® Smart Cache")).toEqual({ L3_cache: 6 });
+    // The page gives the same amount for both
+    expect(levels("Grand Ridge", "24 MB", "24 MB")).toEqual({ L2_cache: 24 });
+  });
+
+  it("knows the level when the page of a new processor has no code name", () => {
+    const levels = (Model: string, Cache: string) =>
+      page("1/x", { Model, Cache }).parts[0].processor_cache;
+    expect(levels("Intel® Core™ Ultra 5 processor 336HRE", "18 MB Intel® Smart Cache")).toEqual({
+      L3_cache: 18,
+    });
+    expect(levels("Intel® Xeon® 6268P-B processor", "48 MB")).toEqual({ L3_cache: 48 });
+    expect(levels("Intel® Processor X", "4 MB")?.L3_cache).toBeUndefined();
+  });
+
+  it("tells the new processors from the Celerons with the same number", () => {
+    const code = (name: string, number: string) =>
+      page("1/x", { Model: name, "Processor Number": number }).parts[0].code_name;
+    expect(code("Intel® Core™ 7 processor 360", "360")).toBe("Core 7 360");
+    expect(code("Intel® Celeron® D Processor 360", "360")).toBe("Celeron D 360");
+    for (const number of ["315", "320", "325", "350", "355", "365"]) {
+      expect(code(`Intel® Core™ Ultra 5 Processor ${number}`, number)).toBe(
+        `Core Ultra 5 ${number}`
+      );
+    }
+  });
+
+  it("reads the sockets separated by commas", () => {
+    const context = { issue: jest.fn() };
+    expect(sockets("FCBGA1356,FC-BGA1356", context)).toBe("BGA1356");
+    expect(context.issue).not.toHaveBeenCalled();
+    expect(sockets("FCBGA1023, PPGA988", context)).toBe("BGA1023, PGA988");
+  });
+
+  it("leaves the package out of the name of a processor listed for each one", () => {
+    const { parts } = page("71670/intel-core-i73632qm-processor", {
+      Model: "Intel® Core™ i7-3632QM Processor (6M Cache, up to 3.20 GHz) BGA",
+      "Processor Number": "i7-3632QM",
+    });
+    expect(parts[0]).toMatchObject({
+      name: "Intel Core i7-3632QM Processor",
+      code_name: "i7-3632QM",
+    });
+  });
+});
+
 describe("Intel processors", () => {
   it("maps a hybrid processor, with a row for each kind of core and of memory", () => {
     const { parts, issues } = cpu({

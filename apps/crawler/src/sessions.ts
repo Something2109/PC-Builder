@@ -1,4 +1,11 @@
-import { CrawlerSession, CrawlIngestItem, CrawlState, Products } from "@pc-builder/shared";
+import {
+  CrawledPart,
+  CrawlerSession,
+  CrawlIngestItem,
+  CrawlState,
+  Products,
+  ScraperType,
+} from "@pc-builder/shared";
 import { fork, ChildProcess } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import fs from "node:fs";
@@ -20,11 +27,13 @@ export const isCrawling = (name: string) =>
 /**
  * Crawl a website in a child process, and send what it finds to the backend.
  * @param products Every product of the scraper by default.
+ * @param knownFile The products to leave out, from {@link saveKnownParts}.
  * @returns The session, and a promise which ends with it, whatever its result.
  */
 export function startSession(
   scraper: ScraperEntry,
-  products?: Products[]
+  products?: Products[],
+  knownFile?: string
 ): { session: CrawlerSession; done: Promise<void> } {
   const { name } = scraper;
   const productsToCrawl = products ?? scraper.supportedProducts;
@@ -38,6 +47,7 @@ export function startSession(
     : path.join(__dirname, "index.js");
 
   const args = ["--path", scraper.path, "--product", ...productsToCrawl, "--session-id", sessionId];
+  if (knownFile) args.push("--known", knownFile);
 
   const child = fork(indexScript, args, {
     execArgv: indexScript.endsWith(".ts")
@@ -74,6 +84,12 @@ export function startSession(
     maxSize: 100,
     undeliveredFile: `undelivered/${fileId}-items.jsonl`,
   });
+  const parts = createBackendBatcher<CrawledPart>({
+    endpoint: "/crawler/parts",
+    key: "parts",
+    maxSize: 100,
+    undeliveredFile: `undelivered/${fileId}-parts.jsonl`,
+  });
   const traces = createBackendBatcher<unknown>({
     endpoint: "/crawler/trace",
     key: "traces",
@@ -85,13 +101,14 @@ export function startSession(
     if (message.progress) {
       session.progress = message.progress;
     } else if (message.result) {
-      items.add({
-        result: message.result,
-        info: {
-          product: message.info.product,
-          url: message.info.data.init?.url || message.info.request?.url || message.info.request,
-        },
-      });
+      const { product, data, request } = message.info;
+      const url = data.init?.url || request?.url || request;
+      if (scraper.type === ScraperType.PARTS) {
+        const record = message.result;
+        parts.add({ scraper: name, sessionId, product, url: record.url ?? url, record });
+      } else {
+        items.add({ result: message.result, info: { product, url } });
+      }
     } else if (message.trace) {
       traces.add(message.trace);
     } else if (message.error) {
@@ -105,7 +122,7 @@ export function startSession(
 
   const done = new Promise<void>((resolve) => {
     child.on("exit", (code, signal) => {
-      const sent = Promise.all([items.flush(), traces.flush()]);
+      const sent = Promise.all([items.flush(), parts.flush(), traces.flush()]);
       // A session stopped through /stop keeps its STOPPED state whatever the exit code is
       if (session.state === CrawlState.CRAWLING) {
         session.state = code === 0 ? CrawlState.COMPLETED : CrawlState.FAILED;

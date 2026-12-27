@@ -11,6 +11,11 @@ type BaseRequestOptions = string | URL | RequestObject;
 type RequestOptions = {
   request: BaseRequestOptions;
   product: Products;
+  /**
+   * Set on the page of a single product: its address, the same as the `url` of the result.
+   * The page is not requested when the product was crawled before.
+   */
+  productUrl?: string | URL;
 };
 
 enum InternalStage {
@@ -39,10 +44,7 @@ type CrawlStageDataMap = {
   [InternalStage.Fetch]: InternalStage.Init | InternalStage.Fetch;
   [InternalStage.Extract]: InternalStage.Init | InternalStage.Fetch | InternalStage.Extract;
   [InternalStage.Parse]:
-    | InternalStage.Init
-    | InternalStage.Fetch
-    | InternalStage.Extract
-    | InternalStage.Parse;
+    InternalStage.Init | InternalStage.Fetch | InternalStage.Extract | InternalStage.Parse;
 };
 
 /**

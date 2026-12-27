@@ -48,8 +48,8 @@ const PORT_TABLES = {
 const ADDRESS = /^https?:\/\/[^/\s]+\.[^/\s]+\/\S*$/i;
 
 const MAX_STRING = 255;
-/** `count` columns are TINYINT. */
-const MAX_COUNT = 127;
+/** `count` columns are TINYINT, but SMALLINT for the cores. */
+const maxCount = (info: string) => (info === Infos.CPU_CORES ? 32767 : 127);
 
 const isEmpty = (value: unknown) =>
   value === undefined || value === null || value === "" || Number.isNaN(value);
@@ -71,7 +71,7 @@ function validateRow(info: string, row: Row, shape: z.ZodRawShape, issues: MapIs
     const parsed = schema.safeParse(value);
     const tooLarge =
       (typeof value === "string" && value.length > MAX_STRING) ||
-      (key === "count" && Number(value) > MAX_COUNT);
+      (key === "count" && Number(value) > maxCount(info));
     if (!parsed.success || tooLarge) {
       issues.push({ field, reason: "invalid value", value: String(value) });
       continue;

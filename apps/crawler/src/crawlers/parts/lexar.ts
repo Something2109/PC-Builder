@@ -81,10 +81,10 @@ const CrawlInfo: APIWebsiteInfo<ProductData, Record<string, string>> = {
         throw new Error(`Cannot find any product in the list ${listUrl} (code ${code}): ${body}`);
       }
 
-      const next: RequestOptions[] = data.data.map(({ productCode }) => ({
-        request: { url: new URL(`${domain}/global/products/${productCode}/`) },
-        product: info.product,
-      }));
+      const next: RequestOptions[] = data.data.map(({ productCode }) => {
+        const url = new URL(`${domain}/global/products/${productCode}/`);
+        return { request: { url }, product: info.product, productUrl: url };
+      });
       const page: number = JSON.parse(body as string).pageIndex;
       if (page * PAGE_SIZE < data.total) next.push(path(info.product, page + 1)!);
 

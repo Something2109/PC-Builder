@@ -3,6 +3,7 @@ import { Readable, Writable } from "node:stream";
 import { finished } from "node:stream/promises";
 
 import { HybridCrawlCache } from "../storage/cache";
+import { KnownProducts } from "../storage/known";
 import { StreamStorageWriter } from "../storage/storage";
 import { ErrorHandler } from "../telemetry/error-handler";
 import { LOG_DIR, runFileId } from "../telemetry/log-files";
@@ -25,6 +26,7 @@ class Crawler<Raw, Final = Raw, Fetched = Response> {
   private readonly sessionId?: string;
   /** One cache per crawl, shared by the pipeline and the error handler. */
   private readonly cache: CrawlCache;
+  private readonly known?: KnownProducts;
 
   /**
    * The crawler constructor.
@@ -41,10 +43,13 @@ class Crawler<Raw, Final = Raw, Fetched = Response> {
       monitor?: Writable;
       sessionId?: string;
       cache?: CrawlCache;
+      /** The products crawled before, whose pages are left out. */
+      known?: KnownProducts;
     }
   ) {
     this.info = info;
     this.sessionId = options?.sessionId;
+    this.known = options?.known;
     this.cache = options?.cache ?? new HybridCrawlCache();
 
     this.input = new Readable({
@@ -76,6 +81,7 @@ class Crawler<Raw, Final = Raw, Fetched = Response> {
     const crawlStream = new CrawlStream(this.info, {
       sessionId: this.sessionId,
       cache: this.cache,
+      known: this.known,
     });
 
     // 1. Input Piping: ending the input lets the crawl stream finish once it runs out of work
@@ -101,6 +107,11 @@ class Crawler<Raw, Final = Raw, Fetched = Response> {
     this.input.push(null);
 
     await Promise.race([Promise.all(sinks.map((sink) => finished(sink))), failed]);
+
+    if (this.known) {
+      // Not in the standard output, which can have the results
+      console.error(`Skipped ${crawlStream.skipped} products crawled before`);
+    }
 
     // What was found before is kept, but the crawl is not complete.
     crawlStream.refusals.checkAll();

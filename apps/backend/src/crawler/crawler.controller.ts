@@ -5,6 +5,8 @@ import {
   CrawlTestPayload,
   CrawlExtractPayload,
   CrawlIngestPayload,
+  CrawledPartsPayload,
+  CrawledPartsSchema,
   CrawlStartSchema,
   CrawlStopSchema,
   CrawlTestSchema,
@@ -35,6 +37,21 @@ export class CrawlerController {
     return this.crawlerService.ingestProducts(body.items);
   }
 
+  // Keep the parts of the brands as they are (Internal endpoint, protected like /ingest)
+  @Post("parts")
+  @UseGuards(InternalServiceGuard)
+  @UsePipes(new ZodValidationPipe(CrawledPartsSchema))
+  async ingestParts(@Body() body: CrawledPartsPayload) {
+    return this.crawlerService.ingestParts(body.parts);
+  }
+
+  // GET /crawler/known - The pages of the saved parts (Internal endpoint, protected like /ingest)
+  @Get("known")
+  @UseGuards(InternalServiceGuard)
+  async getKnownParts() {
+    return this.crawlerService.knownParts();
+  }
+
   // 2. GET /crawler/scrapers - List all scrapers
   @Get("scrapers")
   @Role(Roles.ADMIN)
@@ -47,7 +64,7 @@ export class CrawlerController {
   @Role(Roles.ADMIN)
   @UsePipes(new ZodValidationPipe(CrawlStartSchema))
   async startCrawl(@Body() body: CrawlStartPayload) {
-    return this.crawlerService.startCrawl(body.name, body.products);
+    return this.crawlerService.startCrawl(body);
   }
 
   // 4. POST /crawler/stop - Stop crawling

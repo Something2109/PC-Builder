@@ -8,7 +8,7 @@ interface ScraperCardProps {
   scraper: ScraperInfo;
   session?: CrawlerSession;
   actionInProgress: string | null;
-  onStart: (name: string, selectedProducts: string[]) => Promise<void>;
+  onStart: (name: string, selectedProducts: string[], skipKnown: boolean) => Promise<void>;
   onStop: (name: string) => Promise<void>;
 }
 
@@ -25,6 +25,8 @@ export default function ScraperCard({
   // Initialize selected products with all supported products directly
   const [selectedProducts, setSelectedProducts] = useState<string[]>(supportedProducts);
 
+  const [skipKnown, setSkipKnown] = useState(false);
+
   const toggleProduct = (product: string) => {
     if (isCrawling) return; // Cannot change config during active crawls
     setSelectedProducts((prev) =>
@@ -34,7 +36,7 @@ export default function ScraperCard({
 
   const handleStart = () => {
     if (selectedProducts.length === 0) return;
-    onStart(name, selectedProducts);
+    onStart(name, selectedProducts, skipKnown);
   };
 
   const isCurrentScraperAction = actionInProgress?.endsWith(`-${name}`);
@@ -46,16 +48,21 @@ export default function ScraperCard({
       <div>
         {/* Scraper Card Header */}
         <div className="flex items-start justify-between gap-2 mb-3">
-          <div>
+          <div className="min-w-0">
             <h3 className="text-lg font-bold text-text uppercase tracking-wider">{name}</h3>
             <Link
-              href={`https://${domain}`}
+              href={domain}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-xs text-accent-link hover:underline inline-flex items-center gap-1 mt-0.5"
+              className="text-xs text-accent-link hover:underline inline-flex items-center gap-1 mt-0.5 break-all"
             >
               {domain}
-              <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <svg
+                className="w-3 h-3 shrink-0"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+              >
                 <path
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -68,7 +75,7 @@ export default function ScraperCard({
 
           {/* Scraper Type Badge */}
           <span
-            className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider ${
+            className={`shrink-0 px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider ${
               type === ScraperType.SELLERS
                 ? "bg-success/10 text-success border border-success/20"
                 : "bg-accent/10 text-accent-link border border-accent/20"
@@ -112,6 +119,20 @@ export default function ScraperCard({
           )}
         </div>
       </div>
+
+      {/* The prices of a shop are always read again */}
+      {type === ScraperType.PARTS && (
+        <label className="flex items-center gap-2 mt-auto mb-3 text-xs text-muted cursor-pointer">
+          <input
+            type="checkbox"
+            className="accent-accent"
+            checked={skipKnown}
+            disabled={isCrawling}
+            onChange={(event) => setSkipKnown(event.target.checked)}
+          />
+          Skip the products already saved
+        </label>
+      )}
 
       {/* Scraper Action Panel */}
       <div className="flex items-center gap-3 pt-3 border-t border-border">

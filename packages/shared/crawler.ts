@@ -33,6 +33,8 @@ export const SerializedErrorSchema = z.object({
 export const CrawlStartSchema = z.object({
   name: z.string(),
   products: z.array(ProductSchema).optional(),
+  /** Leave out the pages of the parts saved in the database. The shops are always read again. */
+  skipKnown: z.boolean().optional(),
 });
 
 export const CrawlStopSchema = z.object({
@@ -60,6 +62,19 @@ export const CrawlIngestItemSchema = z.object({
 
 export const CrawlIngestSchema = z.object({
   items: z.array(CrawlIngestItemSchema),
+});
+
+/** A part as the website of its brand describes it. */
+export const CrawledPartSchema = z.object({
+  scraper: z.string(),
+  sessionId: z.string(),
+  product: ProductSchema,
+  url: z.url(),
+  record: z.record(z.string(), z.unknown()),
+});
+
+export const CrawledPartsSchema = z.object({
+  parts: z.array(CrawledPartSchema),
 });
 
 export const CrawlerProgressSchema = z.object({
@@ -153,6 +168,8 @@ export type CrawlTestPayload = z.infer<typeof CrawlTestSchema>;
 export type CrawlExtractPayload = z.infer<typeof CrawlExtractSchema>;
 export type CrawlIngestItem = z.infer<typeof CrawlIngestItemSchema>;
 export type CrawlIngestPayload = z.infer<typeof CrawlIngestSchema>;
+export type CrawledPart = z.infer<typeof CrawledPartSchema>;
+export type CrawledPartsPayload = z.infer<typeof CrawledPartsSchema>;
 export type CrawlerProgress = z.infer<typeof CrawlerProgressSchema>;
 export type CrawlerSession = z.infer<typeof CrawlerSessionSchema>;
 export type ScraperInfo = z.infer<typeof ScraperInfoSchema>;

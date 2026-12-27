@@ -12,10 +12,13 @@ const mapping: { [key in Products]?: string } = {
   [Products.AIO]: "cooling",
 };
 
+/** The most products asked at once. The API fails when the size or the page is missing. */
+const PAGE_SIZE = 100;
+
 const CrawlInfo: APIWebsiteInfo<Element, Record<string, string>> = {
   domain,
 
-  path(product: Products) {
+  path(product: Products, page = 1) {
     if (mapping[product]) {
       const url = new URL(`${domain}/recent-data/apiv2/SeriesFilterResult`);
 
@@ -23,6 +26,8 @@ const CrawlInfo: APIWebsiteInfo<Element, Record<string, string>> = {
       url.searchParams.set("WebsiteCode", "global");
       url.searchParams.set("ProductLevel1Code", "motherboards-components");
       url.searchParams.set("ProductLevel2Code", mapping[product]);
+      url.searchParams.set("PageSize", PAGE_SIZE.toString());
+      url.searchParams.set("PageIndex", page.toString());
 
       return { request: { url }, product };
     }
@@ -51,8 +56,12 @@ const CrawlInfo: APIWebsiteInfo<Element, Record<string, string>> = {
             url: requestUrl,
           },
           product: info.product,
+          productUrl: url,
         };
       });
+
+      const page = Number(requestUrl.searchParams.get("PageIndex"));
+      if (page * PAGE_SIZE < data.Result.TotalCount) next.push(this.path!(info.product, page + 1)!);
 
       return { raw: [], next };
     }

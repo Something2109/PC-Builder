@@ -4,7 +4,7 @@ import { FormFactor, InternalConnectors, Primitive } from "../../interface";
 import { LengthUnits } from "../../Units";
 import { createDTO, createModel, createUnit, createSuffix } from "../../utils";
 
-export const Bearing = z.enum(["Fluid dynamic", "Ball", "Sleeve", "Rifle"]);
+export const Bearing = z.enum(["Fluid dynamic", "Ball", "Sleeve", "Rifle", "Hydraulic"]);
 
 export type Bearing = z.infer<typeof Bearing>;
 

@@ -26,10 +26,10 @@ export function revisedSocket(name?: string, codename?: string, collection?: str
   return name === "LGA2011" && isRevised ? "LGA2011-3" : name;
 }
 
-/** Every socket of a cell such as `BGA1288 | PGA988`, each one once. */
+/** Every socket of a cell such as `BGA1288, PGA988` (or with `|`), each one once. */
 export function sockets(text: string | undefined, context: MapContext): string | undefined {
   if (!text) return undefined;
-  const names = [...new Set(text.split("|").map((name) => socketName(name.trim())))].sort();
+  const names = [...new Set(text.split(/[|,]/).map((name) => socketName(name.trim())))].sort();
   const result = names.join(", ");
   if (names.length > 1) {
     context.issue("cpu_spec.socket", "several sockets in one column", result);
