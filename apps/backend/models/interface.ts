@@ -10,6 +10,7 @@ enum Tables {
   RETAIL_PRICE = "retail_price",
   ALIAS_ENTRY = "alias_entry",
   ALIAS_LEARNER_LOG = "alias_learner_log",
+  CRAWL_PROCESS_LOG = "crawl_process_log",
 }
 
 enum ModelScopes {

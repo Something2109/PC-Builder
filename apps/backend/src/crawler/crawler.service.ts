@@ -3,6 +3,8 @@ import {
   Logger,
   InternalServerErrorException,
   BadRequestException,
+  OnApplicationBootstrap,
+  OnModuleDestroy,
 } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { InjectModel as InjectMongooseModel } from "@nestjs/mongoose";
@@ -15,7 +17,7 @@ import {
   ScraperInfo,
   CrawlerSession,
   Products,
-  CrawlProcessLog,
+  CrawlProcessLog as CrawlTrace,
   CrawlTraceQuery,
 } from "@pc-builder/shared/crawler";
 import { normalizeDomain } from "@pc-builder/shared/part/mapper/utils";
@@ -24,25 +26,39 @@ import { Op } from "sequelize";
 import { RetailService } from "src/retail/retail.service";
 import { CRAWLER_TOKEN_HEADER } from "src/utils/internal/internal.guard";
 
+import CrawlProcessLog from "@/models/crawler/CrawlProcessLog.entity";
 import PartInformation from "@/models/parts/PartInformation.entity";
 
-import { CrawlProcessLogClass } from "./entities/CrawlProcessLog.entity";
 import { RawPartClass } from "./entities/RawPart.entity";
 import { saveRawParts } from "./raw-parts";
 
 /** The longest text of a column. */
 const MAX_LENGTH = 255;
 
+const DAY = 24 * 60 * 60 * 1000;
+
+/** How long the logs of the crawls are kept. */
+const TRACE_RETENTION = 14 * DAY;
+
+/** Replace the halves of characters, left where a page was cut: MySQL refuses them in JSON. */
+const wellFormed = (traces: CrawlTrace[]): CrawlTrace[] =>
+  JSON.parse(
+    JSON.stringify(traces, (_key, value) =>
+      typeof value === "string" ? value.replace(/\p{Surrogate}/gu, "\ufffd") : value
+    )
+  );
+
 @Injectable()
-export class CrawlerService {
+export class CrawlerService implements OnApplicationBootstrap, OnModuleDestroy {
   private readonly logger = new Logger(CrawlerService.name);
   private readonly crawlerServiceUrl: string;
+  private cleanup?: NodeJS.Timeout;
 
   constructor(
     private readonly configService: ConfigService,
     private readonly retailService: RetailService,
-    @InjectMongooseModel(CrawlProcessLogClass.name)
-    private readonly crawlLogModel: Model<CrawlProcessLogClass>,
+    @InjectModel(CrawlProcessLog)
+    private readonly crawlLogModel: typeof CrawlProcessLog,
     @InjectModel(PartInformation)
     private readonly partModel: typeof PartInformation,
     @InjectMongooseModel(RawPartClass.name)
@@ -50,6 +66,29 @@ export class CrawlerService {
   ) {
     this.crawlerServiceUrl =
       this.configService.get<string>("CRAWLER_SERVICE_URL") || "http://crawler:5001";
+  }
+
+  /** Delete the old logs now, once the migrations have run, then every day. */
+  async onApplicationBootstrap() {
+    this.cleanup = setInterval(() => this.deleteOldTraces(), DAY);
+    this.cleanup.unref();
+    await this.deleteOldTraces();
+  }
+
+  onModuleDestroy() {
+    clearInterval(this.cleanup);
+  }
+
+  /** A failure is only logged: the next run deletes what is left. */
+  async deleteOldTraces() {
+    try {
+      const count = await this.crawlLogModel.destroy({
+        where: { createdAt: { [Op.lt]: new Date(Date.now() - TRACE_RETENTION) } },
+      });
+      if (count > 0) this.logger.log(`Deleted ${count} old crawl trace logs.`);
+    } catch (err: any) {
+      this.logger.error(`Failed to delete the old crawl trace logs: ${err.message}`, err.stack);
+    }
   }
 
   // Bulk save crawled results to database
@@ -176,31 +215,35 @@ export class CrawlerService {
     return this.callCrawler("/extract", "POST", { name, url, product });
   }
 
-  async ingestCrawlTraces(traces: CrawlProcessLog[]): Promise<{ count: number }> {
+  async ingestCrawlTraces(traces: CrawlTrace[]): Promise<{ count: number }> {
     if (!traces || !Array.isArray(traces) || traces.length === 0) {
       return { count: 0 };
     }
-    this.logger.debug(`Ingesting batch of ${traces.length} crawl trace logs into MongoDB.`);
+    this.logger.debug(`Ingesting batch of ${traces.length} crawl trace logs.`);
     try {
-      await this.crawlLogModel.insertMany(traces);
+      await this.crawlLogModel.bulkCreate(wellFormed(traces));
       return { count: traces.length };
     } catch (err: any) {
-      this.logger.error(
-        `Failed to bulk save crawl trace logs to MongoDB: ${err.message}`,
-        err.stack
-      );
-      throw new InternalServerErrorException(`MongoDB trace ingestion failed: ${err.message}`);
+      this.logger.error(`Failed to bulk save crawl trace logs: ${err.message}`, err.stack);
+      throw new InternalServerErrorException(`Trace ingestion failed: ${err.message}`);
     }
   }
 
   async getCrawlTraces({ page, limit, ...filters }: CrawlTraceQuery) {
-    const skip = (page - 1) * limit;
-    const query = Object.fromEntries(Object.entries(filters).filter(([, value]) => value));
+    const where = Object.fromEntries(Object.entries(filters).filter(([, value]) => value));
 
     try {
       const [list, total] = await Promise.all([
-        this.crawlLogModel.find(query).sort({ createdAt: -1 }).skip(skip).limit(limit).exec(),
-        this.crawlLogModel.countDocuments(query).exec(),
+        this.crawlLogModel.findAll({
+          where,
+          order: [
+            ["createdAt", "DESC"],
+            ["id", "DESC"],
+          ],
+          offset: (page - 1) * limit,
+          limit,
+        }),
+        this.crawlLogModel.count({ where }),
       ]);
 
       return {
@@ -211,7 +254,7 @@ export class CrawlerService {
         pages: Math.ceil(total / limit),
       };
     } catch (err: any) {
-      this.logger.error(`Failed to query crawl trace logs from MongoDB: ${err.message}`, err.stack);
+      this.logger.error(`Failed to query crawl trace logs: ${err.message}`, err.stack);
       throw new InternalServerErrorException(`Failed to retrieve trace logs: ${err.message}`);
     }
   }

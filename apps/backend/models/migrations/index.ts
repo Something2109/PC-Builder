@@ -12,6 +12,7 @@ import * as Accessory from "./0008-accessory";
 import * as CpuCoreCount from "./0009-cpu-core-count";
 import * as PartCascade from "./0010-part-cascade";
 import * as HddCapacity from "./0011-hdd-capacity";
+import * as CrawlProcessLog from "./0012-crawl-process-log";
 
 /**
  * Every migration, in order.
@@ -34,6 +35,7 @@ const Migrations: RunnableMigration<QueryInterface>[] = [
   { name: "0009-cpu-core-count", up: CpuCoreCount.up, down: CpuCoreCount.down },
   { name: "0010-part-cascade", up: PartCascade.up, down: PartCascade.down },
   { name: "0011-hdd-capacity", up: HddCapacity.up, down: HddCapacity.down },
+  { name: "0012-crawl-process-log", up: CrawlProcessLog.up, down: CrawlProcessLog.down },
 ];
 
 export default Migrations;
