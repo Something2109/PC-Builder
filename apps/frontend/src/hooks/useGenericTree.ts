@@ -76,7 +76,10 @@ export function useGenericTree<T>(
     }),
     canDrop: (items, target) => {
       const targetId = target.item.getId();
-      if (!treeStore.getNode(targetId)) return false;
+      const node = treeStore.getNode(targetId);
+      if (!node) return false;
+      // An item which is not a folder never shows its children, so they would be lost
+      if (targetId !== treeStore.root.id && !isItemFolder(node)) return false;
 
       return !items.some((dragged) => {
         const draggedId = dragged.getId();

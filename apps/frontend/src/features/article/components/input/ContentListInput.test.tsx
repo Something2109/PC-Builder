@@ -1,7 +1,7 @@
 import { Content, ContentName } from "@pc-builder/shared/article";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { expect, it } from "vitest";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { expect, it, vi } from "vitest";
 
 import { GenericItemTreeStore } from "@/utils/tree";
 
@@ -72,4 +72,26 @@ it("keeps the description of a picture when its caption changes, not when it is 
 
   fireEvent.click(screen.getByRole("button", { name: "Remove Image" }));
   expect(content()[0]).not.toHaveProperty("alt", "A mainboard");
+});
+
+it("keeps a block which is dropped on a paragraph, which cannot hold it", async () => {
+  const content = draw([
+    { id: "a", type: ContentName.Paragraph, content: "first" },
+    { id: "b", type: ContentName.Paragraph, content: "second" },
+  ]);
+  const [first, second] = screen.getAllByRole("treeitem");
+  vi.spyOn(second, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 500, 100));
+  const dataTransfer = { setData: vi.fn(), getData: vi.fn(), setDragImage: vi.fn(), types: [] };
+  const middle = { dataTransfer, clientX: 100, clientY: 50 };
+
+  await act(async () => {
+    fireEvent.dragStart(within(first).getByTitle("Drag to Reorder"), { dataTransfer });
+  });
+  await act(async () => {
+    fireEvent.dragOver(second, middle);
+    fireEvent.drop(second, middle);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  });
+
+  expect(content().map(({ id }) => id)).toEqual(["b", "a"]);
 });
