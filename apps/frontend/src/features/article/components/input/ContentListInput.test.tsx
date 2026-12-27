@@ -1,4 +1,4 @@
-import { Content, ContentName } from "@pc-builder/shared/article";
+import { Content, ContentName, createBlock } from "@pc-builder/shared/article";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
@@ -11,6 +11,9 @@ import {
   mapTreeNodesToContent,
 } from "../../utils/articleTreeMapper";
 import { ContentListInput } from "./ContentListInput";
+
+const { uploadFile } = vi.hoisted(() => ({ uploadFile: vi.fn() }));
+vi.mock("@/features/article/components/utils", () => ({ uploadFile }));
 
 const image: Content = {
   ...{ id: "i", type: ContentName.Image, src: "/cdn/a.webp" },
@@ -96,4 +99,36 @@ it("keeps a block which is dropped on a paragraph, which cannot hold it", async 
   });
 
   expect(content().map(({ id }) => id)).toEqual(["b", "a"]);
+});
+
+it("keeps the caption which is written while the picture is sent", async () => {
+  let finish = (_url: string) => {};
+  uploadFile.mockReturnValue(new Promise<string>((resolve) => (finish = resolve)));
+  const saved = draw([{ id: "i", type: ContentName.Image, src: "", caption: "" }]);
+
+  const input = document.querySelector<HTMLInputElement>('input[type="file"]')!;
+  fireEvent.change(input, { target: { files: [new File(["x"], "a.png")] } });
+  await waitFor(() => expect(uploadFile).toHaveBeenCalled());
+  fireEvent.change(screen.getByPlaceholderText("Write a caption..."), {
+    target: { value: "A new board" },
+  });
+  await act(async () => finish("/cdn/b.webp"));
+
+  await waitFor(() =>
+    expect(saved()).toEqual([
+      { id: "i", type: ContentName.Image, src: "/cdn/b.webp", caption: "A new board" },
+    ])
+  );
+});
+
+it.each([
+  ["Add Paragraph", ContentName.Paragraph],
+  ["Add Section", ContentName.Section],
+  ["Add List", ContentName.List],
+  ["Add Image", ContentName.Image],
+])("adds a block with %s", (name, type) => {
+  const saved = draw([]);
+  fireEvent.click(screen.getByRole("button", { name: new RegExp(`${name}$`) }));
+
+  expect(saved()).toEqual([{ ...createBlock(type), id: expect.any(String) }]);
 });

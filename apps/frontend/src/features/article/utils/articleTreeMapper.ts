@@ -1,62 +1,44 @@
-import { Content, ContentName } from "@pc-builder/shared/article";
+import {
+  Container,
+  Content,
+  generateId,
+  isContainer,
+  isContainerBlock,
+} from "@pc-builder/shared/article";
 
 import { GenericItemTreeNode } from "../../../utils/tree";
 
-export type ArticleTreeItemData =
-  | { type: ContentName.Paragraph; content: string }
-  | { type: ContentName.Section; title: string }
-  | { type: ContentName.List; symbol: string }
-  | { type: ContentName.Image; src: string; alt?: string; caption: string };
+type ItemOf<Block> = Block extends Container ? Omit<Block, "id" | "content"> : Omit<Block, "id">;
+
+/** What a block holds, without its id and the blocks in it, which are the ones of its node. */
+export type ArticleTreeItemData = ItemOf<Content>;
 
 export function mapContentToTreeNodes(
-  contents: Content[]
+  contents: Content[],
+  ids = new Set<string>()
 ): GenericItemTreeNode<ArticleTreeItemData>[] {
   return contents.map((block) => {
-    const { id, ...rest } = block;
-    const children =
-      block.type === ContentName.Section || block.type === ContentName.List
-        ? mapContentToTreeNodes(block.content || [])
-        : [];
+    // The tree would lose one of two blocks with the same id
+    const id = ids.has(block.id) ? generateId() : block.id;
+    ids.add(id);
 
-    const name = block.type;
+    if (isContainerBlock(block)) {
+      const { id: _id, content, ...item } = block;
+      return { id, name: block.type, item, children: mapContentToTreeNodes(content ?? [], ids) };
+    }
 
-    return {
-      id,
-      name,
-      item: rest as ArticleTreeItemData,
-      children,
-    };
+    const { id: _id, ...item } = block;
+    return { id, name: block.type, item, children: [] };
   });
 }
 
 export function mapTreeNodesToContent(
   nodes: GenericItemTreeNode<ArticleTreeItemData>[]
 ): Content[] {
-  return nodes.map((node) => {
-    const id = node.id!;
-    const item = node.item!;
-
-    if (item.type === ContentName.Section) {
-      return {
-        id,
-        type: ContentName.Section,
-        title: item.title || "",
-        content: mapTreeNodesToContent(node.children),
-      } as Content;
-    }
-
-    if (item.type === ContentName.List) {
-      return {
-        id,
-        type: ContentName.List,
-        symbol: item.symbol || "•",
-        content: mapTreeNodesToContent(node.children),
-      } as Content;
-    }
-
-    return {
-      ...item,
-      id,
-    } as Content;
+  return nodes.map(({ id, item, children }) => {
+    const block = { id, ...item! };
+    return (
+      isContainer(block.type) ? { ...block, content: mapTreeNodesToContent(children) } : block
+    ) as Content;
   });
 }

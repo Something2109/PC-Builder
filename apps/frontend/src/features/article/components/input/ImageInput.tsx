@@ -1,16 +1,13 @@
 "use client";
 
-import { Image as ImageType } from "@pc-builder/shared/article";
+import { ContentName } from "@pc-builder/shared/article";
 import React, { useRef } from "react";
 
 import { useImageUpload } from "@/hooks/useImageUpload";
 
-interface ImageInputProps {
-  content: ImageType;
-  onChange: (val: { src: string; caption: string }) => void;
-}
+import { BlockInputProps } from "./types";
 
-export function ImageInput({ content, onChange }: ImageInputProps) {
+export function ImageInput({ item, onChange }: BlockInputProps<ContentName.Image>) {
   const { upload: uploadImage, isUploading } = useImageUpload();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -19,7 +16,8 @@ export function ImageInput({ content, onChange }: ImageInputProps) {
     if (!file) return;
     try {
       const url = await uploadImage(file);
-      onChange({ src: url, caption: content.caption });
+      // The description is of the picture before
+      onChange({ src: url, alt: undefined });
     } catch (err) {
       console.error("Failed to upload image:", err);
       alert("Image upload failed. Please try again.");
@@ -28,16 +26,16 @@ export function ImageInput({ content, onChange }: ImageInputProps) {
 
   return (
     <div className="my-4 mx-auto flex flex-col items-center max-w-2xl w-full">
-      {content.src ? (
+      {item.src ? (
         <div className="relative w-full rounded-2xl overflow-hidden border border-border shadow-sm group/img">
           <img
-            src={content.src}
+            src={item.src}
             className="max-h-[360px] w-full object-cover select-none"
-            alt={content.caption}
+            alt={item.caption}
           />
           <button
             type="button"
-            onClick={() => onChange({ src: "", caption: content.caption })}
+            onClick={() => onChange({ src: "", alt: undefined })}
             className="absolute top-2 right-2 bg-card text-text hover:bg-danger-solid hover:text-on-accent rounded-xl px-3 py-1.5 text-sm font-semibold backdrop-blur-sm transition-colors"
           >
             Remove Image
@@ -73,8 +71,8 @@ export function ImageInput({ content, onChange }: ImageInputProps) {
       <input
         type="text"
         placeholder="Write a caption..."
-        defaultValue={content.caption}
-        onChange={(e) => onChange({ src: content.src, caption: e.target.value })}
+        defaultValue={item.caption}
+        onChange={(e) => onChange({ caption: e.target.value })}
         className="mt-2 text-sm text-muted font-sans italic text-center w-full bg-transparent border-none focus:outline-none"
       />
     </div>

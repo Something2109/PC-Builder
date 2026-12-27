@@ -1,27 +1,18 @@
 "use client";
 
-import { Paragraph as ParagraphType } from "@pc-builder/shared/article";
+import { ContentName } from "@pc-builder/shared/article";
 
 import { AutoGrowingTextArea } from "@/ui/Input";
 
-interface ParagraphInputProps {
-  content: ParagraphType;
-  prefix?: string;
-  onChange: (val: string) => void;
-}
+import { BlockInputProps } from "./types";
 
-export function ParagraphInput({ content, prefix, onChange }: ParagraphInputProps) {
+export function ParagraphInput({ item, onChange }: BlockInputProps<ContentName.Paragraph>) {
   return (
     <div className="relative w-full flex items-start gap-2">
-      {prefix && (
-        <span className="font-serif text-lg text-accent-link font-bold select-none min-w-5">
-          {prefix}
-        </span>
-      )}
       <AutoGrowingTextArea
         placeholder="Write something..."
-        defaultValue={content.content}
-        onChange={(e) => onChange(e.target.value)}
+        defaultValue={item.content}
+        onChange={(e) => onChange({ content: e.target.value })}
         className="font-serif text-lg leading-relaxed text-text tracking-wide"
       />
     </div>

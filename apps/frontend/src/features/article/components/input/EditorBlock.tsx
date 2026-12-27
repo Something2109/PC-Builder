@@ -4,22 +4,13 @@ import type { ArticleTreeItemData } from "../../utils/articleTreeMapper";
 import type { GenericTreeStore, GenericFlattenItemTreeNode } from "@/utils/tree";
 import type { ItemInstance } from "@headless-tree/core";
 
-import {
-  Content as ArticleContent,
-  ContentName,
-  Paragraph,
-  Section,
-  List,
-  Image,
-} from "@pc-builder/shared/article";
+import { ContentName } from "@pc-builder/shared/article";
 import React, { memo, useMemo, useSyncExternalStore } from "react";
 
 import { useTouchDrag } from "@/hooks/useTouchDrag";
 
-import { ImageInput } from "./ImageInput";
-import { ListInput } from "./ListInput";
-import { ParagraphInput } from "./ParagraphInput";
-import { SectionInput } from "./SectionInput";
+import { BLOCKS } from "./blocks";
+import { BlockInputProps } from "./types";
 
 interface EditorBlockProps {
   node: ItemInstance<GenericFlattenItemTreeNode<ArticleTreeItemData>>;
@@ -45,63 +36,18 @@ const BlockInput = memo(function BlockInput({
 
   if (!item) return null;
 
-  const handleUpdateParagraph = (val: string) => {
-    store.setNodeItem(id, {
-      type: ContentName.Paragraph,
-      content: val,
-    });
-  };
-
-  const handleUpdateSectionTitle = (val: string) => {
-    store.setNodeItem(id, {
-      type: ContentName.Section,
-      title: val,
-    });
-  };
-
-  const handleUpdateListSymbol = (val: string) => {
-    store.setNodeItem(id, {
-      type: ContentName.List,
-      symbol: val,
-    });
-  };
-
-  const handleUpdateImage = (val: { src: string; caption: string }) => {
-    store.setNodeItem(id, {
-      type: ContentName.Image,
-      ...val,
-      // The description is of that picture, not of the next one
-      ...(item.type === ContentName.Image && item.src === val.src && item.alt
-        ? { alt: item.alt }
-        : {}),
-    });
-  };
-
-  // Re-assemble a dummy Content object to pass to block input renderers
-  const contentObject = {
-    id,
-    ...item,
-    ...(item.type === ContentName.Section || item.type === ContentName.List ? { content: [] } : {}),
-  } as ArticleContent;
+  // The type of the item gives the one of its input
+  const Input = BLOCKS[item.type].Input as React.ComponentType<BlockInputProps<ContentName>>;
 
   return (
-    <>
-      {item.type === ContentName.Paragraph && (
-        <ParagraphInput content={contentObject as Paragraph} onChange={handleUpdateParagraph} />
-      )}
-
-      {item.type === ContentName.Section && (
-        <SectionInput content={contentObject as Section} onChangeTitle={handleUpdateSectionTitle} />
-      )}
-
-      {item.type === ContentName.List && (
-        <ListInput content={contentObject as List} onChangeSymbol={handleUpdateListSymbol} />
-      )}
-
-      {item.type === ContentName.Image && (
-        <ImageInput content={contentObject as Image} onChange={handleUpdateImage} />
-      )}
-    </>
+    <Input
+      item={item}
+      onChange={(changes) => {
+        // As it is now: a picture can take a while to be sent, and the block can be deleted
+        const current = store.getNode(id)?.item;
+        if (current) store.setNodeItem(id, { ...current, ...changes } as ArticleTreeItemData);
+      }}
+    />
   );
 });
 
