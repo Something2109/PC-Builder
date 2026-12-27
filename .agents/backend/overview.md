@@ -23,7 +23,7 @@
 
 ### Modules
 
-- `apps/backend/src/article/`: CRUD for articles; service for articles; the entity is in `models/article/`.
+- `apps/backend/src/article/`: CRUD for articles; service for articles; the entity is in `models/article/`. `npm run seed-articles --workspace=apps/backend -- --apply` adds the first articles (`seed/articles.ts`) and leaves the ones already saved.
 - `apps/backend/src/auth/`: Login/refresh/guarding; `auth.guard.ts`, `auth.service.ts`. `session.service.ts` keeps one row per signed in device (`user_session`). `account.controller.ts` changes the password (`POST /api/account/password`) and closes the other sessions; it is not under `/api/auth`, which has no CSRF protection.
 - `apps/backend/src/alias/`: Aliases of the crawled keys. `alias.service.ts` changes them, `DbAliasRegistry` holds them in memory for the mapper.
 - `apps/backend/src/cdn/`: The only upload route (`POST /api/media/upload`); pictures are encoded again as WebP.
