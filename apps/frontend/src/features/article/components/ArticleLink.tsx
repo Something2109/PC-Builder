@@ -9,9 +9,11 @@ import { Guard } from "@/features/auth";
 import { useLocale, useT } from "@/i18n/client";
 import { ColumnWrapper, RowWrapper } from "@/ui/Layout/FlexWrapper";
 import { mergeClass } from "@/ui/mergeClass";
+import { formatWrittenDate } from "@/utils/date";
 import { isTopic } from "@/utils/topics";
 
 import { Cover } from "./display/Cover";
+import { ProductName } from "./display/ProductName";
 
 const max_char = 180;
 
@@ -24,13 +26,10 @@ function ArticleLink({
   const locale = useLocale();
   const href = `/article/${summary.slug || summary.id}`;
 
-  const formattedDate = new Date(summary.publishedAt ?? summary.createdAt).toLocaleDateString(
+  const formattedDate = formatWrittenDate(
+    summary.publishedAt ?? summary.createdAt,
     locale,
-    {
-      month: "short",
-      day: "numeric",
-      year: "numeric",
-    }
+    "short"
   );
 
   return (
@@ -99,7 +98,7 @@ function ArticleLink({
             {summary.part &&
               summary.part.map((p) => (
                 <span key={p} className="text-accent-link">
-                  {p}
+                  <ProductName code={p} />
                 </span>
               ))}
           </div>

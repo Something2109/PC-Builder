@@ -1,6 +1,6 @@
-import { beforeEach, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { getArticleLists } from "./server";
+import { getArticleLists, getPartArticles, searchArticles } from "./server";
 
 const user = vi.hoisted(() => ({ role: "" }));
 vi.mock("@/features/auth/server", () => ({
@@ -28,7 +28,50 @@ it("asks for the page of the address", async () => {
   const lists = await getArticleLists("/guide", { page: "3" }, { topic: "guide" });
 
   expect(Object.fromEntries(requests[0])).toMatchObject({ topic: "guide", page: "3", limit: "50" });
-  expect(lists?.paging).toEqual({ pathname: "/guide", page: 3, pageSize: 50, total: 120 });
+  expect(lists?.paging).toEqual({
+    ...{ pathname: "/guide", query: "", page: 3, pageSize: 50, total: 120 },
+  });
+});
+
+it("keeps the searched words in the pages", async () => {
+  const lists = await getArticleLists("/article", { q: "a&b" }, { q: "a&b" });
+  expect(requests[0].get("q")).toBe("a&b");
+  expect(lists?.paging.query).toBe("q=a%26b");
+
+  await expect(getArticleLists("/article", { page: "9" }, { q: "a&b" })).rejects.toThrow(
+    "redirect /article?q=a%26b&page=3"
+  );
+});
+
+describe("searchArticles", () => {
+  it("asks for the first published articles", async () => {
+    expect(await searchArticles(" build a pc ")).toEqual({ total: 120, list: [] });
+    expect(Object.fromEntries(requests[0])).toEqual({
+      ...{ q: "build a pc", status: "published", page: "1", limit: "4" },
+    });
+  });
+
+  it("asks nothing for a blank search", async () => {
+    expect(await searchArticles("  ")).toEqual({ total: 0, list: [] });
+    expect(requests).toHaveLength(0);
+  });
+});
+
+it("asks for the published articles of a kind of part", async () => {
+  await getPartArticles("cpu");
+  expect(Object.fromEntries(requests[0])).toEqual({
+    ...{ part: "cpu", status: "published", page: "1", limit: "4" },
+  });
+});
+
+it.each([
+  ["refuses", async () => new Response("", { status: 500 })],
+  ["is down", () => Promise.reject(new Error("down"))],
+])("finds no article when the backend %s", async (_, answer) => {
+  vi.stubGlobal("fetch", answer);
+
+  expect(await searchArticles("cpu")).toEqual({ total: 0, list: [] });
+  expect(await getPartArticles("cpu")).toEqual([]);
 });
 
 it("goes to the last page when there is no such page", async () => {

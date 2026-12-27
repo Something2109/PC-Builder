@@ -4,18 +4,21 @@ import { Article, Content, ContentName, isContainerBlock } from "@pc-builder/sha
 import { EditorRoles } from "@pc-builder/shared/user";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 
 import { Guard } from "@/features/auth";
 import { useLocale, useT } from "@/i18n/client";
 import axiosInstance from "@/lib/axios";
 import { mergeClass } from "@/ui/mergeClass";
+import { formatWrittenDate } from "@/utils/date";
 import { isTopic } from "@/utils/topics";
 
+import { Contents, ContentsSection, FoldedContents } from "./display/Contents";
 import { Cover } from "./display/Cover";
 import { List } from "./display/List";
 import { Paragraph } from "./display/Paragraph";
 import { Picture } from "./display/Picture";
+import { ProductName } from "./display/ProductName";
 import { Section } from "./display/Section";
 
 const Components = {
@@ -79,11 +82,8 @@ function calculateReadingTime(contents: Content[]): number {
   return Math.max(1, Math.ceil(words / 200));
 }
 
-function extractSections(
-  contents: Content[],
-  depth = 0
-): { id: string; title: string; depth: number }[] {
-  let sections: { id: string; title: string; depth: number }[] = [];
+function extractSections(contents: Content[], depth = 0): ContentsSection[] {
+  let sections: ContentsSection[] = [];
   for (const item of contents) {
     if (item.type === ContentName.Section) {
       sections.push({ id: item.id, title: item.title, depth });
@@ -103,7 +103,7 @@ function ArticleComponent({ article }: { article: Article }) {
   const [isDeleting, setIsDeleting] = useState(false);
   const [isPublishing, setIsPublishing] = useState(false);
 
-  const sections = extractSections(article.content);
+  const sections = useMemo(() => extractSections(article.content), [article.content]);
   const readingTime = calculateReadingTime(article.content);
 
   // Scroll Spy Observer to track active section in viewport
@@ -134,7 +134,7 @@ function ArticleComponent({ article }: { article: Article }) {
     return () => {
       observer.disconnect();
     };
-  }, [article.content, sections]);
+  }, [sections]);
 
   // Handle Publish Action
   const handlePublish = async () => {
@@ -167,14 +167,7 @@ function ArticleComponent({ article }: { article: Article }) {
     }
   };
 
-  const formattedDate = new Date(article.publishedAt ?? article.createdAt).toLocaleDateString(
-    locale,
-    {
-      year: "numeric",
-      month: "long",
-      day: "numeric",
-    }
-  );
+  const formattedDate = formatWrittenDate(article.publishedAt ?? article.createdAt, locale, "long");
 
   return (
     <article className="w-full max-w-6xl mx-auto my-6 px-1 md:px-4">
@@ -222,7 +215,9 @@ function ArticleComponent({ article }: { article: Article }) {
             article.part.map((p) => (
               <React.Fragment key={p}>
                 <span>/</span>
-                <span className="px-3 py-1 bg-accent/10 text-accent-link rounded-full">{p}</span>
+                <span className="px-3 py-1 bg-accent/10 text-accent-link rounded-full">
+                  <ProductName code={p} />
+                </span>
               </React.Fragment>
             ))}
 
@@ -258,6 +253,9 @@ function ArticleComponent({ article }: { article: Article }) {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 md:gap-12">
           {/* Left Column: Article Body Content */}
           <div className="lg:col-span-8 space-y-4">
+            {sections.length > 0 && (
+              <FoldedContents sections={sections} activeId={activeSectionId} />
+            )}
             {article.content.length > 0 ? (
               <ContentListComponent parent={ContentName.Section} contents={article.content} />
             ) : (
@@ -338,29 +336,7 @@ function ArticleComponent({ article }: { article: Article }) {
             </div>
 
             {/* Table of Contents Sidebar */}
-            {sections.length > 0 && (
-              <div className="hidden lg:block space-y-4">
-                <h3 className="text-sm font-bold text-muted">{t("contents")}</h3>
-                <nav className="flex flex-col border-l border-border">
-                  {sections.map((sec) => (
-                    <Link
-                      key={sec.id}
-                      href={`#${sec.id}`}
-                      className={mergeClass(
-                        "py-1.5 pr-4 pl-4 text-sm transition-all border-l-2 -ml-px",
-                        `${sec.depth === 0 ? "font-semibold" : "pl-8 text-sm text-muted "} ${
-                          activeSectionId === sec.id
-                            ? "border-accent/30 text-accent-link font-bold"
-                            : "border-transparent text-muted hover:text-text hover:border-border"
-                        }`
-                      )}
-                    >
-                      {sec.title}
-                    </Link>
-                  ))}
-                </nav>
-              </div>
-            )}
+            {sections.length > 0 && <Contents sections={sections} activeId={activeSectionId} />}
           </div>
         </div>
       </div>

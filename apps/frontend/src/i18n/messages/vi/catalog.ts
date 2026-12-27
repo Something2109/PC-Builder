@@ -37,6 +37,14 @@ const catalog: TextsOf<typeof en> = {
   tipModel: "Chỉ nhập tên mẫu, ví dụ “5600X” hoặc “B550”.",
   tipCategory: "Hoặc chọn một loại linh kiện rồi lọc theo hãng, socket...",
 
+  articles: "Bài viết",
+  articleCount: "{count} bài viết",
+  allArticles: "Tất cả bài viết",
+  articlesFor: "Bài viết cho “{search}”",
+  articlesAbout: "Bài viết về {product}",
+  noArticle: "Không có bài viết nào khớp với “{search}”",
+  noArticleText: "Kiểm tra lại chính tả, hoặc dùng ít từ hơn.",
+
   brand: "Hãng: {brand}",
   details: "Chi tiết",
 
