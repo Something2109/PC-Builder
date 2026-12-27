@@ -1,8 +1,9 @@
 import { Injectable, Logger } from "@nestjs/common";
 import { InjectModel } from "@nestjs/sequelize";
+import { Payload } from "@pc-builder/shared/API";
 import { Article, ArticleStatus, Summary, ArticleDto, slugify } from "@pc-builder/shared/article";
 import { Products } from "@pc-builder/shared/part";
-import { col, fn, Op, where } from "sequelize";
+import { col, fn, Op, Order, where } from "sequelize";
 
 import ArticleModel from "@/models/article/Article.entity";
 
@@ -23,8 +24,18 @@ const SORT_COLUMNS = [
   "updatedAt",
 ];
 
+/** The id gives the articles of the same moment one order, so that each is on one page only. */
+const NEWEST_FIRST: Order = [
+  ["publishedAt", "DESC"],
+  ["createdAt", "DESC"],
+  ["id", "ASC"],
+];
+
 /** The longest slug made of a title, which leaves room for a counter. */
 const MAX_SLUG_LENGTH = 200;
+
+/** How many of the newest articles are compared to find the related ones. */
+const RELATED_CANDIDATES = 200;
 
 /** Whether the list in the column has the text. */
 const has = (column: "topic" | "part", text: string) =>
@@ -39,7 +50,7 @@ export class ArticleService {
   /**
    * List the articles that match the criteria.
    * @param criteria The criteria to filter.
-   * @returns The list of article summaries.
+   * @returns The summaries of the page, and how many articles there are on all the pages.
    */
   async list(criteria: {
     topic?: string;
@@ -49,7 +60,7 @@ export class ArticleService {
     limit: number;
     sort_key?: string;
     sort_order?: "asc" | "desc";
-  }): Promise<Summary[]> {
+  }): Promise<Payload<Summary>> {
     const { page, limit, sort_key, sort_order, topic, part, status } = criteria;
     const conditions = [
       { status: status ?? ArticleStatus.Published },
@@ -57,20 +68,65 @@ export class ArticleService {
       ...(part ? [has("part", part)] : []),
     ];
 
-    const instances = await this.articleModel.findAll({
+    const { rows, count } = await this.articleModel.findAndCountAll({
       attributes: SUMMARY_COLUMNS,
       where: { [Op.and]: conditions },
       order:
         sort_key && SORT_COLUMNS.includes(sort_key)
-          ? [[sort_key, sort_order === "desc" ? "DESC" : "ASC"]]
-          : [
-              ["publishedAt", "DESC"],
-              ["createdAt", "DESC"],
-            ],
+          ? [
+              [sort_key, sort_order === "desc" ? "DESC" : "ASC"],
+              ["id", "ASC"],
+            ]
+          : NEWEST_FIRST,
       offset: (page - 1) * limit,
       limit,
     });
 
+    return { total: count, list: this.toSummaries(rows) };
+  }
+
+  /**
+   * The published articles about the same products and topics, those with the most in common first.
+   * @param idOrSlug The published article to compare with.
+   * @param limit The most articles to give.
+   */
+  async related(idOrSlug: string, limit: number): Promise<Summary[]> {
+    const article = await this.articleModel.findOne({
+      attributes: ["id", "topic", "part"],
+      where: { ...this.byIdOrSlug(idOrSlug), status: ArticleStatus.Published },
+    });
+    if (!article) return [];
+
+    const { topic, part } = article;
+    if (topic.length + part.length === 0) return [];
+
+    const candidates = await this.articleModel.findAll({
+      attributes: SUMMARY_COLUMNS,
+      where: {
+        id: { [Op.ne]: article.id },
+        status: ArticleStatus.Published,
+        [Op.or]: [
+          ...topic.map((name) => has("topic", name)),
+          ...part.map((name) => has("part", name)),
+        ],
+      },
+      order: NEWEST_FIRST,
+      limit: RELATED_CANDIDATES,
+    });
+
+    // Many articles have the same topic, so a product tells more
+    const score = (other: ArticleModel) =>
+      2 * other.part.filter((name) => part.includes(name)).length +
+      other.topic.filter((name) => topic.includes(name)).length;
+    const best = candidates.sort((a, b) => score(b) - score(a)).slice(0, limit);
+    return this.toSummaries(best);
+  }
+
+  private byIdOrSlug(idOrSlug: string) {
+    return /^[0-9a-fA-F]{24}$/.test(idOrSlug) ? { id: idOrSlug } : { slug: idOrSlug };
+  }
+
+  private toSummaries(instances: ArticleModel[]): Summary[] {
     // The content is not selected, so these are not whole articles.
     return instances.flatMap((instance) => {
       const { data, error } = Summary.safeParse(this.toPlainObject(instance));
@@ -90,10 +146,7 @@ export class ArticleService {
    * @returns The article if found or null.
    */
   async getByIdOrSlug(idOrSlug: string, isPreview = false): Promise<Article | null> {
-    const isId = idOrSlug.match(/^[0-9a-fA-F]{24}$/);
-    const instance = await this.articleModel.findOne({
-      where: isId ? { id: idOrSlug } : { slug: idOrSlug },
-    });
+    const instance = await this.articleModel.findOne({ where: this.byIdOrSlug(idOrSlug) });
     if (!instance) return null;
 
     if (!isPreview && instance.status !== ArticleStatus.Published) {
@@ -113,13 +166,16 @@ export class ArticleService {
   /**
    * Create the article with the following DTO.
    * @param dto The article creation DTO.
+   * @param author The name to sign the article with.
    * @returns The new article object.
    */
-  async create(dto: ArticleDto): Promise<Article> {
+  async create(dto: ArticleDto, author?: string): Promise<Article> {
     const slug = await this.createSlug(dto.title);
 
     const instance = await this.articleModel.create({
       ...dto,
+      // Without a name, the default of the model
+      author,
       // The DTO accepts any string; the model rejects unknown parts on save.
       part: dto.part as Products[],
       slug,
@@ -143,6 +199,7 @@ export class ArticleService {
 
     const updates: Partial<ArticleModel> = {
       ...dto,
+      author: instance.author,
       // The whole article is replaced: what is left out was taken away.
       cover: dto.cover ?? null,
       icon: dto.icon ?? null,

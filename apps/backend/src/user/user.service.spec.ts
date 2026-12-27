@@ -67,3 +67,19 @@ describe("UserService.changePassword", () => {
     );
   });
 });
+
+describe("UserService.getDisplayName", () => {
+  const service = new UserService({} as Sequelize);
+
+  afterEach(() => jest.restoreAllMocks());
+
+  it.each([
+    [{ username: "lananh2026", name: "Lan Anh" }, "Lan Anh"],
+    [{ username: "lananh2026", name: null }, "lananh2026"],
+    [{ username: "lananh2026", name: "  " }, "lananh2026"],
+    [null, undefined],
+  ])("of %j is %s", async (user, expected) => {
+    jest.spyOn(UserModel, "findByPk").mockResolvedValue(user as UserModel | null);
+    expect(await service.getDisplayName("u1")).toBe(expected);
+  });
+});

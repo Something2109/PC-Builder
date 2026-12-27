@@ -35,6 +35,7 @@ const answers: Readonly<Record<string, string>> = {
   "Could not log in. Please try again.": "Không đăng nhập được. Bạn thử lại nhé.",
   "Could not create the account. Please try again.": "Không tạo được tài khoản. Bạn thử lại nhé.",
   "Could not change the password. Please try again.": "Không đổi được mật khẩu. Bạn thử lại nhé.",
+  "Could not save the name. Please try again.": "Không lưu được tên. Bạn thử lại nhé.",
 
   // apps/backend/src/utils and auth
   "You must log in to do this action!": "Bạn cần đăng nhập để làm việc này.",

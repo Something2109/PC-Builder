@@ -61,7 +61,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     getSiteUrl(),
     getAvailableProducts(),
     getTopicsWithArticles(),
-    load<Summary[]>("/api/article", []),
+    load<{ list: Summary[] }>(`/api/article?limit=${MAX_URLS}`, { list: [] }),
     getBrandPaths(),
     getShopPaths(),
   ]);
@@ -72,7 +72,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     "/part",
     "/build",
     ...topics.map((topic) => `/${topic}`),
-    ...articles.map(({ slug, id }) => `/article/${encodeURIComponent(slug || id)}`),
+    ...articles.list.map(({ slug, id }) => `/article/${encodeURIComponent(slug || id)}`),
     "/brand",
     ...brands,
     "/shop",

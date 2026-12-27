@@ -2,9 +2,11 @@ import { Summary } from "@pc-builder/shared/article";
 import { ComponentProps, ReactNode } from "react";
 
 import { EmptyState } from "@/components/ui/Feedback/EmptyState";
+import { ServerTablePagination } from "@/components/ui/Table";
 import { getT } from "@/i18n/server";
 import { PageHeader } from "@/layout/Page";
 import { PrimaryLink } from "@/ui/Button";
+import { DEFAULT_PAGE_SIZE } from "@/utils/paging";
 
 import { ArticleLink } from "./ArticleLink";
 
@@ -18,6 +20,7 @@ export async function ArticleIndex({
   description,
   articles,
   drafts = [],
+  paging,
   newHref,
   empty,
 }: Readonly<{
@@ -25,10 +28,12 @@ export async function ArticleIndex({
   description: ReactNode;
   articles: Summary[];
   drafts?: Summary[];
+  paging: Omit<ComponentProps<typeof ServerTablePagination>, "query" | "entryLabel">;
   newHref?: string;
   empty?: Pick<ComponentProps<typeof EmptyState>, "title" | "description" | "actionLabel">;
 }>) {
   const t = await getT("article");
+  const isPaged = paging.total > paging.pageSize || paging.pageSize !== DEFAULT_PAGE_SIZE;
 
   return (
     <div className="w-full max-w-6xl mx-auto space-y-8">
@@ -54,6 +59,8 @@ export async function ArticleIndex({
           actionHref={newHref}
         />
       )}
+
+      {isPaged && <ServerTablePagination {...paging} query="" entryLabel={t("articles")} />}
 
       {drafts.length > 0 && (
         <section className="space-y-4">

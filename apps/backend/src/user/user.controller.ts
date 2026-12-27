@@ -22,7 +22,9 @@ import { UserService } from "./user.service";
 
 const SignUpValidator = new ZodValidationPipe(User.LogInOptions);
 /** What users can change in their account: not their role. */
-export const AccountUpdateSchema = User.Information.omit({ role: true }).partial();
+export const AccountUpdateSchema = User.Information.omit({ role: true })
+  .extend({ name: User.DisplayName })
+  .partial();
 const AccountUpdateValidator = new ZodValidationPipe(AccountUpdateSchema);
 
 @UseGuards(UsernameAuthorizationGuard)

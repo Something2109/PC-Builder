@@ -1,6 +1,6 @@
 import { CreateSavedBuildSchema, MAX_BUILD_PARTS } from "@pc-builder/shared/build/saved";
 import { Products } from "@pc-builder/shared/part";
-import { ChangePasswordOptions, SignUpOptions } from "@pc-builder/shared/user";
+import { ChangePasswordOptions, DisplayName, SignUpOptions } from "@pc-builder/shared/user";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 
@@ -32,6 +32,7 @@ describe("the messages in Vietnamese", () => {
     [SignUpOptions, { username: "short", password: "short" }],
     [SignUpOptions, { username: "x".repeat(256), password: "x".repeat(73) }],
     [SignUpOptions, { username: "with a space", password: "long enough" }],
+    [DisplayName, "x".repeat(101)],
     [ChangePasswordOptions, { currentPassword: "", newPassword: "long enough" }],
   ])("has what a shared schema says: %#", (schema, value) => {
     const messages = messagesFor(schema, value);

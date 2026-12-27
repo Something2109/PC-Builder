@@ -43,7 +43,7 @@ function ArticleLink({
       {...rest}
     >
       {/* Thumbnail Container */}
-      <div className="relative w-full md:w-48 lg:w-56 shrink-0 aspect-video md:aspect-[4/3] rounded-xl overflow-hidden bg-well border border-border">
+      <div className="relative w-full md:w-48 lg:w-36 xl:w-56 shrink-0 aspect-video md:aspect-[4/3] rounded-xl overflow-hidden bg-well border border-border">
         {summary.cover ? (
           <Cover
             cover={summary.cover}
@@ -82,7 +82,7 @@ function ArticleLink({
       </div>
 
       {/* Meta Content */}
-      <ColumnWrapper className="justify-between grow py-1 gap-2">
+      <ColumnWrapper className="justify-between grow min-w-0 py-1 gap-2">
         <ColumnWrapper className="gap-2">
           {/* Tag Badges */}
           <div className="flex flex-wrap gap-2 text-xs font-bold text-muted">
@@ -116,15 +116,15 @@ function ArticleLink({
         </ColumnWrapper>
 
         {/* Footer Meta Row */}
-        <RowWrapper className="items-center justify-between text-sm text-muted border-t border-border pt-2 mt-1">
-          <div className="flex items-center gap-1.5 font-medium">
-            <div className="w-5 h-5 rounded-full bg-well text-muted flex items-center justify-center text-xs font-bold select-none border border-border">
+        <RowWrapper className="flex-wrap items-center justify-between gap-x-3 gap-y-1 text-sm text-muted border-t border-border pt-2 mt-1">
+          <div className="flex min-w-0 items-center gap-1.5 font-medium">
+            <div className="w-5 h-5 shrink-0 rounded-full bg-well text-muted flex items-center justify-center text-xs font-bold select-none border border-border">
               {summary.author.slice(0, 2).toUpperCase()}
             </div>
-            <span>{summary.author}</span>
+            <span className="truncate">{summary.author}</span>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 whitespace-nowrap">
             <span>{formattedDate}</span>
             <span>•</span>
             <span className="flex items-center gap-1">

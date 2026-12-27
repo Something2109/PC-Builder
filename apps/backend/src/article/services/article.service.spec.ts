@@ -25,7 +25,7 @@ describeOnMySQL("ArticleService", () => {
 
   const page = { page: 1, limit: 10 };
   const titles = async (criteria: object = {}) =>
-    (await service.list({ ...page, ...criteria })).map(({ title }) => title);
+    (await service.list({ ...page, ...criteria })).list.map(({ title }) => title);
   /** An article as the database keeps it, without the checks of the service. */
   const insert = (values: object) =>
     model.bulkCreate([{ ...dto(), slug: null, views: 0, ...values }]);
@@ -83,7 +83,17 @@ describeOnMySQL("ArticleService", () => {
       expect(await titles()).toEqual(["Third", "Second", "First"]);
       expect(await titles({ limit: 1, page: 2 })).toEqual(["Second"]);
       expect(await titles({ status: ArticleStatus.Draft })).toEqual(["Draft"]);
-      expect((await service.list(page))[0]).not.toHaveProperty("content");
+      expect((await service.list(page)).list[0]).not.toHaveProperty("content");
+    });
+
+    it("tells how many there are on all the pages, and gives each of them once", async () => {
+      const publishedAt = new Date(2026, 1, 1);
+      for (let n = 0; n < 7; n++) await insert({ title: `Same day ${n}`, publishedAt });
+      await insert({ title: "Draft", status: ArticleStatus.Draft });
+
+      expect((await service.list({ page: 1, limit: 3 })).total).toBe(7);
+      const pages = await Promise.all([1, 2, 3].map((n) => titles({ page: n, limit: 3 })));
+      expect(new Set(pages.flat()).size).toBe(7);
     });
 
     it("finds the articles of a topic and of a product", async () => {
@@ -122,6 +132,48 @@ describeOnMySQL("ArticleService", () => {
       expect(warn).toHaveBeenCalledWith(expect.stringMatching(`${OLD_ID}.*title`));
       warn.mockRestore();
     });
+  });
+
+  describe("related", () => {
+    const { CPU, RAM, PSU } = Products;
+
+    it("gives the other articles with the most in common, without their content", async () => {
+      const add = (title: string, topic: string[], part: Products[], values = {}) =>
+        service.create(dto({ title, topic, part, ...values }));
+      const { id, slug } = await add("This one", ["guides"], [CPU, RAM]);
+      await add("Same topic", ["guides"], []);
+      await add("One product", ["news"], [RAM]);
+      await add("Everything", ["guides"], [CPU, RAM]);
+      await add("Nothing", ["news"], [PSU]);
+      await add("A draft", ["guides"], [CPU, RAM], { status: ArticleStatus.Draft });
+
+      const related = await service.related(id, 4);
+      expect(related.map(({ title }) => title)).toEqual([
+        "Everything",
+        "One product",
+        "Same topic",
+      ]);
+      expect(related[0]).not.toHaveProperty("content");
+      expect(await service.related(slug, 1)).toHaveLength(1);
+    });
+
+    it("gives nothing for a draft, for no article, and for one without topic and product", async () => {
+      await service.create(dto());
+      const draft = await service.create(dto({ status: ArticleStatus.Draft }));
+      const plain = await service.create(dto({ topic: [], part: [] }));
+
+      for (const id of [draft.id, "nothing", plain.id]) {
+        expect(await service.related(id, 4)).toEqual([]);
+      }
+    });
+  });
+
+  it("keeps the name of who made the article, whoever changes it", async () => {
+    const { id, author } = await service.create(dto(), "Lan Anh");
+    expect(author).toBe("Lan Anh");
+
+    const changes = { ...dto(), author: "Someone else" };
+    expect(await service.update(id, changes)).toMatchObject({ author: "Lan Anh" });
   });
 
   describe("getByIdOrSlug", () => {
@@ -200,8 +252,8 @@ describeOnMySQL("ArticleService", () => {
     await service.create(dto({ title: "Old Article" }));
     await insert({ id: OLD_ID, title: "Old Article", status: ArticleStatus.Draft });
 
-    const [listed] = await service.list({ ...page, status: ArticleStatus.Draft });
-    expect(listed).toMatchObject({ id: OLD_ID, slug: OLD_ID });
+    const { list } = await service.list({ ...page, status: ArticleStatus.Draft });
+    expect(list[0]).toMatchObject({ id: OLD_ID, slug: OLD_ID });
     expect(await service.getByIdOrSlug(OLD_ID, true)).toMatchObject({ slug: OLD_ID });
     expect((await service.publish(OLD_ID))?.slug).toBe("old-article-1");
   });

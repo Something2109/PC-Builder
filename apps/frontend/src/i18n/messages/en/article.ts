@@ -29,4 +29,6 @@ export default {
   status: "Status",
   published: "published",
   contents: "Table of Contents",
+  related: "Related articles",
+  articles: "articles",
 } as const;

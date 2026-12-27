@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { ArticleIndex } from "@/features/article/components/ArticleIndex";
-import { getArticleLists } from "@/features/article/server";
+import { getArticleLists, SearchParams } from "@/features/article/server";
 import { getT } from "@/i18n/server";
 import { isTopic } from "@/utils/topics";
 
@@ -24,9 +24,15 @@ export async function generateMetadata({
   };
 }
 
-export default async function TopicPage({ params }: { params: Promise<{ topic: string }> }) {
+export default async function TopicPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ topic: string }>;
+  searchParams: Promise<SearchParams>;
+}) {
   const { topic } = await params;
-  const lists = await getArticleLists({ topic });
+  const lists = await getArticleLists(`/${topic}`, await searchParams, { topic });
   if (!lists || !isTopic(topic)) return notFound();
 
   const t = await getT("article");
@@ -38,6 +44,7 @@ export default async function TopicPage({ params }: { params: Promise<{ topic: s
       description={t("topicText", { topic: name })}
       articles={lists.articles}
       drafts={lists.drafts}
+      paging={lists.paging}
       newHref={lists.isEditor ? `/article/new?${new URLSearchParams({ topic })}` : undefined}
     />
   );

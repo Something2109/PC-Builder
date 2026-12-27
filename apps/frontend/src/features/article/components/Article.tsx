@@ -281,7 +281,7 @@ function ArticleComponent({ article }: { article: Article }) {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-4 pt-2 border-t border-border text-sm">
+              <div className="grid grid-cols-[repeat(auto-fit,minmax(7rem,1fr))] gap-4 pt-2 border-t border-border text-sm">
                 <div>
                   <p className="text-muted">{t("publishedOn")}</p>
                   <p className="font-semibold text-text mt-0.5">{formattedDate}</p>

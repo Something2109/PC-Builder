@@ -129,6 +129,13 @@ export class UserService {
     return user.toJSON();
   }
 
+  /** The name to show to everyone: the one of the profile, or else the username. */
+  async getDisplayName(id: string): Promise<string | undefined> {
+    const user = await UserModel.findByPk(id, { attributes: ["username", "name"] });
+
+    return user?.name?.trim() || user?.username;
+  }
+
   /** The current identity of a user, for a new token. */
   async getIdentity(id: string): Promise<User.JwtPayload | null> {
     const user = await UserModel.findByPk(id, { attributes: ["id", "username", "role"] });

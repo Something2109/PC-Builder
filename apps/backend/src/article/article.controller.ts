@@ -13,7 +13,8 @@ import {
 import * as API from "@pc-builder/shared/API";
 import { ArticleDto, ArticleDtoSchema, ArticleStatus } from "@pc-builder/shared/article";
 import { EditorRoles } from "@pc-builder/shared/user";
-import { AuthSession, Role } from "src/utils/role/role.decorator";
+import { UserService } from "src/user/user.service";
+import { AuthSession, AuthUser, Role } from "src/utils/role/role.decorator";
 import { ZodValidationPipe } from "src/utils/utils.modules";
 
 import { QueryFilterPipe, ArticleFilter } from "./article.pipe";
@@ -23,13 +24,19 @@ const CreateValidator = new ZodValidationPipe(ArticleDtoSchema);
 const UpdateValidator = new ZodValidationPipe(ArticleDtoSchema);
 const QueryValidator = new QueryFilterPipe();
 
+/** How many related articles are given. */
+const RELATED_LIMIT = 4;
+
 function isEditor(session?: API.Session) {
   return session?.type === API.Tokens.ACCESS && EditorRoles.includes(session.sub.role);
 }
 
 @Controller("article")
 export class ArticleController {
-  constructor(private articleService: ArticleService) {}
+  constructor(
+    private articleService: ArticleService,
+    private userService: UserService
+  ) {}
 
   @Get()
   async listArticles(
@@ -59,10 +66,15 @@ export class ArticleController {
     return result;
   }
 
+  @Get(":idOrSlug/related")
+  async listRelated(@Param("idOrSlug") idOrSlug: string) {
+    return this.articleService.related(idOrSlug, RELATED_LIMIT);
+  }
+
   @Role(...EditorRoles)
   @Post()
-  async createArticle(@Body(CreateValidator) dto: ArticleDto) {
-    return this.articleService.create(dto);
+  async createArticle(@Body(CreateValidator) dto: ArticleDto, @AuthUser("id") userId: string) {
+    return this.articleService.create(dto, await this.userService.getDisplayName(userId));
   }
 
   // RESTful PUT endpoint

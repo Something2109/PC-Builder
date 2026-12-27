@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { ArticleIndex } from "@/features/article/components/ArticleIndex";
-import { getArticleLists } from "@/features/article/server";
+import { getArticleLists, SearchParams } from "@/features/article/server";
 import { getT } from "@/i18n/server";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -11,9 +11,13 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("title"), description: t("text") };
 }
 
-export default async function ArticleIndexPage() {
+export default async function ArticleIndexPage({
+  searchParams,
+}: {
+  searchParams: Promise<SearchParams>;
+}) {
   const t = await getT("article");
-  const lists = await getArticleLists();
+  const lists = await getArticleLists("/article", await searchParams);
   if (!lists) return notFound();
 
   return (
@@ -22,6 +26,7 @@ export default async function ArticleIndexPage() {
       description={t("text")}
       articles={lists.articles}
       drafts={lists.drafts}
+      paging={lists.paging}
       newHref={lists.isEditor ? "/article/new" : undefined}
       empty={{
         title: t("none"),

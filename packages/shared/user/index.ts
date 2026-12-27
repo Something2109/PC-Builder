@@ -40,6 +40,14 @@ export const ChangePasswordOptions = z.object({
 
 export type ChangePasswordOptions = z.infer<typeof ChangePasswordOptions>;
 
+/** The name to show to everyone, instead of the username. An empty one takes it away. */
+export const DisplayName = z
+  .string()
+  .trim()
+  .max(100, "The name is too long.")
+  .transform((name) => name || null)
+  .nullable();
+
 export const Information = z.object({
   name: Primitive.String.nullable(),
   email: Primitive.String.email().nullable(),
