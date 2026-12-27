@@ -434,9 +434,12 @@ class GenericItemTreeStore<T = undefined> implements GenericTreeStore<T> {
       this.nodeListeners[id].add(listener);
 
       return () => {
-        this.nodeListeners[id].delete(listener);
+        // Gone when the node was deleted
+        const listeners = this.nodeListeners[id];
+        if (!listeners) return;
 
-        if (this.nodeListeners[id].size === 0) delete this.nodeListeners[id];
+        listeners.delete(listener);
+        if (listeners.size === 0) delete this.nodeListeners[id];
       };
     };
 

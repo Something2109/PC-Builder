@@ -161,4 +161,13 @@ describe("GenericItemTreeStore", () => {
 
     expect(listener).not.toHaveBeenCalled();
   });
+
+  it("lets the component of a deleted node unsubscribe, which it does after the deletion", () => {
+    const store = new GenericItemTreeStore<number>(sample());
+    const unsubscribe = store.subscribeNode("a1")[0](vi.fn());
+
+    store.deleteNode("a1");
+
+    expect(unsubscribe).not.toThrow();
+  });
 });
