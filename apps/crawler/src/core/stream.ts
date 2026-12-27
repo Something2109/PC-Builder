@@ -9,6 +9,7 @@ import {
 } from "node:stream";
 
 import { HybridCrawlCache } from "../storage/cache";
+import { KnownProducts } from "../storage/known";
 import {
   APIWebsiteInfo,
   CrawlCache,
@@ -72,6 +73,9 @@ class CrawlStream<Raw, Final = Raw, Fetched = Response> extends Duplex {
   private pending = 0;
   /** Keys (see {@link requestKey}) of every request accepted so far in this crawl. */
   private readonly seenRequests = new Set<string>();
+  private readonly known?: KnownProducts;
+  /** The number of pages left out, as their products were crawled before. */
+  public skipped = 0;
   private inputEnded = false;
   private pipelineEnding = false;
   private finalCallback?: (error?: Error | null) => void;
@@ -109,10 +113,13 @@ class CrawlStream<Raw, Final = Raw, Fetched = Response> extends Duplex {
       sessionId?: string;
       /** Cache shared with consumers of {@link monitorStream} (e.g. the error handler). */
       cache?: CrawlCache;
+      /** The products whose pages are not requested again. */
+      known?: KnownProducts;
     }
   ) {
     super({ objectMode: true, ...options });
 
+    this.known = options?.known;
     this.info = info;
     this.sessionId = options?.sessionId;
     this.cache = options?.cache ?? new HybridCrawlCache();
@@ -403,6 +410,12 @@ class CrawlStream<Raw, Final = Raw, Fetched = Response> extends Duplex {
           throw new Error(`Nothing found on the first page ${url}: the website may have changed`);
         }
 
+        // The lists are still read to their end, as a new product can be anywhere in them
+        const wanted = nextRequests.filter(
+          ({ productUrl }) => !productUrl || !this.known?.has(productUrl)
+        );
+        this.skipped += nextRequests.length - wanted.length;
+
         // Items stay in memory: they are small next to the page they came from
         const meta: CrawlMeta = { ...info.meta, itemsCount: raw.length };
         const extracted = raw.map((item) => ({
@@ -413,8 +426,8 @@ class CrawlStream<Raw, Final = Raw, Fetched = Response> extends Duplex {
 
         // This unit becomes one unit per extracted item plus one per next link. Nothing may
         // throw after this point, or the unit would be settled twice.
-        this.track(extracted.length + nextRequests.length - 1);
-        nextRequests.forEach((item) => this.inputTransform.write(item));
+        this.track(extracted.length + wanted.length - 1);
+        wanted.forEach((item) => this.inputTransform.write(item));
 
         return extracted;
       },

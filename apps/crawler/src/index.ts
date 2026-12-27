@@ -4,6 +4,7 @@ import path from "node:path";
 import { z } from "zod";
 
 import { Crawler } from "./core/crawler";
+import { KnownProducts } from "./storage/known";
 import { LocalFileStorageAdapter } from "./storage/storage";
 import { ProcessWriter } from "./telemetry/ipc-writer";
 import { isAPIWebsiteInfo } from "./types/interface";
@@ -75,6 +76,12 @@ if (process.connected) {
 
 const sessionId = argumentList["session-id"]?.[0];
 
+/**
+ * `--known <files or folders>`: the data crawled before, whose products are left out.
+ * Without it every page is read again, which also finds the changes of the old products.
+ */
+const known = argumentList["known"] && KnownProducts.read(argumentList["known"]);
+
 /** Shutdown handling */
 
 /**
@@ -101,7 +108,7 @@ process.on("message", (message: unknown) => {
 
 /** Crawl session */
 
-const crawler = new Crawler(websiteInfo, { output, adapter, sessionId });
+const crawler = new Crawler(websiteInfo, { output, adapter, sessionId, known });
 
 crawler
   .crawl(productList)

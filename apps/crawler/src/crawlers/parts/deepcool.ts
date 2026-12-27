@@ -105,7 +105,7 @@ const CrawlInfo: APIWebsiteInfo<Document, Record<string, string>> = {
         const page = new URL(path, domain);
         // After the #, so that it is not sent to the website
         page.hash = new URLSearchParams({ tags }).toString();
-        return { request: { url: page }, product: info.product };
+        return { request: { url: page }, product: info.product, productUrl: page };
       });
       return { raw: [], next };
     }

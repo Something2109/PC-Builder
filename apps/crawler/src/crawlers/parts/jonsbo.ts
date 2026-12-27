@@ -96,10 +96,10 @@ const CrawlInfo: APIWebsiteInfo<ProductPage, Record<string, string>> = {
         throw new Error(`There's possibly a change in the list ${url.href}`);
       }
 
-      const next: RequestOptions[] = links.map((link) => ({
-        request: { url: new URL(link.getAttribute("href")!, domain) },
-        product,
-      }));
+      const next: RequestOptions[] = links.map((link) => {
+        const url = new URL(link.getAttribute("href")!, domain);
+        return { request: { url }, product, productUrl: url };
+      });
       const { list, discontinued } = mapping[product]!;
       if (url.pathname.endsWith(`/${list}.html`)) next.push(listRequest(product, discontinued));
       return { raw: [], next };

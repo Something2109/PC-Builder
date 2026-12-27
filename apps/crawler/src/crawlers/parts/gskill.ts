@@ -63,6 +63,7 @@ const CrawlInfo: APIWebsiteInfo<Element, Record<string, string>> = {
             url: nextUrl,
           },
           product: info.product,
+          productUrl: url,
         };
       });
 

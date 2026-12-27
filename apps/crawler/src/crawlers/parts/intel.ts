@@ -70,10 +70,10 @@ const CrawlInfo: APIWebsiteInfo<ProductPage, Record<string, string>> = {
         return { raw: [], next: [] };
       }
 
-      const next: RequestOptions[] = products.map((link) => ({
-        request: { url: productUrl(link.getAttribute("href") ?? "") },
-        product: info.product,
-      }));
+      const next: RequestOptions[] = products.map((link) => {
+        const url = productUrl(link.getAttribute("href") ?? "");
+        return { request: { url }, product: info.product, productUrl: url };
+      });
       return { raw: [], next: [...next, path(info.product, page + 1)!] };
     }
 
