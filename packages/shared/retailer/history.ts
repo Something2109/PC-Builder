@@ -32,11 +32,17 @@ export function cheapestByDay(
   changes: PriceChange[],
   products: { link: string; readAt: Date }[]
 ): PriceHistory {
-  const lastRead = Math.max(...products.map(({ readAt }) => readAt.getTime()));
-  const ends = products
-    .map(({ link, readAt }) => ({
+  // The prices of an older crawl can be added after the product was last read
+  const lastReads = new Map(products.map(({ link, readAt }) => [link, readAt.getTime()]));
+  for (const { link, recordedAt } of changes) {
+    const readAt = lastReads.get(link);
+    if (readAt !== undefined) lastReads.set(link, Math.max(readAt, recordedAt.getTime()));
+  }
+  const lastRead = Math.max(...lastReads.values());
+  const ends = [...lastReads]
+    .map(([link, readAt]) => ({
       ...{ link, price: 0, availability: false },
-      recordedAt: new Date(readAt.getTime() + PRICE_DAYS * 24 * 60 * 60 * 1000),
+      recordedAt: new Date(readAt + PRICE_DAYS * 24 * 60 * 60 * 1000),
     }))
     .filter(({ recordedAt }) => recordedAt.getTime() <= lastRead);
   const events = [...changes, ...ends].sort(
@@ -58,7 +64,10 @@ export function cheapestByDay(
     if (last ? last.price !== price : price !== null) points.push({ date, price });
   }
 
-  const until = [...days.keys(), ...products.map(({ readAt }) => dayFormat.format(readAt))]
+  const until = [
+    ...days.keys(),
+    ...[...lastReads.values()].map((readAt) => dayFormat.format(readAt)),
+  ]
     .sort()
     .at(-1);
   return { points, until: until ?? null };

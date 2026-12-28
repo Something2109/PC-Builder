@@ -76,6 +76,15 @@ describe("cheapestByDay", () => {
       ],
       until: "2026-12-26",
     });
+    // An older crawl was added later: its last price is the last reading, not the one of the product
+    const added = [...changes, change("2025-05-01", "gone", 200)];
+    expect(
+      cheapestByDay(added, [read("gone", "2024-12-18"), read("kept", "2026-12-26")]).points
+    ).toEqual([
+      { date: "2024-12-01", price: 300 },
+      { date: "2025-05-01", price: 200 },
+      { date: "2025-05-15", price: 500 },
+    ]);
     // Nobody read the shops since: it is only the end of what is known.
     expect(cheapestByDay(changes, [read("gone", "2024-12-18")])).toEqual({
       points: [{ date: "2024-12-01", price: 300 }],
