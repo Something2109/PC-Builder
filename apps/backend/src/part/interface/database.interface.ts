@@ -47,6 +47,9 @@ export interface DatabaseListInterface {
   ): Promise<Part.Filter>;
 }
 
+/** A part as it is stored, with the ids of its brand and its series. */
+export type StoredPart = Part.Model & { brandId: number | null; seriesId: number | null };
+
 /**
  * Interface for CRUD operations on parts in the database.
  */
@@ -57,7 +60,7 @@ export interface DatabaseCRUDInterface {
    * @param infos - Optional array of `Infos` specifying which details to retrieve.
    * @returns A promise resolving to the part details or null if not found.
    */
-  get(id: string, infos?: readonly Infos[]): Promise<Part.Model | null>;
+  get(id: string, infos?: readonly Infos[]): Promise<StoredPart | null>;
 
   /**
    * Updates the details of a part by its ID.
@@ -66,7 +69,7 @@ export interface DatabaseCRUDInterface {
    * @param infos - Optional array of `Infos` specifying which details to return.
    * @returns A promise resolving to the updated part details or null if not found.
    */
-  set(id: string, data: Part.DTO, infos?: readonly Infos[]): Promise<Part.Model | null>;
+  set(id: string, data: Part.DTO, infos?: readonly Infos[]): Promise<StoredPart | null>;
 
   /**
    * Creates a new part in the database.
@@ -75,12 +78,12 @@ export interface DatabaseCRUDInterface {
    * @returns A promise resolving to the created part details.
    * @throws ConflictException if the code name is already used.
    */
-  create(data: Part.DTO, infos?: readonly Infos[]): Promise<Part.Model>;
+  create(data: Part.DTO, infos?: readonly Infos[]): Promise<StoredPart>;
 
   /**
    * Deletes a part from the database by its ID.
    * @param id - The unique identifier of the part.
    * @returns A promise resolving to the deleted part details or null if not found.
    */
-  delete(id: string): Promise<Part.Model | null>;
+  delete(id: string): Promise<StoredPart | null>;
 }

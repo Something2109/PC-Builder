@@ -7,7 +7,11 @@ import { useRef, useActionState, useState } from "react";
 
 import axiosInstance from "@/lib/axios";
 
-export function useInfoAction(path: string, info: Information.Name, defaultValue: Part.DTO) {
+export function useInfoAction(
+  path: string,
+  info: Information.Name,
+  defaultValue: Pick<Part.DTO, Information.Name>
+) {
   const router = useRouter();
   const label = useRef(Information.Label[info]);
   const [error, setError] = useState<string | null>(null);

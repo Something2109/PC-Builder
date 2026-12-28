@@ -3,7 +3,7 @@
 import type { ClientTexts } from "@/i18n/messages";
 
 import { Products } from "@pc-builder/shared/part";
-import { useInfiniteQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQueries } from "@tanstack/react-query";
 import { useEffect, useId, useRef, useState } from "react";
 
 import { useDebounceValue } from "@/hooks/useDebounce";
@@ -25,42 +25,29 @@ const readOption = (option: SelectOption): [id: string, name: string] =>
     ? [String(option.id), String(option.name)]
     : [String(option), String(option)];
 
-// Resolves names for initial selected IDs
-function useResolvedNames(attribute: string, defaultValue: string[]) {
-  const [selectedNames, setSelectedNames] = useState<Map<string, string>>(() => {
-    const initialMap = new Map<string, string>();
-    if (
-      defaultValue &&
-      defaultValue.length > 0 &&
-      attribute !== "brand" &&
-      attribute !== "series"
-    ) {
-      defaultValue.forEach((id) => initialMap.set(String(id), String(id)));
-    }
-    return initialMap;
+/**
+ * The name of a chosen option by its id. The brands and the series are chosen by id: the options
+ * of the filter have their names, and only one which is not there is asked for.
+ */
+function useNames(attribute: string, ids: string[], options: SelectOption[]) {
+  // The names of what is chosen here
+  const [chosen, setChosen] = useState<ReadonlyMap<string, string>>(new Map());
+  const known = new Map([...options.map(readOption), ...chosen]);
+
+  const isById = attribute === "brand" || attribute === "series";
+  const missing = isById ? ids.filter((id) => !known.has(id)) : [];
+  const answers = useQueries({
+    queries: missing.map((id) => ({
+      queryKey: ["filterName", attribute, id],
+      queryFn: async () => (await axiosInstance.get<Option>(`/${attribute}/${id}`)).data.name,
+    })),
   });
 
-  useEffect(() => {
-    if (attribute === "brand" || attribute === "series") {
-      if (defaultValue && defaultValue.length > 0) {
-        defaultValue.forEach(async (id) => {
-          if (selectedNames.has(String(id))) return;
-          try {
-            const { data } = await axiosInstance.get(`/${attribute}/${id}`);
-            setSelectedNames((prev) => {
-              const next = new Map(prev);
-              next.set(String(id), data.name);
-              return next;
-            });
-          } catch (e) {
-            console.error("Failed to fetch initial ID name:", id, e);
-          }
-        });
-      }
-    }
-  }, [defaultValue, attribute, selectedNames]);
+  const nameOf = (id: string) =>
+    known.get(id) ?? answers[missing.indexOf(id)]?.data ?? (isById ? `ID: ${id}` : id);
+  const remember = (id: string, name: string) => setChosen((prev) => new Map(prev).set(id, name));
 
-  return { selectedNames, setSelectedNames };
+  return { nameOf, remember };
 }
 
 // Fetches options with TanStack Infinite Query & Debounces search input
@@ -293,7 +280,8 @@ interface ScrollSelectProps {
   product: Products;
   attribute: string;
   context: URLSearchParams;
-  defaultValue?: string[];
+  /** The first options of the filter, which have the chosen ones. */
+  defaultValue?: SelectOption[];
   value?: string[];
   onChange?: (value: string[]) => void;
   /** One of the texts which start with "select". */
@@ -305,7 +293,7 @@ export default function ScrollSelect({
   product,
   attribute,
   context,
-  defaultValue: _defaultValue = [],
+  defaultValue: options = [],
   value,
   onChange,
   placeholder,
@@ -331,20 +319,14 @@ export default function ScrollSelect({
   }
 
   const selectedIds = value !== undefined ? value : localSelectedIds;
-  const { selectedNames, setSelectedNames } = useResolvedNames(attribute, initialSelectedIds);
+  const { nameOf, remember } = useNames(attribute, selectedIds, options);
 
   const toggleOption = (id: string, optName: string) => {
     const nextSelected = selectedIds.includes(id)
       ? selectedIds.filter((item) => item !== id)
       : [...selectedIds, id];
 
-    if (!selectedIds.includes(id)) {
-      setSelectedNames((prev) => {
-        const next = new Map(prev);
-        next.set(id, optName);
-        return next;
-      });
-    }
+    if (!selectedIds.includes(id)) remember(id, optName);
 
     if (onChange) {
       onChange(nextSelected);
@@ -357,8 +339,7 @@ export default function ScrollSelect({
     if (selectedIds.length === 0) {
       return t(placeholder);
     }
-    const names = selectedIds.map((id) => selectedNames.get(id) || `ID: ${id}`);
-    return names.join(", ");
+    return selectedIds.map(nameOf).join(", ");
   };
 
   return (

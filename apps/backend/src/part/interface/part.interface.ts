@@ -103,7 +103,7 @@ export interface PartServiceInterface {
    * @returns A promise resolving to the created part detail.
    * @throws ConflictException if the code name is already used.
    */
-  create(part: Products, data: Partial<Part.DTO>): Promise<Part.Model>;
+  create(part: Products, data: Partial<Part.DTO>): Promise<Part.Detail>;
 
   /**
    * Retrieves the details of a specific part by its ID and product type.
@@ -112,7 +112,7 @@ export interface PartServiceInterface {
    * @param product - The product type of the part.
    * @returns A promise resolving to the part detail, or null if not found.
    */
-  get(id: string, product: Products): Promise<Part.Model | null>;
+  get(id: string, product: Products): Promise<Part.Detail | null>;
 
   /**
    * Updates an existing part identified by its ID and product type with the provided data.
@@ -122,7 +122,7 @@ export interface PartServiceInterface {
    * @param data - Partial details to update the part with.
    * @returns A promise resolving to the updated part detail, or null if update failed.
    */
-  set(id: string, part: Products, data: Partial<Part.DTO>): Promise<Part.Model | null>;
+  set(id: string, part: Products, data: Partial<Part.DTO>): Promise<Part.Detail | null>;
 
   /**
    * Deletes a part identified by its ID and product type.
@@ -131,5 +131,5 @@ export interface PartServiceInterface {
    * @param product - The product type of the part.
    * @returns A promise resolving to the deleted part detail, or null if deletion failed.
    */
-  delete(id: string, product: Products): Promise<Part.Model | null>;
+  delete(id: string, product: Products): Promise<Part.Detail | null>;
 }

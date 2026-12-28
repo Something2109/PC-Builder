@@ -72,7 +72,7 @@ export function InfoForm<Info extends Information.Name>({
 }: Readonly<{
   path: string;
   info: Info;
-  defaultValue: Part.DTO;
+  defaultValue: Pick<Part.DTO, Information.Name>;
 }>) {
   const [formValue, save, pending, error, setError] = useInfoAction(path, info, defaultValue);
 

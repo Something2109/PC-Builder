@@ -8,7 +8,7 @@ import { z } from "zod";
 import { ModelScopes } from "@/models/interface";
 import { PartInformation } from "@/models/parts";
 
-import { DatabaseCRUDInterface } from "../interface/database.interface";
+import { DatabaseCRUDInterface, StoredPart } from "../interface/database.interface";
 
 @Injectable()
 class SequelizeCRUDService implements DatabaseCRUDInterface {
@@ -45,7 +45,7 @@ class SequelizeCRUDService implements DatabaseCRUDInterface {
     idOrSlug: string,
     infos?: Infos[],
     transaction?: Transaction
-  ): Promise<Part.Model | null> {
+  ): Promise<StoredPart | null> {
     const include = this.infoToModel(infos);
 
     const isUUID = z.string().uuid().safeParse(idOrSlug).success;
@@ -71,7 +71,7 @@ class SequelizeCRUDService implements DatabaseCRUDInterface {
     idOrSlug: string,
     { part, ...data }: Part.DTO,
     infos?: Infos[]
-  ): Promise<Part.Model | null> {
+  ): Promise<StoredPart | null> {
     return await this.sequelize.transaction(async (transaction) => {
       const isUUID = z.uuid().safeParse(idOrSlug).success;
 
@@ -102,7 +102,7 @@ class SequelizeCRUDService implements DatabaseCRUDInterface {
     });
   }
 
-  async create(data: Part.DTO, infos?: Infos[]): Promise<Part.Model> {
+  async create(data: Part.DTO, infos?: Infos[]): Promise<StoredPart> {
     return (await this.sequelize.transaction(async (transaction) => {
       await this.validateCodename(data.code_name, undefined, transaction);
 
@@ -135,7 +135,7 @@ class SequelizeCRUDService implements DatabaseCRUDInterface {
     }
   }
 
-  async delete(idOrSlug: string, infos?: Infos[]): Promise<Part.Model | null> {
+  async delete(idOrSlug: string, infos?: Infos[]): Promise<StoredPart | null> {
     const include = this.infoToModel(infos);
 
     return await this.sequelize.transaction(async (transaction) => {

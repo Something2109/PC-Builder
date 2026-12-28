@@ -6,6 +6,12 @@ export type KindCount = { part: Products; total: number; inStock: number };
 
 type Named = { id: number; name: string; slug: string };
 
+/**
+ * The brand or the series of a part: enough to show it, filter by it and lead to its page. The
+ * address is null when there is no such page, as for a series which belongs to another brand.
+ */
+export type Reference = { id: number; name: string; slug: string | null };
+
 export type BrandSummary = Named & { kinds: KindCount[] };
 export type SeriesSummary = Named & { total: number; inStock: number };
 

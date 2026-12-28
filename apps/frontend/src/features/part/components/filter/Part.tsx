@@ -13,7 +13,7 @@ const Components: FilterMapping<{
       attribute="brand"
       product={product}
       context={context}
-      defaultValue={defaultValue as unknown as string[]}
+      defaultValue={defaultValue}
       placeholder="selectBrand"
     />
   ),
@@ -23,7 +23,7 @@ const Components: FilterMapping<{
       attribute="series"
       product={product}
       context={context}
-      defaultValue={defaultValue as unknown as string[]}
+      defaultValue={defaultValue}
       placeholder="selectSeries"
     />
   ),

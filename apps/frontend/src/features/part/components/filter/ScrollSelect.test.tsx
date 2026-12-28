@@ -2,7 +2,7 @@ import { Products } from "@pc-builder/shared/part";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import axiosInstance from "@/lib/axios";
 
@@ -50,6 +50,35 @@ it("fetches nothing before it is opened", async () => {
   const { button } = draw();
   expect(button).toHaveAttribute("aria-expanded", "false");
   expect(axiosInstance.get).not.toHaveBeenCalled();
+});
+
+describe("the names of the chosen brands", () => {
+  const drawBrands = (options: { id: number; name: string }[]) =>
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <ScrollSelect
+          name="brand"
+          attribute="brand"
+          product={Products.CPU}
+          context={new URLSearchParams("brand=5")}
+          defaultValue={options}
+          placeholder="selectBrand"
+        />
+      </QueryClientProvider>
+    );
+
+  it("come from the options, without another request", async () => {
+    drawBrands([{ id: 5, name: "Intel" }]);
+    expect(screen.getByRole("button", { name: "Select Brand: Intel" })).toBeInTheDocument();
+    expect(axiosInstance.get).not.toHaveBeenCalled();
+  });
+
+  it("are asked for only when the options do not have them", async () => {
+    vi.mocked(axiosInstance.get).mockResolvedValue({ data: { id: 5, name: "Intel" } });
+    drawBrands([{ id: 1, name: "AMD" }]);
+    expect(await screen.findByRole("button", { name: "Select Brand: Intel" })).toBeInTheDocument();
+    expect(vi.mocked(axiosInstance.get).mock.calls.map(([url]) => url)).toEqual(["/brand/5"]);
+  });
 });
 
 it("opens on a search box with the list of the options", async () => {

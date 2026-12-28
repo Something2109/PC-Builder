@@ -12,7 +12,7 @@ import PartForm from "../input/Part";
 interface PartEditDashboardProps {
   part: Products;
   id: string;
-  defaultValue: Part.DTO;
+  defaultValue: Part.Detail;
   saveLink: string;
 }
 

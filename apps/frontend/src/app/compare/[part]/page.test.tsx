@@ -30,7 +30,7 @@ beforeEach(() => {
   vi.mocked(getPart).mockReset();
   vi.mocked(getPart).mockImplementation(async (_, slug) => {
     const id = slug.replace("cpu-", "");
-    return /^[a-e]$/.test(id) ? (cpu(id) as Part.Model) : null;
+    return /^[a-e]$/.test(id) ? (cpu(id) as Part.Detail) : null;
   });
 });
 

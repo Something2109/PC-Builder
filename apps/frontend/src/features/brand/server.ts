@@ -7,13 +7,14 @@ import { cache } from "react";
 import { bestOffer } from "@/features/retail/utils/price";
 import { loadFresh } from "@/utils/load";
 
+import { brandHref, seriesHref } from "./address";
+
 /** A series with fewer parts has a page, which the search engines are told to leave out. */
 export const MIN_INDEXED_PARTS = 5;
 
 const BRANDS = "/api/brand/catalog";
 
-export const brandHref = (slug: string) => `/brand/${slug}`;
-export const seriesHref = (brand: string, series: string) => `/brand/${brand}/series/${series}`;
+export { brandHref, seriesHref };
 
 /** The filtered list of one kind of part. */
 export function kindHref(

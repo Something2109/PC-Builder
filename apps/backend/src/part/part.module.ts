@@ -1,4 +1,5 @@
 import { Module } from "@nestjs/common";
+import { BrandModule } from "src/brand/brand.module";
 import { CdnModule } from "src/cdn/cdn.module";
 
 import { CRUD_INTERFACE, LIST_INTERFACE } from "./interface/database.interface";
@@ -10,7 +11,7 @@ import { SequelizeCRUDService } from "./service/SequelizeCRUD.service";
 import { SequelizeListService } from "./service/SequelizeList.service";
 
 @Module({
-  imports: [CdnModule],
+  imports: [BrandModule, CdnModule],
   controllers: [PartController],
   providers: [
     { provide: PART_INTERFACE, useClass: PartService },

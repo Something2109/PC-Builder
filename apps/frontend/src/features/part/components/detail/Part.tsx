@@ -1,11 +1,13 @@
 "use client";
 
 import Part, { Infos, Product } from "@pc-builder/shared/part";
+import { Reference } from "@pc-builder/shared/part/brand";
 import { Roles } from "@pc-builder/shared/user";
 import Link from "next/link";
 import { createContext, ReactNode, useContext } from "react";
 
 import { Guard } from "@/features/auth";
+import { brandHref, seriesHref } from "@/features/brand/address";
 import AddToBuildButton from "@/features/build/components/AddToBuildButton";
 import { useLocale, useT } from "@/i18n/client";
 import { Label } from "@/i18n/Label";
@@ -27,23 +29,23 @@ type NameLinks = { brand?: string; series?: string };
 
 const LinksContext = createContext<NameLinks>({});
 
-function LinkedName({ of, children }: { of: keyof NameLinks; children?: ReactNode }) {
+function LinkedName({ of, value }: { of: keyof NameLinks; value?: Reference }) {
   const href = useContext(LinksContext)[of];
-  if (!href || !children) return children;
+  if (!href || !value) return value?.name;
 
   return (
     <Link href={href} className="font-semibold text-accent-link hover:underline">
-      {children}
+      {value.name}
     </Link>
   );
 }
 
 const Components: InfoComponentObject<
-  Omit<Part.DTO, "id" | "part" | "name" | "slug" | "url" | "image_url" | Infos>
+  Omit<Part.Detail, "id" | "part" | "name" | "slug" | "url" | "image_url" | Infos>
 > = {
   code_name: ({ defaultValue: value }) => value,
-  brand: ({ defaultValue: value }) => <LinkedName of="brand">{value}</LinkedName>,
-  series: ({ defaultValue: value }) => <LinkedName of="series">{value}</LinkedName>,
+  brand: ({ defaultValue: value }) => <LinkedName of="brand" value={value} />,
+  series: ({ defaultValue: value }) => <LinkedName of="series" value={value} />,
   launch_date: LaunchDate,
 };
 
@@ -54,19 +56,24 @@ export function PartTable({
   className,
   hideName,
   actions,
-  links = {},
+  linkNames,
 }: {
-  defaultValue: Part.Model;
+  defaultValue: Part.Detail;
   className?: string;
   /** When the page already has the name as its title. */
   hideName?: boolean;
   /** More buttons, below the one of the build. */
   actions?: ReactNode;
-  /** The pages of the brand and of the series. */
-  links?: NameLinks;
+  /** Lead to the pages of the brand and of the series. */
+  linkNames?: boolean;
 }) {
   const t = useT("part");
-  const { slug, part, url } = defaultValue;
+  const { slug, part, url, brand, series } = defaultValue;
+  const links: NameLinks = {};
+  if (linkNames && brand?.slug) {
+    links.brand = brandHref(brand.slug);
+    if (series?.slug) links.series = seriesHref(brand.slug, series.slug);
+  }
 
   return (
     <Surface className={mergeClass("flex flex-col items-center", className)}>

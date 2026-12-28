@@ -5,6 +5,7 @@ import {
   BrandDetail,
   BrandSummary,
   KindCount,
+  Reference,
   SeriesDetail,
   withSlugs,
 } from "@pc-builder/shared/part/brand";
@@ -132,6 +133,27 @@ export class BrandService {
     if (!series || kinds.length === 0) throw new NotFoundException("Series not found");
 
     return { ...series, brand, kinds };
+  }
+
+  /** The brand and the series of a part, with the addresses of their pages. */
+  async refer(part: {
+    brandId: number | null;
+    seriesId: number | null;
+    series: string | null;
+  }): Promise<{ brand: Reference | null; series: Reference | null }> {
+    const { brandId, seriesId, series: name } = part;
+    // An address depends on the other names: see withSlugs
+    const [brands, series] = await Promise.all([
+      brandId ? this.findBrands() : [],
+      brandId && seriesId ? this.findSeries(brandId) : [],
+    ]);
+
+    return {
+      brand: brands.find((row) => row.id === brandId) ?? null,
+      series:
+        series.find((row) => row.id === seriesId) ??
+        (seriesId && name ? { id: seriesId, name, slug: null } : null),
+    };
   }
 
   private async findBrands() {

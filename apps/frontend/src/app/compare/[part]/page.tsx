@@ -23,7 +23,7 @@ async function load({ params, searchParams }: Props) {
   // The backend only finds the parts of this kind.
   const answers = await Promise.all(asked.map((slug) => getPart(product, slug)));
 
-  const found = answers.filter((part): part is Part.Model => part !== null);
+  const found = answers.filter((part): part is Part.Detail => part !== null);
   return {
     product,
     // An address can name a part twice, by its slug and by its id.

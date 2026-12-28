@@ -8,7 +8,7 @@ export function isProduct(value: string): value is Products {
 }
 
 /** A part by its slug, or null. The page and its title share one request. */
-export const getPart = cache(async (part: string, slug: string): Promise<Part.Model | null> => {
+export const getPart = cache(async (part: string, slug: string): Promise<Part.Detail | null> => {
   if (!isProduct(part)) return null;
 
   const response = await fetch(getBackendUrl(`/api/part/${part}/${encodeURIComponent(slug)}`));
