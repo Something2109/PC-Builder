@@ -7,7 +7,7 @@
 
 ### Tech Stack
 
-- NestJS ^11, TypeScript ^5
+- NestJS ^12, TypeScript ^6. NestJS is only made of ES modules now: the tests need Node 24.9 or newer, and `npm test` instead of `npx jest`, which misses `--experimental-vm-modules`
 - Auth: JWT (`@nestjs/jwt`), cookie parsing
 - ORM: Sequelize (`sequelize-typescript`) for MySQL
 - Config: `@nestjs/config`
