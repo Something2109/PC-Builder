@@ -112,7 +112,7 @@ export default function PartForm({
             name="image_url"
             placeholder="https://..."
             className="w-full bg-background/40 border border-border/70 rounded-xl px-4 py-2.5 text-text focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent/20 transition-all duration-200"
-            defaultValue={defaultValue?.image_url ?? undefined}
+            defaultValue={formValue?.image_url ?? undefined}
             onChange={(e) => setImageUrl?.(e.target.value)}
           />
         </div>
