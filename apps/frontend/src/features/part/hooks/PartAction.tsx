@@ -11,10 +11,9 @@ function createPayload(formData: FormData | null) {
   const RequestPayload: Omit<AxiosRequestConfig, "url"> = {};
 
   if (formData) {
-    const raw = Object.fromEntries(formData.entries()) as Record<string, string | undefined>;
-    if (!raw.url) raw.url = undefined;
-    if (!raw.image_url) raw.image_url = undefined;
-    if (!raw.launch_date) raw.launch_date = undefined;
+    const raw = Object.fromEntries(formData.entries()) as Record<string, string | null>;
+    // An emptied one is taken away. It is not a valid link or date as an empty text
+    for (const key of ["url", "image_url", "launch_date"]) raw[key] ||= null;
 
     const data = Part.DTO.parse(raw);
     RequestPayload.method = "POST";
