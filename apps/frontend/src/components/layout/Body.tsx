@@ -5,6 +5,7 @@ import { useLayoutEffect } from "react";
 
 import { useT } from "@/i18n/client";
 
+import { NavigationProgress } from "./NavigationProgress";
 import { applySidebar } from "./sidebarState";
 import { applyTheme, THEME_STORAGE_KEY } from "./theme";
 
@@ -16,6 +17,7 @@ export function ThemeBody({ children }: Readonly<{ children: React.ReactNode }>)
 
   return (
     <body data-overlay-root="true" className="min-h-screen flex flex-col overflow-y-scroll">
+      <NavigationProgress />
       {children}
       <div id="dropdown-root" />
       <div id="modal-root" />

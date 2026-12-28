@@ -39,7 +39,7 @@ Use `OptionSelect`, `SearchSelect` or `ScrollSelect` before writing another one.
 
 - Every page works from 320 px. Only wide things, as tables, scroll sideways, inside their own box. Touch targets are about 44 px.
 - Use the parts of `components/ui` and the colours of the theme (`bg-card`, `text-muted`), not the ones of Tailwind (`bg-red-500`).
-- Show the loading, empty and error states.
+- Show the loading, empty and error states. `NavigationProgress` already covers the change of page: do not add a `loading.tsx` above a page which can be not found, it would answer 200.
 - What readers see is in `i18n/messages`, in English and Vietnamese. What only editors and admins see stays in English.
 
 ## Tests

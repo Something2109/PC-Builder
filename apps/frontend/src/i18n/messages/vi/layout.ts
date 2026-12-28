@@ -11,6 +11,7 @@ const layout: TextsOf<typeof en> = {
   collapseSidebar: "Thu gọn thanh bên",
   expandSidebar: "Mở rộng thanh bên",
   darkMode: "Đổi giao diện sáng/tối",
+  loadingPage: "Đang tải trang...",
 
   logIn: "Đăng nhập",
   account: "Tài khoản",
