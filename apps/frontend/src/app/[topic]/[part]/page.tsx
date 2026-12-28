@@ -30,13 +30,12 @@ export default async function PartTopicPage({
 }) {
   const { topic, part } = await params;
 
-  // Validate that the part is a valid product type
-  if (!Object.values(Products).includes(part as Products)) {
+  if (!isTopic(topic) || !Object.values(Products).includes(part)) {
     return notFound();
   }
 
   const lists = await getArticleLists(`/${topic}/${part}`, await searchParams, { topic, part });
-  if (!lists || !isTopic(topic)) return notFound();
+  if (!lists) return notFound();
 
   const [t, label] = await Promise.all([getT("article"), getLabels()]);
   const names = { product: label.inline(Label[part]), topic: t(topic) };
