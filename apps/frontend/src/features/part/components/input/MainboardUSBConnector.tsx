@@ -101,6 +101,7 @@ function AddRow({
     <Table.Row>
       <Table.Cell>
         <OptionSelect
+          aria-label={MainboardUSBConnector.Label.generation}
           ref={GenerationInput}
           options={ExternalPorts.Peripheral.USB.Generation.options}
           required
@@ -108,6 +109,7 @@ function AddRow({
       </Table.Cell>
       <Table.Cell>
         <OptionSelect
+          aria-label={MainboardUSBConnector.Label.connector}
           ref={ConnectorInput}
           options={ExternalPorts.Peripheral.USB.Connector.options}
           required

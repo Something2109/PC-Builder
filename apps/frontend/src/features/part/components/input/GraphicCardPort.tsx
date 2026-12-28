@@ -103,6 +103,7 @@ function AddRow({
     <Table.Row>
       <Table.Cell>
         <OptionSelect
+          aria-label={GraphicCardPort.Label.type}
           options={ExternalPorts.Display.Type.options}
           value={type}
           onChange={(e) => setType(e.target.value as ExternalPorts.Display.Type)}

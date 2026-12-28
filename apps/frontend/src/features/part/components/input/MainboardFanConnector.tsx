@@ -97,10 +97,16 @@ function AddRow({
   return (
     <Table.Row>
       <Table.Cell>
-        <OptionSelect ref={TypeInput} options={InternalConnectors.Fan.Type.options} required />
+        <OptionSelect
+          aria-label={MainboardFanConnector.Label.type}
+          ref={TypeInput}
+          options={InternalConnectors.Fan.Type.options}
+          required
+        />
       </Table.Cell>
       <Table.Cell>
         <OptionSelect
+          aria-label={MainboardFanConnector.Label.connector}
           ref={ConnectorInput}
           options={InternalConnectors.Fan.Header.options}
           required

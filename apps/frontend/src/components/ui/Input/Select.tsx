@@ -1,11 +1,12 @@
 "use client";
 
-import { useId, useMemo, useState } from "react";
+import { useId, useMemo, useRef, useState } from "react";
 
 import { useT } from "@/i18n/client";
 
 import { mergeClass } from "../mergeClass";
 import DropdownWrapper from "./DropdownWrapper";
+import { useActiveOption } from "./useActiveOption";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -30,7 +31,12 @@ export interface SelectProps {
   multiple?: boolean;
   className?: string;
   id?: string;
-  // Pass-through for anything else callers already use (title, etc.)
+  title?: string;
+  /** The name, where there is no visible label. */
+  "aria-label"?: string;
+  "aria-describedby"?: string;
+  "aria-invalid"?: boolean;
+  // Pass-through to the native select
   [key: string]: unknown;
 }
 
@@ -39,6 +45,9 @@ export interface OptionSelectProps extends SelectProps {
   /** React 19 plain ref — still typed as HTMLSelectElement for backward compat */
   ref?: React.Ref<HTMLSelectElement>;
 }
+
+/** The letters typed with a longer pause, in milliseconds, start a new search. */
+const TYPING_PAUSE = 500;
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -70,6 +79,10 @@ export function OptionSelect({
   id,
   ref,
   multiple,
+  title,
+  "aria-label": ariaLabel,
+  "aria-describedby": ariaDescribedBy,
+  "aria-invalid": ariaInvalid,
   ...rest
 }: OptionSelectProps) {
   const t = useT("ui");
@@ -114,21 +127,26 @@ export function OptionSelect({
 
   const [isOpen, setIsOpen] = useState(false);
 
-  const resolved = useMemo(() => {
-    if (Array.isArray(options)) {
-      const flatList = flatOptions(options);
-      return { isGrouped: false, flat: flatList, groups: null };
-    } else {
-      const groups = Object.entries(options).map(([group, list]) => ({
-        group,
-        items: flatOptions(list),
-      }));
-      const flatList = groups.flatMap((g) => g.items.map((o) => ({ ...o, group: g.group })));
-      return { isGrouped: true, flat: flatList, groups };
-    }
-  }, [options]);
+  // The option which chooses nothing is before the others
+  const first = required ? 0 : 1;
+  const { flat, groups } = useMemo(() => {
+    if (Array.isArray(options)) return { flat: flatOptions(options), groups: null };
 
-  const { flat, isGrouped, groups } = resolved;
+    let start = first;
+    const groups = Object.entries(options).map(([group, values]) => {
+      const list = flatOptions(values);
+      start += list.length;
+      return { group, list, start: start - list.length };
+    });
+    return { flat: groups.flatMap(({ list }) => list), groups };
+  }, [options, first]);
+  const items = required
+    ? flat
+    : [{ value: "", label: multiple ? t("clearAll") : t("none") }, ...flat];
+
+  const listId = `${uid}-list`;
+  const boxRef = useRef<HTMLButtonElement>(null);
+  const { active, activeId, optionId, setActive, target } = useActiveOption(listId, items.length);
 
   const displayLabel = useMemo(() => {
     if (Array.isArray(value)) {
@@ -195,6 +213,84 @@ export function OptionSelect({
     return value === val;
   };
 
+  const open = () => {
+    setActive(
+      Math.max(
+        items.findIndex((o) => isSelected(o.value)),
+        0
+      )
+    );
+    setIsOpen(true);
+  };
+
+  const typed = useRef({ text: "", at: 0 });
+  /** Go to the next option which starts with the letters typed in a row. */
+  const find = (letter: string, now: number) => {
+    const isNew = now - typed.current.at > TYPING_PAUSE;
+    const text = (isNew ? "" : typed.current.text) + letter.toLowerCase();
+    typed.current = { text, at: now };
+
+    // A new search leaves the current option, more letters can keep it
+    const from = Math.max(active, 0) + (isNew && isOpen ? 1 : 0);
+    const order = items.map((_, i) => (from + i) % items.length);
+    const found = order.find((i) => items[i].label.toLowerCase().startsWith(text));
+    if (found !== undefined) setActive(found);
+  };
+
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === "Tab") return setIsOpen(false);
+
+    const next = target(e.key);
+    const isLetter = e.key.length === 1 && e.key !== " ";
+    if (e.key === "Escape") {
+      if (!isOpen) return;
+      // Only the list closes, not the window around it
+      e.stopPropagation();
+      setIsOpen(false);
+    } else if (isLetter) {
+      if (!isOpen) open();
+      find(e.key, e.timeStamp);
+    } else if (next === undefined && e.key !== "Enter" && e.key !== " ") {
+      return;
+    } else if (!isOpen) {
+      open();
+    } else if (next !== undefined) {
+      setActive(next);
+    } else if (active >= 0) {
+      commit(items[active].value);
+    }
+    e.preventDefault();
+  };
+
+  const drawOption = (o: { value: string; label: string }, i: number) => {
+    const isNone = o.value === "" && !required;
+    const isChosen = isNone && Array.isArray(value) ? value.length === 0 : isSelected(o.value);
+    return (
+      <div
+        key={o.value}
+        id={optionId(i)}
+        role="option"
+        aria-selected={isChosen}
+        onClick={() => {
+          setActive(i);
+          commit(o.value);
+        }}
+        className={mergeClass(
+          "w-full px-3 py-2 rounded-lg text-left text-sm hover:bg-card/5 transition cursor-pointer",
+          [
+            isNone && !isChosen ? "text-muted" : "text-text",
+            isChosen ? "bg-card/5" : "",
+            isChosen && !isNone ? "font-medium" : "",
+            i === active ? "ring-2 ring-inset ring-accent/60" : "",
+          ].join(" ")
+        )}
+      >
+        {o.label}
+      </div>
+    );
+  };
+
   return (
     <DropdownWrapper
       label={label}
@@ -239,12 +335,26 @@ export function OptionSelect({
             ))}
           </select>
 
-          {/* Visible custom trigger button */}
+          {/* The visible box. It keeps the focus while the list is open. */}
           <button
             id={inputId}
+            ref={boxRef}
             type="button"
+            role="combobox"
+            aria-haspopup="listbox"
+            aria-expanded={isOpen}
+            aria-controls={isOpen ? listId : undefined}
+            aria-activedescendant={isOpen ? activeId : undefined}
+            aria-required={required}
+            aria-label={ariaLabel}
+            aria-describedby={ariaDescribedBy}
+            aria-invalid={ariaInvalid}
+            title={title}
             disabled={disabled}
-            onClick={() => setIsOpen(!isOpen)}
+            onClick={() => (isOpen ? setIsOpen(false) : open())}
+            onKeyDown={onKeyDown}
+            // Some browsers click a button when the space bar is released
+            onKeyUp={(e) => e.key === " " && e.preventDefault()}
             className={mergeClass(
               "w-full text-left bg-background/40 border border-border/70 rounded-xl pl-4 pr-10 py-2.5 text-sm transition-all duration-200 focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent/20 disabled:opacity-50 disabled:cursor-not-allowed",
               (Array.isArray(value) ? value.length > 0 : value) ? "text-text" : "text-text/65"
@@ -276,191 +386,27 @@ export function OptionSelect({
         </>
       }
     >
-      {/* None option */}
-      {!required && (
-        <button
-          key={`${uid}-none`}
-          type="button"
-          onClick={() => commit("")}
-          className={mergeClass(
-            "w-full px-3 py-2 rounded-lg text-left text-sm text-muted hover:bg-card/5 transition",
-            (Array.isArray(value) ? value.length === 0 : value === "") ? "bg-card/5 text-text" : ""
-          )}
-        >
-          {multiple ? t("clearAll") : t("none")}
-        </button>
-      )}
-
-      {/* Flat or grouped options */}
-      {!isGrouped
-        ? flat.map((o) => (
-            <button
-              key={`${uid}-${o.value}`}
-              type="button"
-              onClick={() => commit(o.value)}
-              className={mergeClass(
-                "w-full px-3 py-2 rounded-lg text-left text-sm text-text hover:bg-card/5 transition",
-                isSelected(o.value) ? "bg-card/5 text-text font-medium" : ""
-              )}
-            >
-              {o.label}
-            </button>
-          ))
-        : groups!.map(({ group, items }) => (
-            <div key={`${uid}-group-${group}`}>
-              <div className="px-3 pt-2 pb-1 text-sm font-bold text-text/65">{group}</div>
-              {items.map((o) => (
-                <button
-                  key={`${uid}-${group}-${o.value}`}
-                  type="button"
-                  onClick={() => commit(o.value)}
-                  className={mergeClass(
-                    "w-full px-3 py-2 rounded-lg text-left text-sm text-text hover:bg-card/5 transition",
-                    isSelected(o.value) ? "bg-card/5 text-text font-medium" : ""
-                  )}
-                >
-                  {o.label}
-                </button>
-              ))}
-            </div>
-          ))}
-    </DropdownWrapper>
-  );
-}
-
-// ─── Select ───────────────────────────────────────────────────────────────────
-// Bare custom select — pass children as option buttons yourself.
-
-export function Select({
-  name,
-  label,
-  labelHtmlFor,
-  defaultValue = "",
-  value: controlledValue,
-  onChange,
-  placeholder,
-  required,
-  disabled,
-  multiple,
-  className,
-  id,
-  children,
-}: SelectProps & { children?: React.ReactNode }) {
-  const t = useT("ui");
-  const uid = useId();
-  const isControlled = controlledValue !== undefined;
-
-  const normalizedDefault = useMemo(() => {
-    if (multiple) {
-      if (Array.isArray(defaultValue)) {
-        return defaultValue.map(String);
-      }
-      return defaultValue ? [String(defaultValue)] : [];
-    }
-    return String(defaultValue ?? "");
-  }, [defaultValue, multiple]);
-
-  const [prevDefault, setPrevDefault] = useState(normalizedDefault);
-  const [internalValue, setInternalValue] = useState(normalizedDefault);
-
-  const isSame = multiple
-    ? Array.isArray(normalizedDefault) &&
-      Array.isArray(prevDefault) &&
-      normalizedDefault.length === prevDefault.length &&
-      normalizedDefault.every((v, i) => v === prevDefault[i])
-    : normalizedDefault === prevDefault;
-
-  if (!isSame) {
-    setPrevDefault(normalizedDefault);
-    setInternalValue(normalizedDefault);
-  }
-
-  const rawValue = isControlled ? controlledValue : internalValue;
-  const value = useMemo(() => {
-    if (multiple) {
-      if (Array.isArray(rawValue)) {
-        return rawValue.map(String);
-      }
-      return rawValue ? [String(rawValue)] : [];
-    }
-    return String(rawValue ?? "");
-  }, [rawValue, multiple]);
-
-  const [isOpen, setIsOpen] = useState(false);
-  const inputId = id ?? labelHtmlFor ?? name ?? uid;
-
-  return (
-    <DropdownWrapper
-      label={label}
-      labelHtmlFor={inputId}
-      isOpen={isOpen}
-      onClose={() => setIsOpen(false)}
-      className={className}
-      trigger={
-        <>
-          {name && (
-            <select
-              name={name}
-              required={required}
-              disabled={disabled}
-              multiple={multiple}
-              value={value}
-              aria-hidden="true"
-              tabIndex={-1}
-              onChange={(e) => {
-                if (multiple) {
-                  const selectedOptions = Array.from(e.target.selectedOptions).map(
-                    (opt) => opt.value
-                  );
-                  if (!isControlled) setInternalValue(selectedOptions);
-                  onChange?.(e);
-                } else {
-                  if (!isControlled) setInternalValue(e.target.value);
-                  onChange?.(e);
-                }
-              }}
-              className="sr-only"
-            >
-              {!multiple && !required && <option value="">{t("none")}</option>}
-            </select>
-          )}
-          <button
-            id={inputId}
-            type="button"
-            disabled={disabled}
-            onClick={() => setIsOpen(!isOpen)}
-            className={mergeClass(
-              "w-full text-left bg-background/40 border border-border/70 rounded-xl pl-4 pr-10 py-2.5 text-sm transition-all duration-200 focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent/20 disabled:opacity-50 disabled:cursor-not-allowed",
-              (Array.isArray(value) ? value.length > 0 : value) ? "text-text" : "text-text/65"
-            )}
-          >
-            {Array.isArray(value)
-              ? value.join(", ") || placeholder || (required ? t("select") : t("none"))
-              : value || placeholder || (required ? t("select") : t("none"))}
-          </button>
-          <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-text/65">
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              viewBox="0 0 20 20"
-              fill="none"
-              className={mergeClass(
-                "w-4 h-4 transition-transform duration-200",
-                isOpen ? "rotate-180" : ""
-              )}
-            >
-              <path
-                d="M7 9l3 3 3-3"
-                stroke="currentColor"
-                strokeWidth="1.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-          </span>
-        </>
-      }
-    >
-      {children}
+      <div
+        id={listId}
+        role="listbox"
+        aria-label={ariaLabel ?? label ?? title}
+        aria-multiselectable={multiple}
+        // The focus stays on the box
+        onMouseDown={(e) => e.preventDefault()}
+        className="space-y-1"
+      >
+        {!required && drawOption(items[0], 0)}
+        {groups
+          ? groups.map(({ group, start, list }) => (
+              <div key={group} role="group" aria-label={group}>
+                <div aria-hidden className="px-3 pt-2 pb-1 text-sm font-bold text-text/65">
+                  {group}
+                </div>
+                {list.map((o, i) => drawOption(o, start + i))}
+              </div>
+            ))
+          : flat.map((o, i) => drawOption(o, first + i))}
+      </div>
     </DropdownWrapper>
   );
 }

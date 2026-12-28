@@ -128,6 +128,7 @@ function AddRow({
     <Table.Row>
       <Table.Cell className="min-w-40">
         <OptionSelect
+          aria-label={PartExternalPorts.Label.type}
           options={PortTypes}
           value={port}
           onChange={(e) => {

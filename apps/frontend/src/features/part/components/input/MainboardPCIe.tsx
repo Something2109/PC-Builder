@@ -141,7 +141,12 @@ function AddRow({
         <Input ref={VersionInput} type="number" defaultValue={0} />
       </Table.Cell>
       <Table.Cell>
-        <OptionSelect ref={WidthInput} options={InternalConnectors.PCIe.Width.options} required />
+        <OptionSelect
+          aria-label={MainboardPCIe.Label.width}
+          ref={WidthInput}
+          options={InternalConnectors.PCIe.Width.options}
+          required
+        />
       </Table.Cell>
       <Table.Cell>
         <Button type="button" className="w-full p-0 border-0" onClick={handleAdd}>

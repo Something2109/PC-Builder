@@ -62,6 +62,7 @@ export function DynamicField<TParentData extends object, TName extends DeepKeys<
     case "enum":
       return (
         <OptionSelect
+          aria-label={label}
           options={fieldConfig.options || []}
           required={fieldConfig.isRequired}
           name={field.name as string}

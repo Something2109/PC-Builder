@@ -43,6 +43,7 @@ export function UnitDisplay<T extends string>({
       <OptionSelect
         className="disabled:text-muted"
         title={t("unitChange")}
+        aria-label={t("unitChange")}
         onChange={(e) => setUnit(e.currentTarget.value as T)}
         value={unitName}
         options={displayUnit}
