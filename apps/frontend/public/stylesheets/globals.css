@@ -167,7 +167,30 @@
   }
 }
 
+/* It never comes to the end by itself: only the next page does that, by taking it away. */
+@keyframes navigation-progress {
+  from {
+    transform: scaleX(0);
+  }
+  25% {
+    transform: scaleX(0.6);
+  }
+  to {
+    transform: scaleX(0.95);
+  }
+}
+
 @layer components {
+  .navigation-progress {
+    transform-origin: left;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .navigation-progress {
+      animation: navigation-progress 8s ease-out forwards;
+    }
+  }
+
   /* A raised card: the block every page is made of. */
   .surface {
     border-radius: 1.5rem;

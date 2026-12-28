@@ -8,6 +8,7 @@ export default {
   collapseSidebar: "Collapse the sidebar",
   expandSidebar: "Expand the sidebar",
   darkMode: "Toggle dark mode",
+  loadingPage: "Loading the page...",
 
   logIn: "Log in",
   account: "Account",
