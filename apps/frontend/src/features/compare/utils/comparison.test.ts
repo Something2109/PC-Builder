@@ -18,10 +18,10 @@ function wordsOf(locale: Locale) {
   };
 }
 
-const compareParts = (product: Products, parts: Part.Model[], locale: Locale = "en") =>
+const compareParts = (product: Products, parts: Part.Detail[], locale: Locale = "en") =>
   compareIn(product, parts, wordsOf(locale));
 
-const part = (name: string, info: object) => ({ name, code_name: name, ...info }) as Part.Model;
+const part = (name: string, info: object) => ({ name, code_name: name, ...info }) as Part.Detail;
 
 /** The status and the texts of a row, or undefined when it is left out. */
 function read(groups: ComparisonGroup[], title: string, label: string) {
@@ -52,6 +52,17 @@ describe("compareParts", () => {
       "3.5 GHz",
       "3.8 GHz",
     ]);
+  });
+
+  it("compares the brands and the series by their names", () => {
+    const amd = { id: 1, name: "AMD", slug: "amd" };
+    const groups = compareParts(Products.CPU, [
+      part("A", { brand: amd, series: { id: 10, name: "Ryzen 5", slug: "ryzen-5" } }),
+      part("B", { brand: amd, series: null }),
+    ]);
+
+    expect(read(groups, "General", "Brand")).toEqual(["same", "AMD", "AMD"]);
+    expect(read(groups, "General", "Series")?.[1]).toBe("Ryzen 5");
   });
 
   it("never takes a missing value for an equal one", () => {

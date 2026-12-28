@@ -17,7 +17,6 @@ vi.mock("next/navigation", () => ({
   redirect: vi.fn(),
 }));
 vi.mock("@/features/auth", () => ({ Guard: () => null }));
-vi.mock("@/features/brand/server", () => ({ getBrandLinks: async () => ({}) }));
 vi.mock("@/features/part/server", () => ({ getPart: vi.fn() }));
 // What is around the articles has tests of its own.
 vi.mock("@/features/compare/components/CompareBar", () => ({ default: () => null }));

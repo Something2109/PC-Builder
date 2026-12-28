@@ -82,7 +82,7 @@ function getSchema(info: Infos, { label }: Words) {
 }
 
 /** The specs a part has once, as its socket. */
-function toSpecRows(words: Words, info: Infos, parts: Part.Model[]): ComparisonRow[] {
+function toSpecRows(words: Words, info: Infos, parts: Part.Detail[]): ComparisonRow[] {
   const { shape, nameOf } = getSchema(info, words);
 
   return Object.entries(shape).map(([key, schema]) =>
@@ -96,7 +96,7 @@ function toSpecRows(words: Words, info: Infos, parts: Part.Model[]): ComparisonR
 }
 
 /** The specs a part has several times, as its ports: one row for each of them. */
-function toListRows(words: Words, info: Infos, parts: Part.Model[]): ComparisonRow[] {
+function toListRows(words: Words, info: Infos, parts: Part.Detail[]): ComparisonRow[] {
   const { shape, model, nameOf } = getSchema(info, words);
   const lists = parts.map((part) => (part[info] ?? []) as Item[]);
 
@@ -160,7 +160,7 @@ function toListRows(words: Words, info: Infos, parts: Part.Model[]): ComparisonR
 /** The specs of parts of one kind side by side, grouped as on the page of a part. */
 export function compareParts(
   product: Products,
-  parts: Part.Model[],
+  parts: Part.Detail[],
   words: Words
 ): ComparisonGroup[] {
   const { t, label, locale } = words;
@@ -170,11 +170,11 @@ export function compareParts(
     rows: [
       toRow(
         label(Part.Label.brand),
-        parts.map(({ brand }) => toCell(words, brand ?? undefined))
+        parts.map(({ brand }) => toCell(words, brand?.name))
       ),
       toRow(
         label(Part.Label.series),
-        parts.map(({ series }) => toCell(words, series ?? undefined))
+        parts.map(({ series }) => toCell(words, series?.name))
       ),
       toRow(
         label(Part.Label.code_name),

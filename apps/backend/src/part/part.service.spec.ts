@@ -2,6 +2,7 @@ import { BadRequestException, ConflictException } from "@nestjs/common";
 import { Test, TestingModule } from "@nestjs/testing";
 import { Products } from "@pc-builder/shared/part";
 
+import { BrandService } from "../brand/brand.service";
 import { CRUD_INTERFACE, LIST_INTERFACE } from "./interface/database.interface";
 import { PARSE_INTERFACE } from "./interface/part.interface";
 import { PartService } from "./part.service";
@@ -11,6 +12,8 @@ describe("PartService", () => {
   let parseService: any;
   let listService: any;
   let crudService: any;
+  let brandService: any;
+  const nameless = { brand: null, series: null };
 
   beforeEach(async () => {
     parseService = {
@@ -32,6 +35,8 @@ describe("PartService", () => {
       delete: jest.fn(),
     };
 
+    brandService = { refer: jest.fn().mockResolvedValue(nameless) };
+
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         PartService,
@@ -47,6 +52,7 @@ describe("PartService", () => {
           provide: CRUD_INTERFACE,
           useValue: crudService,
         },
+        { provide: BrandService, useValue: brandService },
       ],
     }).compile();
 
@@ -116,7 +122,7 @@ describe("PartService", () => {
         { ...data, part: product },
         expect.any(Object)
       );
-      expect(result).toEqual(mockInstance);
+      expect(result).toEqual({ ...mockInstance, ...nameless });
     });
 
     it("should propagate CRUD errors without rewrapping them", async () => {
@@ -143,7 +149,27 @@ describe("PartService", () => {
       const result = await service.get("cpu-1", Products.CPU);
 
       expect(crudService.get).toHaveBeenCalledWith("cpu-1", expect.any(Object));
-      expect(result).toEqual(mockInstance);
+      expect(result).toEqual({ ...mockInstance, ...nameless });
+    });
+
+    it("gives the brand and the series with their addresses, and only once", async () => {
+      const stored = {
+        ...{ id: "cpu-1", part: Products.CPU, name: "Ryzen 5" },
+        ...{ brand: "AMD", brandId: 1, brandRelation: { name: "AMD" } },
+        ...{ series: "Ryzen", seriesId: 10, seriesRelation: { name: "Ryzen" } },
+      };
+      const references = {
+        brand: { id: 1, name: "AMD", slug: "amd" },
+        series: { id: 10, name: "Ryzen", slug: "ryzen" },
+      };
+      crudService.get.mockResolvedValue(stored);
+      brandService.refer.mockResolvedValue(references);
+
+      expect(await service.get("cpu-1", Products.CPU)).toEqual({
+        ...{ id: "cpu-1", part: Products.CPU, name: "Ryzen 5" },
+        ...references,
+      });
+      expect(brandService.refer).toHaveBeenCalledWith(stored);
     });
 
     it("should return null if the found product category does not match", async () => {
@@ -179,7 +205,7 @@ describe("PartService", () => {
 
       expect(crudService.get).toHaveBeenCalledWith(id);
       expect(crudService.set).toHaveBeenCalledWith(id, data, expect.any(Object));
-      expect(result).toEqual(mockUpdatedInstance);
+      expect(result).toEqual({ ...mockUpdatedInstance, ...nameless });
     });
 
     it("should return null if trying to edit a part under a different product category", async () => {
@@ -209,7 +235,7 @@ describe("PartService", () => {
 
       expect(crudService.get).toHaveBeenCalledWith(id);
       expect(crudService.delete).toHaveBeenCalledWith(id);
-      expect(result).toEqual(mockInstance);
+      expect(result).toEqual({ ...mockInstance, ...nameless });
     });
 
     it("should return null if trying to delete a part under a different category", async () => {

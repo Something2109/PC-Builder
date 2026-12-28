@@ -32,8 +32,10 @@ export default async function TopicPage({
   searchParams: Promise<SearchParams>;
 }) {
   const { topic } = await params;
+  if (!isTopic(topic)) return notFound();
+
   const lists = await getArticleLists(`/${topic}`, await searchParams, { topic });
-  if (!lists || !isTopic(topic)) return notFound();
+  if (!lists) return notFound();
 
   const t = await getT("article");
   const name = t(topic);

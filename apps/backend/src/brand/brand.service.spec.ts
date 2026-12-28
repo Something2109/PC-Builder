@@ -102,6 +102,40 @@ describe("BrandService", () => {
     expect(series.findAll).toHaveBeenCalledWith(expect.objectContaining({ where: { brandId: 1 } }));
   });
 
+  describe("the brand and the series of a part", () => {
+    const amd = { id: 1, name: "AMD", slug: "amd" };
+
+    it("have their addresses, without counting the parts", async () => {
+      series.findAll.mockResolvedValue([{ id: 10, name: "Ryzen 5000 Series" }]);
+
+      const part = { brandId: 1, seriesId: 10, series: "Ryzen 5000 Series" };
+      expect(await service.refer(part)).toEqual({
+        brand: amd,
+        series: { id: 10, name: "Ryzen 5000 Series", slug: "ryzen-5000-series" },
+      });
+      expect(query).not.toHaveBeenCalled();
+    });
+
+    it("are null when the part has none, and nothing is read for them", async () => {
+      expect(await service.refer({ brandId: null, seriesId: null, series: null })).toEqual({
+        ...{ brand: null, series: null },
+      });
+      expect(brands.findAll).not.toHaveBeenCalled();
+
+      const part = { brandId: 1, seriesId: null, series: null };
+      expect(await service.refer(part)).toEqual({ brand: amd, series: null });
+      expect(series.findAll).not.toHaveBeenCalled();
+    });
+
+    it("have no address for a series of another brand, which has no page here", async () => {
+      const part = { brandId: 1, seriesId: 99, series: "Core i9" };
+      expect(await service.refer(part)).toEqual({
+        brand: amd,
+        series: { id: 99, name: "Core i9", slug: null },
+      });
+    });
+  });
+
   it("does not find an unknown brand, an unknown series, or one without parts", async () => {
     series.findAll.mockResolvedValue([{ id: 10, name: "Empty series" }]);
     query.mockResolvedValue([]);

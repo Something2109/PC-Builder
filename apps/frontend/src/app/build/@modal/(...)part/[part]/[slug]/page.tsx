@@ -21,7 +21,7 @@ export default async function PartDetailPageModal({
   if (!response.ok) return notFound();
 
   const t = await getT("catalog");
-  const data = (await response.json()) as Part.Model;
+  const data = (await response.json()) as Part.Detail;
 
   return (
     <InterceptedRouteModal title={data.name}>

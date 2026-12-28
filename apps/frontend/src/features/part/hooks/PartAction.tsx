@@ -26,10 +26,10 @@ function createPayload(formData: FormData | null) {
   return RequestPayload;
 }
 
-export default function usePartAction(path: string, defaultValue?: Part.DTO) {
+export default function usePartAction(path: string, defaultValue?: Part.Detail) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
-  const [formValue, save, pending] = useActionState<Part.DTO | undefined, FormData | null>(
+  const [formValue, save, pending] = useActionState<Part.Detail | undefined, FormData | null>(
     async (prev, formData) => {
       let operation = "add";
       if (!prev) operation = formData ? "save" : "delete";
@@ -41,7 +41,7 @@ export default function usePartAction(path: string, defaultValue?: Part.DTO) {
       if (!confirm(`Are you sure you want to ${operation} basic info?`)) return prev;
 
       try {
-        const response = await axiosInstance.request<Part.BasicInfo>(RequestPayload);
+        const response = await axiosInstance.request<Part.Detail>(RequestPayload);
 
         alert(`Successfully ${operation} part info.`);
 

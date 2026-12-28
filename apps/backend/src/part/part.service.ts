@@ -1,11 +1,13 @@
 import { Inject, Injectable } from "@nestjs/common";
 import Part, { Products, Mapping } from "@pc-builder/shared/part";
 
+import { BrandService } from "../brand/brand.service";
 import {
   CRUD_INTERFACE,
   LIST_INTERFACE,
   DatabaseCRUDInterface,
   DatabaseListInterface,
+  StoredPart,
 } from "./interface/database.interface";
 import {
   PARSE_INTERFACE,
@@ -21,7 +23,8 @@ class PartService implements PartServiceInterface {
     @Inject(LIST_INTERFACE)
     private readonly ListService: DatabaseListInterface,
     @Inject(CRUD_INTERFACE)
-    private readonly CRUDService: DatabaseCRUDInterface
+    private readonly CRUDService: DatabaseCRUDInterface,
+    private readonly brandService: BrandService
   ) {}
 
   async list(params: Record<string, string | string[]>, product?: Products) {
@@ -53,7 +56,9 @@ class PartService implements PartServiceInterface {
   }
 
   async create(product: Products, data: Part.DTO) {
-    return await this.CRUDService.create({ ...data, part: product }, Mapping.Info[product]);
+    return await this.toDetail(
+      await this.CRUDService.create({ ...data, part: product }, Mapping.Info[product])
+    );
   }
 
   async get(id: string, product?: Products) {
@@ -63,7 +68,7 @@ class PartService implements PartServiceInterface {
 
     if (product && data.part !== product) return null;
 
-    return data;
+    return await this.toDetail(data);
   }
 
   async set(id: string, product: Products, data: Part.DTO) {
@@ -71,7 +76,8 @@ class PartService implements PartServiceInterface {
 
     if (instance && instance.part !== product) return null;
 
-    return await this.CRUDService.set(id, data, Mapping.Info[product]);
+    const saved = await this.CRUDService.set(id, data, Mapping.Info[product]);
+    return saved && (await this.toDetail(saved));
   }
 
   async delete(id: string, product: Products) {
@@ -81,7 +87,16 @@ class PartService implements PartServiceInterface {
 
     const data = await this.CRUDService.delete(id);
 
-    return data;
+    return data && (await this.toDetail(data));
+  }
+
+  /** What a page needs of a part, so it does not ask for the brand and the series again. */
+  private async toDetail(stored: StoredPart): Promise<Part.Detail> {
+    const references = await this.brandService.refer(stored);
+    // The stored part repeats them, as names, as ids and as relations
+    const { brandId, seriesId, brandRelation, seriesRelation, ...part } = stored as StoredPart &
+      Record<"brandRelation" | "seriesRelation", unknown>;
+    return { ...part, ...references };
   }
 }
 

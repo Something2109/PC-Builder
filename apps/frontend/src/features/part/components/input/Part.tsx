@@ -17,14 +17,14 @@ export default function PartForm({
 }: Readonly<{
   path: string;
   part?: Products;
-  defaultValue?: Part.DTO;
+  defaultValue?: Part.Detail;
   setImageUrl?: (url: string) => void;
 }>) {
   const [formValue, save, pending, error, setError] = usePartAction(path, defaultValue);
 
   const { name, brand, series, code_name, url, launch_date } = formValue ?? {};
 
-  const brandValue = brand ?? "";
+  const brandValue = brand?.name ?? "";
   const [prevBrand, setPrevBrand] = useState(brandValue);
   const [selectedBrand, setSelectedBrand] = useState(brandValue);
 
@@ -55,8 +55,8 @@ export default function PartForm({
 
       {/* 2-Column Grid for specs */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <BrandSelect defaultValue={brand ?? ""} onChange={setSelectedBrand} />
-        <SeriesSelect brand={selectedBrand} defaultValue={series ?? ""} />
+        <BrandSelect defaultValue={brandValue} onChange={setSelectedBrand} />
+        <SeriesSelect brand={selectedBrand} defaultValue={series?.name ?? ""} />
 
         <div className="space-y-2">
           <label htmlFor="code_name" className="text-sm font-bold text-text/70 block">

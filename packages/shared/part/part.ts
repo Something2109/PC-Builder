@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { Primitive } from "../interface";
 import { createDTO, createModel, FilterOptions } from "../utils";
+import { Reference } from "./brand";
 import { InfoType, AttributeType } from "./infer";
 import * as Information from "./info";
 import * as Product from "./product";
@@ -95,6 +96,12 @@ export const Model = createModel(BasicInfo, ["id", "name", "code_name"]).merge(
 );
 
 export type Model = z.infer<typeof Model>;
+
+/** One part as the API gives it. The lists only have the names of the brand and the series. */
+export type Detail = Omit<Model, "brand" | "series"> & {
+  brand: Reference | null;
+  series: Reference | null;
+};
 
 export const DTO = createDTO(BasicInfo.omit({ id: true, slug: true }), ["name", "code_name"]).merge(
   z.object(Information.DTO).partial()

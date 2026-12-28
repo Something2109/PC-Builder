@@ -7,6 +7,7 @@ Prettier, ESLint and TypeScript already check the format, so it is not repeated 
 
 - Pages read their data on the server (`server.ts` of a feature, or the page itself). A client query is for what changes after the page is shown: options, suggestions, admin tables.
 - Components do not call `axiosInstance` or `fetch`. The call is in a hook or in a plain function of the feature.
+- One item from the API has what its page needs: a relation is `{ id, name, slug }`, as `Part.Detail`, so the page does not ask again for a name or an address. A list only has what it shows.
 - One hook for one operation: `useCreateArticle`, `useDeleteArticle`.
 - A query key is declared once, beside the function which reads the data, and used from there to refresh it. Refresh only keys which a query uses.
 - Types come from `@pc-builder/shared`, or from a zod schema with `z.infer`. Do not write the same fields again: use `Pick`, `Omit` or `extend`.
