@@ -4,12 +4,13 @@ import type { ClientTexts } from "@/i18n/messages";
 
 import { Products } from "@pc-builder/shared/part";
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 import { useDebounceValue } from "@/hooks/useDebounce";
 import { useT } from "@/i18n/client";
 import axiosInstance from "@/lib/axios";
-import { DropdownWrapper } from "@/ui/Input";
+import { DropdownWrapper, useActiveOption } from "@/ui/Input";
+import { mergeClass } from "@/ui/mergeClass";
 
 interface Option {
   id: number;
@@ -17,6 +18,12 @@ interface Option {
 }
 
 type SelectOption = Option | string;
+
+/** The id and the name of an option. */
+const readOption = (option: SelectOption): [id: string, name: string] =>
+  typeof option === "object" && option !== null
+    ? [String(option.id), String(option.name)]
+    : [String(option), String(option)];
 
 // Resolves names for initial selected IDs
 function useResolvedNames(attribute: string, defaultValue: string[]) {
@@ -104,6 +111,11 @@ interface ScrollSelectPanelProps {
   context: URLSearchParams;
   selectedIds: string[];
   toggleOption: (id: string, optName: string) => void;
+  /** The name of the list. */
+  label: string;
+  listId: string;
+  /** Close the list, and give the focus back. */
+  onClose: () => void;
 }
 
 // Dropdown Popover Sub-Component
@@ -113,6 +125,9 @@ function ScrollSelectPanel({
   context,
   selectedIds,
   toggleOption,
+  label,
+  listId,
+  onClose,
 }: Readonly<ScrollSelectPanelProps>) {
   const t = useT("part");
   const [searchQuery, setSearchQuery] = useState("");
@@ -125,6 +140,33 @@ function ScrollSelectPanel({
 
   const { options, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading } =
     useInfiniteSelectQuery(product, attribute, context, searchQuery);
+  const { active, activeId, optionId, setActive, target } = useActiveOption(listId, options.length);
+
+  const search = (text: string) => {
+    setSearchQuery(text);
+    setActive(-1);
+  };
+
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    // The list is at the end of the page: the next control is the one after the button
+    if (e.key === "Tab") return onClose();
+
+    if (e.key === "Escape") {
+      // Only the list closes, not the window around it
+      e.stopPropagation();
+      onClose();
+    } else if (e.key === "Enter") {
+      if (active >= 0) toggleOption(...readOption(options[active]));
+    } else {
+      // In a text, these two keys move the cursor
+      const isInText = searchQuery !== "" && (e.key === "Home" || e.key === "End");
+      const next = isInText ? undefined : target(e.key);
+      if (next === undefined) return;
+      setActive(next);
+      if (next === options.length - 1 && hasNextPage && !isFetchingNextPage) fetchNextPage();
+    }
+    e.preventDefault();
+  };
 
   const handleScroll = (e: React.UIEvent<HTMLDivElement>) => {
     const { scrollTop, scrollHeight, clientHeight } = e.currentTarget;
@@ -156,15 +198,27 @@ function ScrollSelectPanel({
         <input
           ref={searchInputRef}
           type="text"
+          role="combobox"
+          aria-label={label}
+          aria-expanded
+          aria-controls={listId}
+          aria-autocomplete="list"
+          aria-activedescendant={activeId}
+          autoComplete="off"
+          onKeyDown={onKeyDown}
           placeholder={t("search")}
           value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
+          onChange={(e) => search(e.target.value)}
           className="w-full bg-transparent border-none text-sm text-text placeholder-text/40 focus:outline-none focus:ring-0 p-0"
         />
         {searchQuery && (
           <button
             type="button"
-            onClick={() => setSearchQuery("")}
+            tabIndex={-1}
+            onClick={() => {
+              search("");
+              searchInputRef.current?.focus({ preventScroll: true });
+            }}
             className="text-text/65 hover:text-text/80 text-sm p-1"
           >
             {t("clear")}
@@ -177,38 +231,51 @@ function ScrollSelectPanel({
         onScroll={handleScroll}
         className="max-h-60 overflow-y-auto p-2 space-y-1 custom-scrollbar"
       >
-        {isLoading && options.length === 0 ? (
-          <div className="py-8 text-center text-sm text-text/65">{t("loadingOptions")}</div>
-        ) : options.length === 0 ? (
-          <div className="py-8 text-center text-sm text-text/65">{t("noOptions")}</div>
-        ) : (
-          options.map((option) => {
-            const optId =
-              typeof option === "object" && option !== null
-                ? (option as unknown as Option).id
-                : option;
-            const optIdStr = String(optId);
-            const optName =
-              typeof option === "object" && option !== null
-                ? (option as unknown as Option).name
-                : option;
-            const isChecked = selectedIds.includes(optIdStr);
+        {options.length === 0 && (
+          <div role="status" className="py-8 text-center text-sm text-text/65">
+            {isLoading ? t("loadingOptions") : t("noOptions")}
+          </div>
+        )}
+        <div
+          id={listId}
+          role="listbox"
+          aria-label={label}
+          aria-multiselectable
+          // The focus stays in the search
+          onMouseDown={(e) => e.preventDefault()}
+          className="space-y-1"
+        >
+          {options.map((option, i) => {
+            const [id, name] = readOption(option);
+            const isChecked = selectedIds.includes(id);
             return (
-              <label
-                key={optIdStr}
-                className="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-card/5 cursor-pointer text-sm text-text transition"
+              <div
+                key={id}
+                id={optionId(i)}
+                role="option"
+                aria-selected={isChecked}
+                onClick={() => {
+                  setActive(i);
+                  toggleOption(id, name);
+                }}
+                className={mergeClass(
+                  "flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-card/5 cursor-pointer text-sm text-text transition",
+                  i === active ? "ring-2 ring-inset ring-accent/60" : ""
+                )}
               >
                 <input
                   type="checkbox"
+                  aria-hidden
+                  tabIndex={-1}
+                  readOnly
                   checked={isChecked}
-                  onChange={() => toggleOption(optIdStr, String(optName))}
-                  className="rounded border-border bg-transparent text-primary focus:ring-primary focus:ring-offset-background"
+                  className="pointer-events-none rounded border-border bg-transparent text-primary"
                 />
-                <span className="truncate">{String(optName)}</span>
-              </label>
+                <span className="truncate">{name}</span>
+              </div>
             );
-          })
-        )}
+          })}
+        </div>
 
         {isFetchingNextPage && (
           <div className="py-2 text-center text-sm text-text/65 flex items-center justify-center gap-2">
@@ -245,6 +312,8 @@ export default function ScrollSelect({
 }: Readonly<ScrollSelectProps>) {
   const t = useT("part");
   const [isOpen, setIsOpen] = useState(false);
+  const listId = useId();
+  const buttonRef = useRef<HTMLButtonElement>(null);
 
   // Extract initial selected IDs directly from the query context (which is always correct)
   const initialSelectedIds = context.getAll(attribute);
@@ -306,7 +375,13 @@ export default function ScrollSelect({
           ))}
           {/* Dropdown Toggle Button */}
           <button
+            ref={buttonRef}
             type="button"
+            aria-haspopup="listbox"
+            aria-expanded={isOpen}
+            aria-label={
+              selectedIds.length > 0 ? `${t(placeholder)}: ${getButtonText()}` : undefined
+            }
             onClick={() => setIsOpen(!isOpen)}
             className="w-full text-left bg-well px-4 py-2.5 rounded-xl text-text flex items-center justify-between text-sm"
           >
@@ -331,6 +406,12 @@ export default function ScrollSelect({
         context={context}
         selectedIds={selectedIds}
         toggleOption={toggleOption}
+        label={t(placeholder)}
+        listId={listId}
+        onClose={() => {
+          setIsOpen(false);
+          buttonRef.current?.focus({ preventScroll: true });
+        }}
       />
     </DropdownWrapper>
   );

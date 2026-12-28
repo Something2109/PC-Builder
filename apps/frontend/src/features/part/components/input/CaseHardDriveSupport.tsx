@@ -116,7 +116,12 @@ function AddRowOptions({
   return (
     <Table.Row>
       <Table.Cell>
-        <OptionSelect ref={FormFactorInput} options={options} required />
+        <OptionSelect
+          aria-label={CaseHardDriveSupport.Label.form_factor}
+          ref={FormFactorInput}
+          options={options}
+          required
+        />
       </Table.Cell>
       <Table.Cell colSpan={2}>
         <Button type="button" className="w-full p-0 border-0" onClick={handleAdd}>

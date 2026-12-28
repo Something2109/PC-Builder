@@ -20,6 +20,7 @@ function LanEthernetInput({ ref }: { ref: RefObject<HTMLInputElement | null> }) 
   return (
     <>
       <OptionSelect
+        aria-label="Speed"
         ref={SpeedRef}
         options={ExternalPorts.Network.Ethernet.Speed.options}
         defaultValue={ExternalPorts.Network.Ethernet.Speed.options[0]}
@@ -27,6 +28,7 @@ function LanEthernetInput({ ref }: { ref: RefObject<HTMLInputElement | null> }) 
         required
       />
       <OptionSelect
+        aria-label="Interface"
         ref={InterfaceRef}
         options={ExternalPorts.Network.Ethernet.Interface.options}
         defaultValue={ExternalPorts.Network.Ethernet.Interface.options[0]}
@@ -67,6 +69,7 @@ const PeripheralInputFields: Record<
     return (
       <>
         <OptionSelect
+          aria-label="Generation"
           ref={GenerationInput}
           options={ExternalPorts.Peripheral.USB.Generation.options}
           defaultValue={ExternalPorts.Peripheral.USB.Generation.options[0]}
@@ -74,6 +77,7 @@ const PeripheralInputFields: Record<
           required
         />
         <OptionSelect
+          aria-label="Connector"
           ref={ConnectorInput}
           options={ExternalPorts.Peripheral.USB.Connector.options}
           defaultValue={ExternalPorts.Peripheral.USB.Connector.options[0]}
@@ -96,6 +100,7 @@ const PeripheralInputFields: Record<
     return (
       <>
         <OptionSelect
+          aria-label="Port"
           options={ExternalPorts.Peripheral.PS2.Port.options}
           defaultValue={ExternalPorts.Peripheral.PS2.Port.options[0]}
           onChange={onChange}
@@ -130,6 +135,7 @@ const DisplayInputFields: Record<
       <>
         {"HDMI "}
         <OptionSelect
+          aria-label="Version"
           ref={VersionRef}
           options={ExternalPorts.Display.HDMI.Version.options}
           defaultValue={ExternalPorts.Display.HDMI.Version.options[0]}
@@ -137,6 +143,7 @@ const DisplayInputFields: Record<
           required
         />
         <OptionSelect
+          aria-label="Connector"
           ref={ConnectorRef}
           options={ExternalPorts.Display.HDMI.Connector.options}
           defaultValue={ExternalPorts.Display.HDMI.Connector.options[0]}
@@ -160,6 +167,7 @@ const DisplayInputFields: Record<
       <>
         {"DisplayPort "}
         <OptionSelect
+          aria-label="Version"
           options={ExternalPorts.Display.DisplayPort.Version.options}
           defaultValue={ExternalPorts.Display.DisplayPort.Version.options[0]}
           onChange={onChange}
@@ -172,6 +180,7 @@ const DisplayInputFields: Record<
   DVI: ({ ref }) => (
     <>
       <OptionSelect
+        aria-label="DVI"
         options={ExternalPorts.Display.DVI.options}
         defaultValue={ExternalPorts.Display.DVI.options[0]}
         onChange={(e) => (ref.current!.value = e.target.value)}
@@ -183,6 +192,7 @@ const DisplayInputFields: Record<
   VGA: ({ ref }) => (
     <>
       <OptionSelect
+        aria-label="VGA"
         options={ExternalPorts.Display.VGA.options}
         defaultValue={ExternalPorts.Display.VGA.options[0]}
         onChange={(e) => (ref.current!.value = e.target.value)}
@@ -209,6 +219,7 @@ const AudioInputFields: Record<
     return (
       <>
         <OptionSelect
+          aria-label="Port"
           options={ExternalPorts.Audio.HDAudio.Port.options}
           defaultValue={ExternalPorts.Audio.HDAudio.Port.options[0]}
           onChange={onChange}
@@ -231,6 +242,7 @@ const AudioInputFields: Record<
     return (
       <>
         <OptionSelect
+          aria-label="Interface"
           options={ExternalPorts.Audio.SPDIF.Interface.options}
           defaultValue={ExternalPorts.Audio.SPDIF.Interface.options[0]}
           onChange={onChange}
@@ -254,6 +266,7 @@ const InteractionInputField: Record<
     return (
       <>
         <OptionSelect
+          aria-label="Button"
           options={ExternalPorts.Interaction.Button.options}
           defaultValue={defaultValue}
           onChange={onChange}

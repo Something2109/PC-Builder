@@ -115,7 +115,12 @@ function Component({
               {options.length > 0 && (
                 <Table.Row>
                   <Table.Cell>
-                    <OptionSelect ref={ConnectorInput} options={options} required />
+                    <OptionSelect
+                      aria-label={CPUMemory.Label.type}
+                      ref={ConnectorInput}
+                      options={options}
+                      required
+                    />
                   </Table.Cell>
                   <Table.Cell colSpan={4}>
                     <Button type="button" className="w-full p-0 border-0" onClick={add}>
