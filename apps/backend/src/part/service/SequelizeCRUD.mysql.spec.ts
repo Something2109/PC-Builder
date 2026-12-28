@@ -53,4 +53,23 @@ describeOnMySQL("The brand and the series of a part", () => {
     // A series is of a brand: it goes with it
     expect(await save({ brand: null })).toEqual([null, null]);
   });
+
+  it("are saved when only they are filled by an import", async () => {
+    const { fillPart } = require("./fill");
+    const name = "CPU without a brand";
+    id = (await service.create({ part: Products.CPU, name, code_name: name })).id;
+
+    const result = await fillPart(id, { brand: "Intel", series: "Core i9" }, [], true);
+
+    expect(result.filled).toEqual(["brand", "series"]);
+    const saved = await service.get(id);
+    expect([saved!.brand, saved!.series]).toEqual(["Intel", "Core i9"]);
+  });
+
+  it("are emptied with the link, the image and the date", async () => {
+    const values = { url: "https://x.example/a", image_url: "/a.png", launch_date: new Date(0) };
+    await service.set(id, values as never);
+    await service.set(id, { url: null, image_url: null, launch_date: null } as never);
+    expect(await service.get(id)).toMatchObject({ url: null, image_url: null, launch_date: null });
+  });
 });

@@ -90,7 +90,9 @@ export async function fillPart(
   if (!instance) throw new Error(`No part with the id ${id}`);
 
   fillRow(instance, part as Record<string, unknown>, BASIC, "", result, overwrite);
-  if (save && instance.changed()) await instance.save({ transaction });
+  // The brand and the series are names here, which `changed` does not see
+  const isChanged = result.filled.length + result.replaced.length > 0;
+  if (save && isChanged) await instance.save({ transaction });
 
   for (const info of infos) {
     const given = part[info];
