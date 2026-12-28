@@ -195,26 +195,38 @@ export default class PartInformation extends Model implements Part.Model {
   static async normalizeBrandAndSeries(instance: PartInformation, options: any) {
     const transaction = options?.transaction;
 
-    // 1. Resolve Brand
-    if (instance._tempBrand) {
-      const [brandRecord] = await BrandModel.findOrCreate({
-        where: { name: instance._tempBrand },
-        defaults: { name: instance._tempBrand },
-        transaction,
-      });
-      instance.brandId = brandRecord.id;
-      instance._tempBrand = null;
+    // A name which is not given changes nothing, and an empty one takes the brand or series away
+    const { _tempBrand: brand, _tempSeries: series } = instance;
+    instance._tempBrand = undefined;
+    instance._tempSeries = undefined;
+
+    if (brand !== undefined) {
+      const oldId = instance.brandId;
+      if (brand) {
+        const [record] = await BrandModel.findOrCreate({
+          where: { name: brand },
+          defaults: { name: brand },
+          transaction,
+        });
+        instance.brandId = record.id;
+      } else {
+        instance.brandId = null;
+      }
+      // A series is of one brand
+      if (instance.brandId !== oldId) instance.seriesId = null;
     }
 
-    // 2. Resolve Series
-    if (instance._tempSeries && instance.brandId) {
-      const [seriesRecord] = await SeriesModel.findOrCreate({
-        where: { name: instance._tempSeries, brandId: instance.brandId },
-        defaults: { name: instance._tempSeries, brandId: instance.brandId },
-        transaction,
-      });
-      instance.seriesId = seriesRecord.id;
-      instance._tempSeries = null;
+    if (series !== undefined) {
+      if (series && instance.brandId) {
+        const [record] = await SeriesModel.findOrCreate({
+          where: { name: series, brandId: instance.brandId },
+          defaults: { name: series, brandId: instance.brandId },
+          transaction,
+        });
+        instance.seriesId = record.id;
+      } else {
+        instance.seriesId = null;
+      }
     }
   }
 
