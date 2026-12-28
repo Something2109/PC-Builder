@@ -1,3 +1,5 @@
+Read [CONVENTIONS.md](./CONVENTIONS.md) before writing code here.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know
