@@ -28,7 +28,7 @@ export async function ArticleIndex({
   description: ReactNode;
   articles: Summary[];
   drafts?: Summary[];
-  paging: Omit<ComponentProps<typeof ServerTablePagination>, "query" | "entryLabel">;
+  paging: Omit<ComponentProps<typeof ServerTablePagination>, "entryLabel">;
   newHref?: string;
   empty?: Pick<ComponentProps<typeof EmptyState>, "title" | "description" | "actionLabel">;
 }>) {
@@ -60,7 +60,7 @@ export async function ArticleIndex({
         />
       )}
 
-      {isPaged && <ServerTablePagination {...paging} query="" entryLabel={t("articles")} />}
+      {isPaged && <ServerTablePagination {...paging} entryLabel={t("articles")} />}
 
       {drafts.length > 0 && (
         <section className="space-y-4">

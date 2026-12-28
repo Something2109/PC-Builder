@@ -1,9 +1,12 @@
 import type { Metadata } from "next";
 
 import Part from "@pc-builder/shared/part";
+import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
 import { ServerTablePagination } from "@/components/ui/Table";
+import { ArticleSection } from "@/features/article/ArticleSection";
+import { searchArticles } from "@/features/article/server";
 import { NoResults } from "@/features/part/components/catalog/NoResults";
 import PartPanel from "@/features/part/components/catalog/PartPanel";
 import { findPages } from "@/features/search/server";
@@ -46,9 +49,10 @@ export default async function Page({
   params.delete("limit");
   const query = params.toString();
 
-  const [response, pages] = await Promise.all([
+  const [response, pages, articles] = await Promise.all([
     fetch(getBackendUrl(`/api/part?${query}&page=${page}&limit=${limit}`)),
     page === 1 ? findPages(search) : [],
+    searchArticles(page === 1 ? search : ""),
   ]);
 
   if (!response.ok) return notFound();
@@ -65,7 +69,18 @@ export default async function Page({
     <div className="w-full space-y-6">
       <PageHeader
         title={search ? t("resultsFor", { search }) : t("search")}
-        description={t("resultCount", { count: data.total })}
+        description={
+          <>
+            {(data.total > 0 || articles.total === 0) && t("resultCount", { count: data.total })}
+            {data.total > 0 && articles.total > 0 && " · "}
+            {articles.total > 0 && (
+              // The articles are below a long list of parts.
+              <a href="#articles" className="text-accent-link hover:underline">
+                {t("articleCount", { count: articles.total })}
+              </a>
+            )}
+          </>
+        }
       />
       <div className="max-w-2xl">
         <SearchBar key={search} q={search} />
@@ -88,7 +103,7 @@ export default async function Page({
           ))}
         </ul>
       )}
-      {data.total === 0 && pages.length === 0 && <NoResults search={search} />}
+      {data.total + pages.length + articles.total === 0 && <NoResults search={search} />}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-5">
         {data.list.map((item) => (
           <PartPanel item={item} key={item.id} />
@@ -101,6 +116,23 @@ export default async function Page({
         pageSize={limit}
         total={data.total}
         entryLabel={t("results")}
+      />
+      <ArticleSection
+        id="articles"
+        title={t("articles")}
+        articles={articles.list}
+        action={
+          articles.total > articles.list.length && (
+            <Link
+              href={`/article?${new URLSearchParams({ q: search.trim() })}`}
+              className="shrink-0 text-sm font-semibold text-accent-link hover:underline"
+            >
+              {t("seeAll")}
+              <span className="sr-only"> {t("articleCount", { count: articles.total })}</span>{" "}
+              &rarr;
+            </Link>
+          )
+        }
       />
     </div>
   );

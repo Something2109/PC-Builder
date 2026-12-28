@@ -3,8 +3,10 @@ import type { Metadata } from "next";
 import { Product } from "@pc-builder/shared/part";
 import { Roles } from "@pc-builder/shared/user";
 import { notFound, redirect } from "next/navigation";
+import { Suspense } from "react";
 
 import { ServerTablePagination } from "@/components/ui/Table";
+import { PartArticles } from "@/features/article/PartArticles";
 import { Guard } from "@/features/auth";
 import CompareBar from "@/features/compare/components/CompareBar";
 import CompareTable from "@/features/compare/components/CompareTable";
@@ -105,6 +107,12 @@ export default async function PartListPage({
           entryLabel={t("items")}
         />
       </SidebarLayout>
+
+      {page === 1 && !query && (
+        <Suspense fallback={null}>
+          <PartArticles part={part} />
+        </Suspense>
+      )}
 
       <CompareBar part={part} />
     </div>

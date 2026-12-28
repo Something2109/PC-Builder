@@ -186,3 +186,11 @@ export const ArticleDtoSchema = ArticleBasicInfoSchema.extend({
 });
 
 export type ArticleDto = z.infer<typeof ArticleDtoSchema>;
+
+/** The changes of an article. */
+export const ArticleUpdateSchema = ArticleDtoSchema.extend({
+  /** When the article which was changed had been saved: a later one must not be overwritten. */
+  updatedAt: z.coerce.date().optional(),
+});
+
+export type ArticleUpdate = z.infer<typeof ArticleUpdateSchema>;

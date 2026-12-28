@@ -1,6 +1,9 @@
-import { Article, ArticleStatus } from "@pc-builder/shared/article";
-import { render, screen } from "@testing-library/react";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { Article, ArticleStatus, ContentName } from "@pc-builder/shared/article";
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { I18nProvider } from "@/i18n/client";
+import { messagesOf } from "@/i18n/messages";
 
 import { ArticleComponent } from "./Article";
 import { ArticleLink } from "./ArticleLink";
@@ -26,8 +29,21 @@ const article = (values: Partial<Article> = {}): Article => ({
   ...values,
 });
 
-beforeAll(() => {
-  vi.stubGlobal("IntersectionObserver", vi.fn());
+const observe = vi.fn();
+
+beforeEach(() => {
+  observe.mockClear();
+  vi.stubGlobal(
+    "IntersectionObserver",
+    class {
+      observe = observe;
+      disconnect = vi.fn();
+    }
+  );
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
 });
 
 describe.each([
@@ -54,10 +70,103 @@ describe.each([
     rerender(draw({ publishedAt: null }));
     expect(screen.getByText(/Feb(ruary)? 12, 2025/)).toBeInTheDocument();
   });
+
+  it("gives the day it is in Vietnam, also on a server in UTC", () => {
+    vi.stubEnv("TZ", "UTC");
+    render(draw({ publishedAt: new Date("2026-12-27T18:32:20Z") }));
+
+    expect(screen.getByText(/Dec(ember)? 28, 2026/)).toBeInTheDocument();
+  });
+
+  it("names the products, and shows an unknown code as it is", () => {
+    render(draw({ part: ["graphic_card", "toString"] }));
+
+    expect(screen.getByText("Graphic Card")).toBeInTheDocument();
+    expect(screen.getByText("toString")).toBeInTheDocument();
+    expect(screen.queryByText("graphic_card")).toBeNull();
+  });
+
+  it("names the products in the language of the reader", () => {
+    render(
+      <I18nProvider locale="vi" messages={messagesOf("vi")}>
+        {draw({ part: ["graphic_card"] })}
+      </I18nProvider>
+    );
+
+    expect(screen.getByText("Card đồ họa")).toBeInTheDocument();
+  });
 });
 
 it("does not cut the icon at the edge of the cover", () => {
   render(<ArticleComponent article={article({ icon: "🩺" })} />);
 
   expect(screen.getByText("🩺").closest(".overflow-hidden")).toBeNull();
+});
+
+describe("the contents of an article", () => {
+  const withSections = article({
+    content: [
+      {
+        id: "first",
+        type: ContentName.Section,
+        title: "First",
+        content: [{ id: "nested", type: ContentName.Section, title: "Nested", content: [] }],
+      },
+    ],
+  });
+
+  const getFolded = (container: HTMLElement) => container.querySelector("details")!;
+
+  it("are folded above the body on small screens, and beside it on large ones", () => {
+    const { container } = render(<ArticleComponent article={withSections} />);
+    const folded = getFolded(container);
+
+    expect(folded).not.toHaveAttribute("open");
+    expect(folded).toHaveClass("lg:hidden");
+    expect(within(folded).getByText("Table of Contents")).toBeInTheDocument();
+    expect(
+      folded.compareDocumentPosition(container.querySelector("#first")!) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+
+    const lists = [...container.querySelectorAll("nav")];
+    expect(lists).toHaveLength(2);
+    for (const list of lists) {
+      const links = [...list.querySelectorAll("a")];
+      expect(links.map((link) => link.getAttribute("href"))).toEqual(["#first", "#nested"]);
+      expect(links[1]).toHaveClass("pl-8");
+    }
+    expect(lists[1].closest(".hidden")).toHaveClass("lg:block");
+  });
+
+  it("have links which are tall enough for a finger on small screens only", () => {
+    const { container } = render(<ArticleComponent article={withSections} />);
+    const [folded, beside] = container.querySelectorAll("nav");
+
+    for (const link of folded.querySelectorAll("a")) expect(link).toHaveClass("min-h-11");
+    for (const link of beside.querySelectorAll("a")) expect(link).not.toHaveClass("min-h-11");
+  });
+
+  it("fold again when a link is followed", () => {
+    const { container } = render(<ArticleComponent article={withSections} />);
+    const folded = getFolded(container);
+    folded.open = true;
+
+    fireEvent.click(folded.querySelector("a")!);
+
+    expect(folded.open).toBe(false);
+  });
+
+  it("are left out when there is no section", () => {
+    const { container } = render(<ArticleComponent article={article()} />);
+
+    expect(container.querySelector("details, nav")).toBeNull();
+  });
+
+  it("are watched once, not again on every render", () => {
+    const { rerender } = render(<ArticleComponent article={withSections} />);
+    rerender(<ArticleComponent article={{ ...withSections }} />);
+
+    expect(observe).toHaveBeenCalledTimes(2);
+  });
 });

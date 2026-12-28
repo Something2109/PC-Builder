@@ -11,7 +11,13 @@ import {
   Query,
 } from "@nestjs/common";
 import * as API from "@pc-builder/shared/API";
-import { ArticleDto, ArticleDtoSchema, ArticleStatus } from "@pc-builder/shared/article";
+import {
+  ArticleDto,
+  ArticleDtoSchema,
+  ArticleStatus,
+  ArticleUpdate,
+  ArticleUpdateSchema,
+} from "@pc-builder/shared/article";
 import { EditorRoles } from "@pc-builder/shared/user";
 import { UserService } from "src/user/user.service";
 import { AuthSession, AuthUser, Role } from "src/utils/role/role.decorator";
@@ -21,7 +27,7 @@ import { QueryFilterPipe, ArticleFilter } from "./article.pipe";
 import { ArticleService } from "./services/article.service";
 
 const CreateValidator = new ZodValidationPipe(ArticleDtoSchema);
-const UpdateValidator = new ZodValidationPipe(ArticleDtoSchema);
+const UpdateValidator = new ZodValidationPipe(ArticleUpdateSchema);
 const QueryValidator = new QueryFilterPipe();
 
 /** How many related articles are given. */
@@ -80,7 +86,7 @@ export class ArticleController {
   // RESTful PUT endpoint
   @Role(...EditorRoles)
   @Put(":id")
-  async updateArticle(@Param("id") id: string, @Body(UpdateValidator) dto: ArticleDto) {
+  async updateArticle(@Param("id") id: string, @Body(UpdateValidator) dto: ArticleUpdate) {
     const result = await this.articleService.update(id, dto);
 
     if (!result) {
@@ -92,7 +98,7 @@ export class ArticleController {
   // Legacy POST endpoint for backward compatibility with frontend forms
   @Role(...EditorRoles)
   @Post(":id")
-  async legacyUpdateArticle(@Param("id") id: string, @Body(UpdateValidator) dto: ArticleDto) {
+  async legacyUpdateArticle(@Param("id") id: string, @Body(UpdateValidator) dto: ArticleUpdate) {
     const result = await this.articleService.update(id, dto);
 
     if (!result) {

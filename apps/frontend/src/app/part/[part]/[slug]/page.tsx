@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 
 import { Products, Mapping, Product } from "@pc-builder/shared/part";
 import { notFound } from "next/navigation";
-import React from "react";
+import React, { Suspense } from "react";
 
+import { PartArticles } from "@/features/article/PartArticles";
 import { getBrandLinks } from "@/features/brand/server";
 import CompareBar from "@/features/compare/components/CompareBar";
 import CompareButton from "@/features/compare/components/CompareButton";
@@ -80,6 +81,10 @@ export default async function PartDetailPage({ params }: { params: Params }) {
           </div>
         </div>
       </div>
+
+      <Suspense fallback={null}>
+        <PartArticles part={part} />
+      </Suspense>
 
       <CompareBar part={part} />
     </div>

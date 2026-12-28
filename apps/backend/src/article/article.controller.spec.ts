@@ -1,4 +1,5 @@
-import { ForbiddenException, NotFoundException } from "@nestjs/common";
+import { ForbiddenException, NotFoundException, PipeTransform } from "@nestjs/common";
+import { ROUTE_ARGS_METADATA } from "@nestjs/common/constants";
 import { Session, Tokens } from "@pc-builder/shared/API";
 import { ArticleDto, ArticleDtoSchema, ArticleStatus } from "@pc-builder/shared/article";
 import { Roles } from "@pc-builder/shared/user";
@@ -60,6 +61,23 @@ describe("ArticleController access to unpublished articles", () => {
     expect(userService.getDisplayName).toHaveBeenCalledWith("user-id");
     expect(articleService.create).toHaveBeenCalledWith(dto, "Lan Anh");
   });
+
+  it.each(["updateArticle", "legacyUpdateArticle"])(
+    "gives %s the time of the version which was changed",
+    (method) => {
+      const args: { pipes: PipeTransform[] }[] = Object.values(
+        Reflect.getMetadata(ROUTE_ARGS_METADATA, ArticleController, method)
+      );
+      const [pipe] = args.flatMap(({ pipes }) => pipes);
+      const body = { title: "Title", standfirst: "", content: [] };
+      const updatedAt = "2026-01-01T00:00:00.000Z";
+
+      expect(pipe.transform({ ...body, updatedAt }, { type: "body" })).toMatchObject({
+        updatedAt: new Date(updatedAt),
+      });
+      expect(pipe.transform(body, { type: "body" })).not.toHaveProperty("updatedAt");
+    }
+  );
 
   describe("get", () => {
     it("ignores the preview of an anonymous user", async () => {

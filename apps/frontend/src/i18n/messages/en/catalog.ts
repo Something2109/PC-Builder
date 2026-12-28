@@ -33,6 +33,14 @@ export default {
   tipModel: "Search for the model alone, as “5600X” or “B550”.",
   tipCategory: "Or browse a category and filter it by brand, socket and more.",
 
+  articles: "Articles",
+  articleCount: { one: "{count} article", other: "{count} articles" },
+  allArticles: "All articles",
+  articlesFor: "Articles for “{search}”",
+  articlesAbout: "Articles about {product}",
+  noArticle: "No article matches “{search}”",
+  noArticleText: "Check the spelling, or use fewer words.",
+
   brand: "Brand: {brand}",
   details: "Details",
 

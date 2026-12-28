@@ -6,22 +6,27 @@ import {
   ArticleBasicInfo,
   ArticleDto,
   ArticleBasicInfoSchema,
+  Content,
 } from "@pc-builder/shared/article";
 import { Name as ProductName, Label as ProductLabel } from "@pc-builder/shared/part/product";
 import { useForm } from "@tanstack/react-form";
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState, useSyncExternalStore } from "react";
 
+import { useAuth } from "@/features/auth/hooks/useAuth";
 import { useLeaveWarning } from "@/hooks/useLeaveWarning";
 import { AutoGrowingTextArea } from "@/ui/Input";
 import { GenericItemTreeStore } from "@/utils/tree";
 
+import { useAutosave } from "../../hooks/useAutosave";
 import {
   ArticleTreeItemData,
   mapContentToTreeNodes,
   mapTreeNodesToContent,
 } from "../../utils/articleTreeMapper";
+import { clearLocalDraft, loadLocalDraft, storeLocalDraft } from "../../utils/localDraft";
 import { ChoiceGroup, CoverInput, EmojiInput, SubmitBar, TopicInput } from "../form/";
 import { ContentListInput } from "../input";
+import { RestoreBar } from "./RestoreBar";
 
 const extractArticleBasicInfo = (article: Article) => {
   const info: ArticleBasicInfo = {
@@ -40,7 +45,8 @@ interface EditableArticleProps {
   article: Article;
   isNew?: boolean;
   onSubmit: (payload: ArticleDto) => Promise<void>;
-  onDelete?: () => Promise<void>;
+  /** @returns Whether it is deleted: the user can still say no. */
+  onDelete?: () => Promise<boolean>;
   isSaving: boolean;
 }
 
@@ -49,22 +55,95 @@ const PRODUCT_OPTIONS = Object.values(ProductName).map((value) => ({
   value,
 }));
 
-function EditableArticle({
+/** What is in the editor. */
+type Written = { info: ArticleBasicInfo; content: Content[] };
+
+const toText = ({ info, content }: Written) => JSON.stringify([info, content]);
+
+const noChange = () => () => {};
+const inTheBrowser = () => true;
+const onTheServer = () => false;
+
+/** The editor, which first offers the changes kept in this browser. */
+function EditableArticle(props: EditableArticleProps) {
+  const { article } = props;
+  const userId = useAuth()?.id ?? "";
+
+  const [saved] = useState<Written>(() => ({
+    info: extractArticleBasicInfo(article),
+    // As the tree gives it, to be compared with
+    content: mapTreeNodesToContent(mapContentToTreeNodes(article.content)),
+  }));
+  const [start, setStart] = useState(saved);
+  const [isAnswered, setIsAnswered] = useState(false);
+
+  // Only the browser has it: read after hydration, or the page would differ from the server.
+  const inBrowser = useSyncExternalStore(noChange, inTheBrowser, onTheServer);
+  const kept = useMemo(() => {
+    const draft = inBrowser ? loadLocalDraft(userId, article.id) : null;
+    return draft && toText(draft) !== toText(saved) ? draft : null;
+  }, [inBrowser, userId, article.id, saved]);
+  const offer = isAnswered ? null : kept;
+
+  return (
+    <>
+      {offer && (
+        <RestoreBar
+          savedAt={offer.savedAt}
+          isOutdated={
+            !!article.updatedAt &&
+            offer.updatedAt?.getTime() !== new Date(article.updatedAt).getTime()
+          }
+          onRestore={() => {
+            setStart(offer);
+            setIsAnswered(true);
+          }}
+          onDiscard={() => {
+            clearLocalDraft(userId, article.id);
+            setIsAnswered(true);
+          }}
+        />
+      )}
+      <Editor
+        key={start === saved ? "saved" : "restored"}
+        {...props}
+        userId={userId}
+        start={start}
+        savedText={toText(saved)}
+        // Not over the changes which are still offered
+        isAutosaved={inBrowser && !offer}
+      />
+    </>
+  );
+}
+
+interface EditorProps extends EditableArticleProps {
+  userId: string;
+  start: Written;
+  savedText: string;
+  isAutosaved: boolean;
+}
+
+function Editor({
   article,
   isNew = false,
   onSubmit,
   onDelete,
   isSaving,
-}: EditableArticleProps) {
+  userId,
+  start,
+  savedText,
+  isAutosaved,
+}: EditorProps) {
   const submitStatusRef = useRef<ArticleStatus>(ArticleStatus.Draft);
 
   const store = useMemo(() => {
-    const nodes = mapContentToTreeNodes(article.content);
+    const nodes = mapContentToTreeNodes(start.content);
     return new GenericItemTreeStore<ArticleTreeItemData>(nodes);
-  }, [article.content]); // Only once per component mount session
+  }, [start.content]); // Only once per component mount session
 
   const form = useForm({
-    defaultValues: extractArticleBasicInfo(article),
+    defaultValues: start.info,
     validators: {
       onChange: ({ value }) => {
         const res = ArticleBasicInfoSchema.safeParse(value);
@@ -88,14 +167,35 @@ function EditableArticle({
         content,
         status: submitStatus,
       };
-      await onSubmit(payload);
+      try {
+        await onSubmit(payload);
+      } catch {
+        // The user is told already. The changes stay here, and in the browser.
+        return;
+      }
+      finish();
     },
   });
 
-  const snapshot = (info: ArticleBasicInfo) =>
-    JSON.stringify([info, mapTreeNodesToContent(store.tree.children)]);
-  const [saved] = useState(() => snapshot(extractArticleBasicInfo(article)));
-  const canLeave = useLeaveWarning(() => !isSaving && snapshot(form.state.values) !== saved);
+  const getWritten = (): Written => ({
+    info: form.state.values,
+    content: mapTreeNodesToContent(store.tree.children),
+  });
+  const canLeave = useLeaveWarning(() => !isSaving && toText(getWritten()) !== savedText);
+  const finish = useAutosave({
+    enabled: isAutosaved,
+    snapshot: () => toText(getWritten()),
+    saved: savedText,
+    keep: () => {
+      const { updatedAt } = article;
+      storeLocalDraft(userId, article.id, {
+        ...getWritten(),
+        savedAt: new Date(),
+        updatedAt: updatedAt && new Date(updatedAt),
+      });
+    },
+    forget: () => clearLocalDraft(userId, article.id),
+  });
 
   const canvasRef = useRef<HTMLDivElement>(null);
 
@@ -224,7 +324,7 @@ function EditableArticle({
             title={title}
             status={isNew ? undefined : article.status}
             isSaving={isSaving}
-            onDelete={onDelete}
+            onDelete={onDelete && (async () => void ((await onDelete()) && finish()))}
             canLeave={canLeave}
             onSubmit={handleSubmit}
           />

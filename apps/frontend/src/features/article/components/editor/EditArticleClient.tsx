@@ -19,12 +19,14 @@ export function EditArticleClient({ article }: EditArticleClientProps) {
   const isSaving = isUpdating || isDeleting;
 
   const handleSubmit = async (payload: ArticleDto) => {
-    await updateArticle({ id: article.id, payload });
+    const { updatedAt } = article;
+    await updateArticle({ id: article.id, payload: { ...payload, updatedAt } });
   };
 
   const handleDelete = async () => {
-    if (!confirm("Are you sure you want to delete this article?")) return;
+    if (!confirm("Are you sure you want to delete this article?")) return false;
     await deleteArticle(article.id);
+    return true;
   };
 
   return (

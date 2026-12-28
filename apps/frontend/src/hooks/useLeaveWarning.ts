@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef } from "react";
 
-const MESSAGE = "Leave without saving? Your changes will be lost.";
+const MESSAGE = "Leave without saving? Your changes are only kept in this browser.";
 
 /**
  * Ask before the page is closed, or left by one of its links, while there are changes to lose.
