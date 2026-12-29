@@ -30,8 +30,7 @@ export default function usePartAction(path: string, defaultValue?: Part.Detail) 
   const [error, setError] = useState<string | null>(null);
   const [formValue, save, pending] = useActionState<Part.Detail | undefined, FormData | null>(
     async (prev, formData) => {
-      let operation = "add";
-      if (!prev) operation = formData ? "save" : "delete";
+      const operation = !prev ? "add" : formData ? "save" : "delete";
 
       const targetPath = path.startsWith("/api") ? path.substring("/api".length) : path;
       const RequestPayload = { ...createPayload(formData), url: targetPath };
