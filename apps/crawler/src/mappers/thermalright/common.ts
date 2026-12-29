@@ -67,6 +67,8 @@ export function thermalrightSeries(
     .split(",")
     .map((part) => part.trim().toLowerCase())
     .find((part) => part && !GENERIC_SLUGS.has(part) && !part.endsWith("archive"));
+  // The coolers with a screen are one line, the word before it is the model of the screen
+  if (slug?.endsWith("-vision")) return "Vision";
   if (slug) return formatSlug(slug);
   // The AIOs of the archive only name their line in the model
   if (/\bFrozen Notte\b/i.test(model)) return "Frozen Notte";

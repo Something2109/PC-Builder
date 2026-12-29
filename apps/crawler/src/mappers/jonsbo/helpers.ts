@@ -8,16 +8,9 @@ const LINES: readonly LineRule[] = [
   [/\bJELLYFISH\b/i, "JELLYFISH"],
   [/\bPISA\b/i, "PISA"],
   [/\bEclipse\b/i, "Eclipse"],
-  [
-    /^([A-Za-z]+)[-\s]?\d/,
-    ([, letters]) => {
-      const upper = letters.toUpperCase();
-      return upper.length === 1 ? `${upper} Series` : upper;
-    },
-  ],
 ];
 
-/** The broad product line of a Jonsbo model name. */
+/** The product line a Jonsbo model names. The letters before the number of a model are not one. */
 export const jonsboSeries = (model: string) => productLine(model, LINES);
 
 /** The value of the first key that matches, with plain signs in place of the full-width ones. */

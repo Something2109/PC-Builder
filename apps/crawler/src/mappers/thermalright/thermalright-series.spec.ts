@@ -24,7 +24,7 @@ describe("Thermalright series", () => {
     ["hr, single-tower-cooling", "HR-02 Plus", Products.COOLER, "HR"],
     ["aro-series, single-tower-cooling", "ARO-M14G", Products.COOLER, "ARO"],
     ["frozen-warframe, hydro-cooling", "Frozen Warframe 360", Products.AIO, "Frozen Warframe"],
-    ["hydro-cooling, levita-vision", "Levita Vision 360", Products.AIO, "Levita Vision"],
+    ["hydro-cooling, levita-vision", "Levita Vision 360", Products.AIO, "Vision"],
     ["system-fan, fan-tl-c", "TL-C12C", Products.FAN, "TL-C"],
     ["system-fan, fan-tl-rs", "TL-RS12", Products.FAN, "TL-RS"],
     ["system-fan, fan-tl", "TL-8015W", Products.FAN, "TL"],

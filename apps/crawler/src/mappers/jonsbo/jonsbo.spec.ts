@@ -57,7 +57,6 @@ describe("Jonsbo cases", () => {
       brand: "Jonsbo",
       name: "Jonsbo D41 MESH Black",
       code_name: "D41 MESH Black",
-      series: "D Series",
       url: `${page}D41MESHBlack.html`,
       image_url: img,
       case_spec: {
