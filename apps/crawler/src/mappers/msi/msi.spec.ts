@@ -74,7 +74,14 @@ describe("MSI coolers", () => {
           { socket: "AM5" },
           { socket: "AM4" },
         ],
-        pump_spec: { wattage: 4, power_connector: "SATA", control_connector: "4 pin" },
+        pump_spec: {
+          wattage: 4,
+          width: 95,
+          length: 95,
+          height: 83.53,
+          power_connector: "SATA",
+          control_connector: "4 pin",
+        },
         radiator_spec: {
           form_factor: "280",
           width: 143,
@@ -142,7 +149,13 @@ describe("MSI coolers", () => {
           { socket: "AM5" },
           { socket: "AM4" },
         ],
-        pump_spec: { wattage: 6, control_connector: "4 pin" },
+        pump_spec: {
+          wattage: 6,
+          width: 69.1,
+          length: 74,
+          height: 62.45,
+          control_connector: "4 pin",
+        },
         radiator_spec: {
           form_factor: "360",
           width: 120,
@@ -177,7 +190,13 @@ describe("MSI coolers", () => {
           { socket: "AM5" },
           { socket: "AM4" },
         ],
-        pump_spec: { wattage: 6, control_connector: "4 pin" },
+        pump_spec: {
+          wattage: 6,
+          width: 69.1,
+          length: 74,
+          height: 62.45,
+          control_connector: "4 pin",
+        },
         radiator_spec: {
           form_factor: "360",
           width: 120,
@@ -565,6 +584,7 @@ describe("MSI power supplies", () => {
           width: 150,
           length: 160,
           height: 86,
+          form_factor: "ATX PS/2",
           modular: "Full-Modular",
         },
         psu_connector: [

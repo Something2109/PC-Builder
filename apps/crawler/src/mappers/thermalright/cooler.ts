@@ -27,6 +27,15 @@ const Cooler: MapperSource = {
     const whole = size(text);
     if (text && !whole.height) context.issue(Infos.RADIATOR_SPEC, "unknown size", text);
 
+    // The size of some coolers is the one of the heatsink alone, the text has the one with the fan
+    const intro = [record.text("Intro"), record.text("Fan - Intro")].join("\n");
+    const total = Number(
+      intro.match(
+        /total height (?:is )?(?:only |of )?(\d+(?:\.\d+)?)\s?mm(?:\s*\([^)]*\))?,? including/i
+      )?.[1]
+    );
+    if (whole.height && total > whole.height) whole.height = total;
+
     return {
       ...part,
       [Infos.RADIATOR_SPEC]: whole,

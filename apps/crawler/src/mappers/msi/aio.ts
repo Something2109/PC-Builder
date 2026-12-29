@@ -2,7 +2,7 @@ import { FormFactor, InternalConnectors } from "@pc-builder/shared/interface";
 import { Infos, Products } from "@pc-builder/shared/part";
 
 import { RecordReader } from "../core/reader";
-import { MapperSource } from "../core/types";
+import { MapContext, MapperSource } from "../core/types";
 import { bearing, coolerSockets, dimensions, metal, number, numbers } from "../core/values";
 import { basics, millimeters, parsed, withColors } from "./common";
 
@@ -42,6 +42,16 @@ function radiator(record: RecordReader, name: string) {
   };
 }
 
+/** `95 x 95 x 83.53 mm`, or `Φ70x46 mm` for a round block. */
+function block(text: string | undefined, context: MapContext) {
+  const sides = dimensions(millimeters(text));
+  const [width, length, height] = sides;
+  if (sides.length === 3) return { width, length, height };
+  if (sides.length === 2 && /^[ΦØ]/.test(text!)) return { width, length: width, height: length };
+  if (text) context.issue("pump_spec.length", "unknown size", text);
+  return {};
+}
+
 function sockets(record: RecordReader) {
   const text = [record.text("Intel Socket Support"), record.text("AMD Socket Support")].join("\n");
   // `SocketTR4` and `Socket TR4` are the same socket
@@ -67,7 +77,6 @@ const source: MapperSource = {
       "Fan Power Consumption",
       "Pump Speed",
       "Pump Noise Level",
-      "Block Dimensions (WxDxH)",
       "RGB Connector"
     );
 
@@ -90,6 +99,7 @@ const source: MapperSource = {
         rgb: argb(record.text("Fan Lighting")) ?? fan.rgb,
       },
       [Infos.PUMP_SPEC]: {
+        ...block(record.text("Block Dimensions (WxDxH)"), context),
         // `3W (Max: 6W)`
         wattage: Math.max(...numbers(record.text("Pump Power Consumption"))),
         power_connector: parsed(

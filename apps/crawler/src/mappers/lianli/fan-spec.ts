@@ -36,6 +36,12 @@ export function fanSpec(record: RecordReader, context: MapContext): FanSpec | un
   const rated = read(record, "RATED VOLTAGE");
   if (!speed && !sizes) return undefined;
 
+  // The light shows in the connector of the fan, or in the cable which comes with it
+  const cables = [
+    read(record, "CONNECTOR TYPE", "FAN CONNECTOR TYPE"),
+    read(record, "INCLUDED ACCESSORIES"),
+  ].join("\n");
+
   if (type && !bearing(type)) context.issue("fan_spec.bearing", "no matching value", type);
   const [length, width, height] = dimensions(sizes).sort((a, b) => b - a);
   // The side with the plug of the next fan is a few mm longer
@@ -54,5 +60,6 @@ export function fanSpec(record: RecordReader, context: MapContext): FanSpec | un
     noise: highest(noise),
     bearing: bearing(type),
     connector: pins ? (`${pins[1]} pin` as FanSpec["connector"]) : undefined,
+    rgb: /3[\s-]*PIN ARGB/i.test(cables) ? "3 pin 5V Addressable RGB" : undefined,
   };
 }

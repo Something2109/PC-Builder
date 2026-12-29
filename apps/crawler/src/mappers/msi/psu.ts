@@ -35,7 +35,13 @@ function connectors(record: RecordReader, context: MapContext): Connector[] {
 function size(text: string | undefined, context: MapContext) {
   const [first, second, height] = dimensions(millimeters(text));
   if (height !== undefined && (first === 150 || second === 150)) {
-    return { width: 150, length: second === 150 ? first : second, height };
+    return {
+      width: 150,
+      length: second === 150 ? first : second,
+      height,
+      // 150 x 86 mm is the cross section of an ATX PS/2 unit
+      form_factor: height === 86 ? ("ATX PS/2" as const) : undefined,
+    };
   }
   if (text) context.issue("psu_spec.length", "no 150 mm side", text);
   return {};

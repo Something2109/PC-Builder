@@ -108,10 +108,17 @@ export function size(text?: string): Size {
 }
 
 /** `115X/1200/2011/-3/2066`: the mount of the 2011 is the one of the 2011-3. */
-export const sockets = (record: RecordReader) =>
-  coolerSockets(`${record.text("Intel") ?? ""} , ${record.text("AMD") ?? ""}`).map((socket) => ({
+export const sockets = (record: RecordReader) => {
+  // Many pages lost the plus signs: `AM2/AM2 /AM3/AM3 ` is AM2, AM2+, AM3 and AM3+
+  const seen = new Set<string>();
+  const amd = record.text("AMD")?.replace(/\b(?:AM[23]|FM2)\b(?!\+)/g, (socket) => {
+    if (!seen.has(socket)) return (seen.add(socket), socket);
+    return `${socket}+`;
+  });
+  return coolerSockets(`${record.text("Intel") ?? ""} , ${amd ?? ""}`).map((socket) => ({
     socket,
   }));
+};
 
 /** `3 PIN 5V`, `5V/3Pin` or the older `4 PIN 12V`, for the pump or for a fan. */
 export function lights(record: RecordReader, prefix = "") {
