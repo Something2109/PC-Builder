@@ -48,6 +48,7 @@ describe("MSI coolers", () => {
         part: "aio",
         name: "MEG CORELIQUID S280",
         code_name: "MEG CORELIQUID S280",
+        series: "MEG",
         brand: "MSI",
         fan_spec: {
           form_factor: "140",
@@ -119,6 +120,7 @@ describe("MSI coolers", () => {
         part: "aio",
         name: "MAG CORELIQUID I360",
         code_name: "MAG CORELIQUID I360",
+        series: "MAG",
         brand: "MSI",
         fan_spec: {
           form_factor: "120",
@@ -153,6 +155,7 @@ describe("MSI coolers", () => {
         part: "aio",
         name: "MAG CORELIQUID I360 WHITE",
         code_name: "MAG CORELIQUID I360 WHITE",
+        series: "MAG",
         brand: "MSI",
         fan_spec: {
           form_factor: "120",
@@ -220,6 +223,7 @@ describe("MSI cases", () => {
         part: "case",
         name: "MAG FORGE M100R",
         code_name: "MAG FORGE M100R",
+        series: "MAG",
         brand: "MSI",
         case_spec: {
           form_factor: "Micro-Tower",
@@ -260,6 +264,7 @@ describe("MSI cases", () => {
         part: "case",
         name: "MAG FORGE M100R WHITE",
         code_name: "MAG FORGE M100R WHITE",
+        series: "MAG",
         brand: "MSI",
         case_spec: {
           form_factor: "Micro-Tower",
@@ -328,6 +333,7 @@ describe("MSI cases", () => {
         part: "case",
         name: "MPG QUIETUDE 100S",
         code_name: "MPG QUIETUDE 100S",
+        series: "MPG",
         brand: "MSI",
         case_spec: {
           form_factor: "Mid-Tower",
@@ -420,6 +426,7 @@ describe("MSI graphic cards", () => {
         part: "graphic_card",
         name: "GeForce RTX 3090 Ti SUPRIM SE 24G",
         code_name: "GeForce RTX 3090 Ti SUPRIM SE 24G",
+        series: "SUPRIM",
         brand: "MSI",
         gpu_performance: { boost_frequency: 1.875, tdp: 450 },
         gpu_memory: { type: "GDDR6X", speed: 21000, capacity: 24, bus_width: 384 },
@@ -466,6 +473,7 @@ describe("MSI graphic cards", () => {
         part: "graphic_card",
         name: "GeForce RTX 3060 Ti GAMING 8G LHR",
         code_name: "GeForce RTX 3060 Ti GAMING 8G LHR",
+        series: "GAMING",
         brand: "MSI",
         gpu_performance: { boost_frequency: 1.71, tdp: 220 },
         gpu_memory: { type: "GDDR6", speed: 14000, capacity: 8, bus_width: 256 },
@@ -549,6 +557,7 @@ describe("MSI power supplies", () => {
         part: "psu",
         name: "MEG Ai1000P PCIE5",
         code_name: "MEG Ai1000P PCIE5",
+        series: "MEG",
         brand: "MSI",
         psu_spec: {
           wattage: 1000,
@@ -585,6 +594,7 @@ describe("MSI disks", () => {
         part: "ssd",
         name: "SPATIUM M570 PRO PCIe 5.0 NVMe M.2 FROZR",
         code_name: "SPATIUM M570 PRO PCIe 5.0 NVMe M.2 FROZR",
+        series: "SPATIUM",
         brand: "MSI",
         ssd_spec: { interface: "M.2 PCIe" },
       },
@@ -601,6 +611,7 @@ describe("MSI disks", () => {
         part: "ssd",
         name: "M390 NVMe M.2",
         code_name: "M390 NVMe M.2",
+        series: "SPATIUM",
         brand: "MSI",
         ssd_spec: { interface: "M.2 PCIe" },
       },
@@ -636,6 +647,7 @@ describe("MSI mainboards", () => {
         part: "mainboard",
         name: "MPG B650 CARBON WIFI",
         code_name: "MPG B650 CARBON WIFI",
+        series: "MPG",
         brand: "MSI",
         mainboard_spec: {
           form_factor: "ATX",
@@ -717,6 +729,7 @@ describe("MSI mainboards", () => {
         part: "mainboard",
         name: "PRO Z690-P WIFI",
         code_name: "PRO Z690-P WIFI",
+        series: "PRO",
         brand: "MSI",
         mainboard_spec: {
           form_factor: "ATX",
@@ -789,6 +802,7 @@ describe("MSI mainboards", () => {
         part: "mainboard",
         name: "MPG X570S EDGE MAX WIFI",
         code_name: "MPG X570S EDGE MAX WIFI",
+        series: "MPG",
         brand: "MSI",
         mainboard_spec: {
           form_factor: "ATX",
@@ -864,6 +878,7 @@ describe("MSI mainboards", () => {
         part: "mainboard",
         name: "MEG X570S UNIFY-X MAX",
         code_name: "MEG X570S UNIFY-X MAX",
+        series: "MEG",
         brand: "MSI",
         mainboard_spec: {
           form_factor: "ATX",
@@ -925,6 +940,7 @@ describe("MSI mainboards", () => {
         part: "mainboard",
         name: "MEG X670E GODLIKE",
         code_name: "MEG X670E GODLIKE",
+        series: "MEG",
         brand: "MSI",
       },
     ]);

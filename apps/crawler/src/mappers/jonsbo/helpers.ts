@@ -1,6 +1,24 @@
 import { RecordReader } from "../core/reader";
+import { LineRule, productLine } from "../core/series";
 import { MapContext } from "../core/types";
 import { coolerSockets, numbers } from "../core/values";
+
+const LINES: readonly LineRule[] = [
+  [/\bSHADOW\b/i, "SHADOW"],
+  [/\bJELLYFISH\b/i, "JELLYFISH"],
+  [/\bPISA\b/i, "PISA"],
+  [/\bEclipse\b/i, "Eclipse"],
+  [
+    /^([A-Za-z]+)[-\s]?\d/,
+    ([, letters]) => {
+      const upper = letters.toUpperCase();
+      return upper.length === 1 ? `${upper} Series` : upper;
+    },
+  ],
+];
+
+/** The broad product line of a Jonsbo model name. */
+export const jonsboSeries = (model: string) => productLine(model, LINES);
 
 /** The value of the first key that matches, with plain signs in place of the full-width ones. */
 export function read(record: RecordReader, key: RegExp): string | undefined {
@@ -21,7 +39,11 @@ export const modelName = (text = "") =>
   TYPOS.reduce((name, [typo, word]) => name.replace(typo, word), text);
 
 /** The website has no part numbers: the model with its color is the only name of a product. */
-export const names = (model: string) => ({ name: `Jonsbo ${model}`, code_name: model });
+export const names = (model: string) => ({
+  name: `Jonsbo ${model}`,
+  code_name: model,
+  series: jonsboSeries(model),
+});
 
 export const links = (record: RecordReader) => ({
   url: record.text("url"),

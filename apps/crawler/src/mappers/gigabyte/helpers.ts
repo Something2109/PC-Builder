@@ -1,4 +1,20 @@
 import { RecordReader } from "../core/reader";
+import { LineRule, productLine } from "../core/series";
+
+const LINES: readonly LineRule[] = [
+  [/\bAORUS\b/i, "AORUS"],
+  [/\bAI\s+TOP\b/i, "AI TOP"],
+  [/\bAERO\b/i, "AERO"],
+  [/\bVISION\b/i, "VISION"],
+  [/\bDESIGNARE\b/i, "DESIGNARE"],
+  [/\bEAGLE\b/i, "EAGLE"],
+  [/\bWINDFORCE\b/i, "WINDFORCE"],
+  [/\bGAMING\b/i, "GAMING"],
+  [/\bUD\b|\bGP-UD(?=\d)/i, "UD"],
+];
+
+/** The broad product line of a Gigabyte model name. */
+export const gigabyteSeries = (name: string) => productLine(name, LINES);
 
 const URL_PATTERN = /^https?:\/\/[^/\s]+\/\S+$/;
 
@@ -55,6 +71,7 @@ export function basicInfo(record: RecordReader) {
   return {
     name: model,
     code_name: revision ? `${number} (rev. ${revision})` : number,
+    series: gigabyteSeries(model),
     url: page,
     image_url: image && URL_PATTERN.test(image) ? image : undefined,
   };

@@ -8,7 +8,7 @@ const Cooler: MapperSource = {
   file: "parts/thermalright/cooler.json",
   product: Products.COOLER,
   map(record, context) {
-    const part = basics(record);
+    const part = basics(record, Products.COOLER);
     const socket = sockets(record);
     // The coolers of memory, drives and chipsets are in the same list
     if (/\b(?:ssd|ram)-/.test(record.text("Category") ?? "")) {

@@ -50,7 +50,7 @@ const mainboard: MapperSource = {
   file: "parts/msi/mainboard.json",
   product: Products.MAIN,
   map(record, context) {
-    const part = basics(record);
+    const part = basics(record, Products.MAIN);
     if (isOfAnotherBoard(part.name, record)) {
       context.issue("mainboard_spec", "the page has the specifications of another board");
       record.ignore(/./);

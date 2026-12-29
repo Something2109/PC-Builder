@@ -1,16 +1,90 @@
+import { Products } from "@pc-builder/shared/part";
+
 import { RecordReader } from "../core/reader";
+import { LineRule, productLine } from "../core/series";
 import { coolerSockets } from "../core/values";
 
+const GENERIC_SLUGS = new Set([
+  "hydro-cooling",
+  "dual-towers",
+  "single-tower-cooling",
+  "low-profile",
+  "system-fan",
+  "pc-cases",
+  "ram-cooler",
+  "ssd-cooler",
+]);
+
+const UPPER_SLUGS = new Set(["axp", "si", "hr", "ta", "aro", "ty", "tr"]);
+
+const COOLER_LINES: readonly LineRule[] = [
+  [/\bPeerless\s+Assassin\b/i, "Peerless Assassin"],
+  [/\bPhantom\s+Spirit\b/i, "Phantom Spirit"],
+  [/\bTRUE\s+Spirit\b/i, "TRUE Spirit"],
+  [/\bSilver\s*Arrow\b/i, "Silver Arrow"],
+  [/\bSilver\s+Soul\b/i, "Silver Soul"],
+  [/\bFrost\s+Commander\b/i, "Frost Commander"],
+  [/\bFrost\s+Spirit\b/i, "Frost Spirit"],
+  [/\bFrost\s+Tower\b/i, "Frost Tower"],
+  [/\bFrost\s+Vortex\b/i, "Frost Vortex"],
+  [/\bRoyal\s+Pretor\b/i, "Royal Pretor"],
+  [/\bRoyal\s+Knight\b/i, "Royal Knight"],
+  [/\bBurst\s+Assassin\b/i, "Burst Assassin"],
+  [/\bAssassin\s+Classic\b/i, "Assassin Classic"],
+  [/\bAssassin\s+Spirit\b/i, "Assassin Spirit"],
+  [/\bAssassin\s+King\b/i, "Assassin King"],
+  [/\bAssassin\s+X\b/i, "Assassin X"],
+  [/\bMacho(?=[-\s\d]|$)/i, "Macho"],
+  [/\bVenomousX?\b/i, "Venomous"],
+  [/\bUltra(?=[-\s\d]|$)/i, "Ultra"],
+  [/\bAXP(?=[-\s\d]|$)/i, "AXP"],
+  [/\bSI(?=[-\s\d]|$)/i, "SI"],
+  [/\bHR(?=[-\s\d]|$)/i, "HR"],
+  [/\bTA(?=[-\s\d]|$)/i, "TA"],
+  [/\bARO(?=[-\s\d]|$)/i, "ARO"],
+];
+
+function formatSlug(raw: string): string {
+  const slug = raw.replace(/^(?:fan|case|power-suppo?ly)-/, "").replace(/-series$/, "");
+  if (slug === "true-spirit") return "TRUE Spirit";
+  if (UPPER_SLUGS.has(slug)) return slug.toUpperCase();
+  if (/^tl(?:-|$)/.test(slug) || /^[a-z]\d{2}$/.test(slug) || /^[a-z]{2}$/.test(slug)) {
+    return slug.toUpperCase();
+  }
+  return slug
+    .split("-")
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(" ");
+}
+
+/** The broad product line from the Category slugs, falling back to cooler model names. */
+export function thermalrightSeries(
+  category: string | undefined,
+  model: string,
+  product?: Products
+): string | undefined {
+  const slug = (category ?? "")
+    .split(",")
+    .map((part) => part.trim().toLowerCase())
+    .find((part) => part && !GENERIC_SLUGS.has(part) && !part.endsWith("archive"));
+  if (slug) return formatSlug(slug);
+  // The AIOs of the archive only name their line in the model
+  if (/\bFrozen Notte\b/i.test(model)) return "Frozen Notte";
+  return product === Products.COOLER ? productLine(model, COOLER_LINES) : undefined;
+}
+
 /** The website has no part numbers: the model with its color is the only name of a product. */
-export function basics(record: RecordReader) {
+export function basics(record: RecordReader, product?: Products) {
   const model = record.text("Model") ?? "";
+  const category = record.text("Category");
   // The texts under the specification, and what has no column
   record.ignore(/^(?:Fan(?: \d)? - )?(?:Intro|Q|A|Question|Answer|FAQ|Remark|Note)$|\?$/i);
-  record.ignore("Category", /(?:Warranty|Weight.*|Colou?r|Materials?|Ampere|Life Expectancy)$/i);
+  record.ignore(/(?:Warranty|Weight.*|Colou?r|Materials?|Ampere|Life Expectancy)$/i);
   record.ignore(/(?:Screen (?:Size|Resolution)|(?:LCD|Digital).* Connector)$/i, /^Filter /);
   return {
     name: `Thermalright ${model}`,
     code_name: model,
+    series: thermalrightSeries(category, model, product),
     url: record.text("url"),
     image_url: record.text("img"),
   };

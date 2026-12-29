@@ -34,6 +34,7 @@ describe("Gigabyte graphic cards", () => {
         part: "graphic_card",
         name: "GeForce RTX 4070 Ti EAGLE OC 12G (rev. 2.0)",
         code_name: "GV-N407TEAGLE-OC-12GD (rev. 2.0)",
+        series: "EAGLE",
         brand: "Gigabyte",
         url: "https://www.gigabyte.com/Graphics-Card/GV-N407TEAGLE-OC-12GD-rev-20",
         gpu_performance: { boost_frequency: 2.625 },
@@ -80,6 +81,7 @@ describe("Gigabyte graphic cards", () => {
         part: "graphic_card",
         name: "GeForce RTX 4070 Ti SUPER AI TOP 16G",
         code_name: "GV-N407TSAI-TOP-16GD",
+        series: "AI TOP",
         brand: "Gigabyte",
         url: "https://www.gigabyte.com/Graphics-Card/GV-N407TSAI-TOP-16GD",
         gpu_performance: { boost_frequency: 2.61 },
@@ -127,6 +129,7 @@ describe("Gigabyte graphic cards", () => {
         part: "graphic_card",
         name: "AORUS GeForce GTX 1080 Xtreme Edition 8G 11Gbps",
         code_name: "GV-N1080AORUS-X11-8GD",
+        series: "AORUS",
         brand: "Gigabyte",
         url: "https://www.gigabyte.com/Graphics-Card/GV-N1080AORUS-X11-8GD",
         gpu_performance: { base_frequency: 1.784, boost_frequency: 1.936 },
@@ -177,6 +180,7 @@ describe("Gigabyte graphic cards", () => {
         part: "graphic_card",
         name: "Radeon RX 5700 XT GAMING OC 8G (rev. 2.0)",
         code_name: "GV-R57XTGAMING-OC-8GD (rev. 2.0)",
+        series: "GAMING",
         brand: "Gigabyte",
         url: "https://www.gigabyte.com/Graphics-Card/GV-R57XTGAMING-OC-8GD-rev-20",
         gpu_performance: { base_frequency: 1.65, boost_frequency: 1.905 },
@@ -404,6 +408,7 @@ describe("Gigabyte cases", () => {
         part: "case",
         name: "AORUS C300 GLASS",
         code_name: "GB-AC300G",
+        series: "AORUS",
         brand: "Gigabyte",
         url: "https://www.gigabyte.com/PC-Case/GB-AC300G",
         case_spec: {
@@ -683,6 +688,7 @@ describe("Gigabyte SSDs", () => {
         part: "ssd",
         name: "AORUS Gen5 14000 SSD 1TB",
         code_name: "AORUS Gen5 14000 SSD 1TB",
+        series: "AORUS",
         brand: "Gigabyte",
         url: "https://www.gigabyte.com/SSD/AORUS-Gen5-14000-SSD-1TB",
         ssd_spec: {
@@ -757,6 +763,7 @@ describe("Gigabyte SSDs", () => {
         part: "ssd",
         name: "AORUS RAID SSD 2TB",
         code_name: "AORUS RAID SSD 2TB",
+        series: "AORUS",
         brand: "Gigabyte",
         url: "https://www.gigabyte.com/SSD/AORUS-RAID-SSD-2TB",
         ssd_spec: { memory_type: "TLC", capacity: 2048 },
@@ -831,6 +838,7 @@ describe("Gigabyte power supplies", () => {
         part: "psu",
         name: "GP-UD1600PM PG5",
         code_name: "GP-UD1600PM PG5",
+        series: "UD",
         brand: "Gigabyte",
         url: "https://www.gigabyte.com/Power-Supply/GP-UD1600PM-PG5",
         psu_spec: {
@@ -989,6 +997,7 @@ describe("Gigabyte coolers and fans", () => {
         part: "aio",
         name: "AORUS WATERFORCE X II 360",
         code_name: "AORUS WATERFORCE X II 360",
+        series: "AORUS",
         brand: "Gigabyte",
         url: "https://www.gigabyte.com/CPU-Cooler/AORUS-WATERFORCE-X-II-360",
         fan_spec: {
@@ -1043,6 +1052,7 @@ describe("Gigabyte coolers and fans", () => {
         part: "fan",
         name: "AORUS 140 ARGB FAN",
         code_name: "AORUS 140 ARGB FAN",
+        series: "AORUS",
         brand: "Gigabyte",
         url: "https://www.gigabyte.com/CPU-Cooler/AORUS-140-ARGB-FAN",
         fan_spec: {
@@ -1166,6 +1176,7 @@ describe("Gigabyte memory", () => {
         part: "ram",
         name: "AORUS RGB Memory DDR5 32GB (2x16GB) 6000MT/s",
         code_name: "AORUS RGB Memory DDR5 32GB (2x16GB) 6000MT/s",
+        series: "AORUS",
         brand: "Gigabyte",
         url: "https://www.gigabyte.com/Memory/AORUS-RGB-Memory-DDR5-32GB--2x16GB-6000MT-s",
         ram_spec: {
@@ -1209,6 +1220,7 @@ describe("Gigabyte memory", () => {
         part: "ram",
         name: "AORUS RGB Memory DDR4 16GB (2x8GB) 4400MT/s",
         code_name: "AORUS RGB Memory DDR4 16GB (2x8GB) 4400MT/s",
+        series: "AORUS",
         brand: "Gigabyte",
         url: "https://www.gigabyte.com/Memory/AORUS-RGB-Memory-DDR4-16GB--2x8GB-4400MT-s",
         ram_spec: {

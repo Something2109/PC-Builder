@@ -8,7 +8,7 @@ const source: MapperSource = {
   file: "parts/msi/ssd.json",
   product: Products.SSD,
   map(record, context) {
-    const part = basics(record);
+    const part = basics(record, Products.SSD);
 
     if (/\bNVMe M\.2\b/i.test(part.name)) {
       return { ...part, [Infos.SSD_SPEC]: { interface: "M.2 PCIe" } };
