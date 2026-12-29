@@ -7,6 +7,7 @@ import {
 } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { timingSafeEqual } from "node:crypto";
+import { Env } from "src/config/env";
 
 /** The header the crawler service sends its shared token in. */
 export const CRAWLER_TOKEN_HEADER = "x-crawler-token";
@@ -14,15 +15,15 @@ export const CRAWLER_TOKEN_HEADER = "x-crawler-token";
 /**
  * Allow a request only when it carries the token shared with the crawler service
  * (the CRAWLER_INGEST_TOKEN variable). Without a configured token every request is refused.
- * Used on internal endpoints that skip the CSRF protection.
+ * Used on the endpoints for the other services, which have no session.
  */
 @Injectable()
 export class InternalServiceGuard implements CanActivate {
   private readonly logger = new Logger(InternalServiceGuard.name);
   private readonly token?: Buffer;
 
-  constructor(config: ConfigService) {
-    const token = config.get<string>("CRAWLER_INGEST_TOKEN");
+  constructor(config: ConfigService<Env, true>) {
+    const token = config.get("CRAWLER_INGEST_TOKEN", { infer: true });
     if (token) {
       this.token = Buffer.from(token);
     } else {

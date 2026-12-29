@@ -1,21 +1,18 @@
 import {
   Body,
   Controller,
+  Cookies,
   Post,
   UseGuards,
   Res,
   HttpCode,
   UnauthorizedException,
-  Req,
   Get,
-  Header,
-  UsePipes,
 } from "@nestjs/common";
 import { Session, Tokens } from "@pc-builder/shared/API";
 import { LogInOptions, SignUpOptions } from "@pc-builder/shared/user";
-import { CookieOptions, Request, Response } from "express";
-import { getAccessToken, getRefreshToken } from "src/utils/auth/tokens";
-import { ZodValidationPipe } from "src/utils/utils.modules";
+import { CookieOptions, Response } from "express";
+import { AuthSession } from "src/utils/role/role.decorator";
 
 import { LoginAuthorizationGuard } from "./auth.guard";
 import { AuthService, REFRESH_TOKEN_DAYS, SessionTokens } from "./auth.service";
@@ -26,55 +23,37 @@ export class AuthController {
 
   @UseGuards(new LoginAuthorizationGuard())
   @Post("signup")
-  @UsePipes(new ZodValidationPipe(SignUpOptions))
   async signUp(
-    @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
-    @Body() payload: SignUpOptions
+    @Body({ schema: SignUpOptions }) payload: SignUpOptions
   ) {
     const { user, tokens } = await this.authService.signUp(payload.username, payload.password);
 
-    this.setTokens(req, res, tokens);
+    this.setTokens(res, tokens);
 
-    res.json(user);
+    return user;
   }
 
   @UseGuards(new LoginAuthorizationGuard())
   @HttpCode(200)
   @Post("login")
-  @UsePipes(new ZodValidationPipe(LogInOptions))
   async logIn(
-    @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
-    @Body() payload: LogInOptions
+    @Body({ schema: LogInOptions }) payload: LogInOptions
   ) {
     const { user, tokens } = await this.authService.logIn(payload.username, payload.password);
 
-    this.setTokens(req, res, tokens);
+    this.setTokens(res, tokens);
 
-    res.json(user);
-  }
-
-  /**
-   * Issue the CSRF cookie of the current session, signed in or not.
-   * Clients must call it before their first protected request.
-   */
-  @Get("csrf")
-  @HttpCode(204)
-  @Header("Cache-Control", "no-store")
-  issueCsrfToken(@Req() req: Request) {
-    req.csrfToken?.();
+    return user;
   }
 
   @Get("me")
-  async getMe(@Req() req: Request & { session?: Session }) {
-    const accessToken = getAccessToken(req);
-
+  async getMe(@Cookies(Tokens.ACCESS) accessToken?: string, @AuthSession() session?: Session) {
     if (!accessToken) {
       return { user: null };
     }
 
-    const session = req.session;
     if (!session) {
       throw new UnauthorizedException("Invalid or expired session");
     }
@@ -84,38 +63,41 @@ export class AuthController {
 
   @HttpCode(200)
   @Post("refresh")
-  async refreshToken(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
-    const refresh_token = getRefreshToken(req);
-
+  async refreshToken(
+    @Res({ passthrough: true }) res: Response,
+    @Cookies(Tokens.REFRESH) refresh_token?: string
+  ) {
     if (!refresh_token) {
       throw new UnauthorizedException("No Refresh Token provided");
     }
 
     const { user, tokens } = await this.authService.refresh(refresh_token);
 
-    this.setTokens(req, res, tokens);
+    this.setTokens(res, tokens);
 
-    res.json(user);
+    return user;
   }
 
   @HttpCode(200)
   @Post("logout")
-  async logOut(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
-    const refresh_token = getRefreshToken(req);
+  async logOut(
+    @Res({ passthrough: true }) res: Response,
+    @Cookies(Tokens.REFRESH) refresh_token?: string
+  ) {
     if (refresh_token) await this.authService.logOut(refresh_token);
 
-    this.setTokens(req, res);
+    this.setTokens(res);
 
-    res.json({});
+    return {};
   }
 
   /** Set the cookies of the tokens, or clear them without tokens. */
-  private setTokens(req: Request, res: Response, tokens?: SessionTokens) {
+  private setTokens(res: Response, tokens?: SessionTokens) {
     const { access_token, refresh_token } = tokens ?? {};
 
     const access_token_expires = new Date();
     access_token_expires.setMinutes(access_token_expires.getMinutes() + 30);
-    this.setTokenCookie(req, res, Tokens.ACCESS, access_token, {
+    this.setTokenCookie(res, Tokens.ACCESS, access_token, {
       expires: access_token_expires,
     });
 
@@ -123,21 +105,13 @@ export class AuthController {
     if (!tokens || refresh_token) {
       const refresh_token_expires = new Date();
       refresh_token_expires.setDate(refresh_token_expires.getDate() + REFRESH_TOKEN_DAYS);
-      this.setTokenCookie(req, res, Tokens.REFRESH, refresh_token, {
+      this.setTokenCookie(res, Tokens.REFRESH, refresh_token, {
         expires: refresh_token_expires,
       });
     }
-
-    req.csrfToken && req.csrfToken();
   }
 
-  private setTokenCookie(
-    req: Request,
-    res: Response,
-    name: string,
-    token?: string,
-    options?: CookieOptions
-  ) {
+  private setTokenCookie(res: Response, name: string, token?: string, options?: CookieOptions) {
     const cookieOptions = {
       sameSite: "lax",
       secure: true,
@@ -147,7 +121,6 @@ export class AuthController {
     } as const;
 
     if (!token) {
-      delete req.cookies[name];
       res.clearCookie(name, {
         sameSite: cookieOptions.sameSite,
         secure: cookieOptions.secure,
@@ -155,9 +128,7 @@ export class AuthController {
         path: cookieOptions.path,
       });
     } else {
-      const formattedToken = `Bearer ${token}`;
-      req.cookies[name] = formattedToken;
-      res.cookie(name, formattedToken, cookieOptions);
+      res.cookie(name, `Bearer ${token}`, cookieOptions);
     }
   }
 }

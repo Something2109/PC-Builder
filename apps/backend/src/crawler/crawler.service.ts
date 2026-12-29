@@ -21,6 +21,7 @@ import {
 } from "@pc-builder/shared/crawler";
 import { normalizeDomain } from "@pc-builder/shared/part/mapper/utils";
 import { Op } from "sequelize";
+import { Env } from "src/config/env";
 import { RetailService } from "src/retail/retail.service";
 import { CRAWLER_TOKEN_HEADER } from "src/utils/internal/internal.guard";
 
@@ -53,7 +54,7 @@ export class CrawlerService implements OnApplicationBootstrap, OnModuleDestroy {
   private cleanup?: NodeJS.Timeout;
 
   constructor(
-    private readonly configService: ConfigService,
+    private readonly configService: ConfigService<Env, true>,
     private readonly retailService: RetailService,
     @InjectModel(CrawlProcessLog)
     private readonly crawlLogModel: typeof CrawlProcessLog,
@@ -62,8 +63,7 @@ export class CrawlerService implements OnApplicationBootstrap, OnModuleDestroy {
     @InjectModel(RawPartModel)
     private readonly rawPartModel: typeof RawPartModel
   ) {
-    this.crawlerServiceUrl =
-      this.configService.get<string>("CRAWLER_SERVICE_URL") || "http://crawler:5001";
+    this.crawlerServiceUrl = this.configService.get("CRAWLER_SERVICE_URL", { infer: true });
   }
 
   /** Delete the old logs now, once the migrations have run, then every day. */
@@ -136,7 +136,8 @@ export class CrawlerService implements OnApplicationBootstrap, OnModuleDestroy {
       const response = await fetch(url, {
         method,
         headers: {
-          [CRAWLER_TOKEN_HEADER]: this.configService.get<string>("CRAWLER_INGEST_TOKEN") ?? "",
+          [CRAWLER_TOKEN_HEADER]:
+            this.configService.get("CRAWLER_INGEST_TOKEN", { infer: true }) ?? "",
           ...(body ? { "Content-Type": "application/json" } : {}),
         },
         body: body ? JSON.stringify(body) : undefined,

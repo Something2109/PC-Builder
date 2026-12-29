@@ -1,7 +1,9 @@
 import { INestApplication, Logger } from "@nestjs/common";
 import { ConfigModule } from "@nestjs/config";
+import { APP_PIPE } from "@nestjs/core";
 import { Test } from "@nestjs/testing";
 import { Products } from "@pc-builder/shared/part";
+import { validationPipe } from "src/utils/validation.pipe";
 import request from "supertest";
 
 import { CrawlerController } from "./crawler.controller";
@@ -51,7 +53,10 @@ describe("CrawlerController internal endpoints", () => {
         }),
       ],
       controllers: [CrawlerController],
-      providers: [{ provide: CrawlerService, useValue: service }],
+      providers: [
+        { provide: CrawlerService, useValue: service },
+        { provide: APP_PIPE, useValue: validationPipe },
+      ],
     }).compile();
 
     app = module.createNestApplication({ logger: false });

@@ -1,6 +1,6 @@
 import { Module, Logger, MiddlewareConsumer } from "@nestjs/common";
 import { ConfigModule, ConfigService } from "@nestjs/config";
-import { APP_FILTER, APP_GUARD } from "@nestjs/core";
+import { APP_FILTER, APP_GUARD, APP_PIPE } from "@nestjs/core";
 import { JwtModule } from "@nestjs/jwt";
 import { SequelizeModule } from "@nestjs/sequelize";
 
@@ -13,6 +13,7 @@ import { AuthModule } from "./auth/auth.module";
 import { BrandModule } from "./brand/brand.module";
 import { BuildModule } from "./build/build.module";
 import { CdnModule } from "./cdn/cdn.module";
+import { Env, EnvSchema } from "./config/env";
 import { CrawlerModule } from "./crawler/crawler.module";
 import { MapperModule } from "./mapper/mapper.module";
 import { PartModule } from "./part/part.module";
@@ -24,6 +25,7 @@ import { AppExceptionFilter } from "./utils/filters/exception.filter";
 import { MigrationService } from "./utils/migration.service";
 import { AuthGuard } from "./utils/role/role.guard";
 import { SessionExtractionMiddleware } from "./utils/session.middleware";
+import { validationPipe } from "./utils/validation.pipe";
 
 const sequelizeLogger = new Logger("Sequelize");
 
@@ -32,25 +34,20 @@ const sequelizeLogger = new Logger("Sequelize");
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
+      validationSchema: EnvSchema,
     }),
     JwtModule.registerAsync({
       global: true,
       inject: [ConfigService],
-      useFactory: (config: ConfigService) => ({
-        secret: config.get<string>("JWT_SECRET"),
+      useFactory: (config: ConfigService<Env, true>) => ({
+        secret: config.get("JWT_SECRET", { infer: true }),
         signOptions: { expiresIn: "30m" },
       }),
     }),
     SequelizeModule.forRootAsync({
-      inject: [ConfigService],
-      useFactory: (config: ConfigService) => ({
+      // Not before ConfigModule has read the .env file
+      useFactory: () => ({
         ...getConnectionOptions(),
-        host:
-          config.get<string>("MYSQL_HOST") || config.get<string>("DATABASE_HOST") || "localhost",
-        port: Number(config.get("MYSQL_PORT") || config.get("DATABASE_PORT") || 3306),
-        username: config.get<string>("DATABASE_USERNAME") || "NestjsApp",
-        password: config.get<string>("DATABASE_PASSWORD"),
-        database: config.get<string>("DATABASE_NAME") || "PC_Builder",
         autoLoadModels: true,
         // The schema is managed by the migrations (models/migrations), never synced from the models.
         synchronize: false,
@@ -80,6 +77,10 @@ const sequelizeLogger = new Logger("Sequelize");
     {
       provide: APP_FILTER,
       useClass: AppExceptionFilter,
+    },
+    {
+      provide: APP_PIPE,
+      useValue: validationPipe,
     },
     MigrationService,
   ],

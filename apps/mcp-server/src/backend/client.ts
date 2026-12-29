@@ -77,20 +77,6 @@ function describeNetworkError(error: unknown): string {
   return String(cause);
 }
 
-const CSRF_COOKIE = "CSRF_Token";
-const CSRF_REFUSED = "Invalid CSRF token.";
-
-/** The cookie and the header which show that a request is not forged. They carry the same token. */
-function csrfHeaders(response: Response): Record<string, string> | undefined {
-  const cookie = response.headers
-    .getSetCookie()
-    .map((line) => line.split(";")[0])
-    .find((pair) => pair.startsWith(`${CSRF_COOKIE}=`));
-  if (!cookie) return undefined;
-
-  return { cookie, "x-csrf-token": decodeURIComponent(cookie.slice(CSRF_COOKIE.length + 1)) };
-}
-
 async function readBody(response: Response): Promise<unknown> {
   const text = await response.text();
   if (!text) return undefined;
@@ -109,8 +95,8 @@ export function createBackendClient(options: BackendClientOptions): BackendClien
   async function send(
     method: string,
     path: string,
-    { query, body, headers }: { query?: Query; body?: unknown; headers?: Record<string, string> }
-  ) {
+    { query, body }: { query?: Query; body?: unknown }
+  ): Promise<unknown> {
     const url = `${baseUrl}${path}${toSearchParams(query)}`;
 
     let response: Response;
@@ -121,7 +107,6 @@ export function createBackendClient(options: BackendClientOptions): BackendClien
         headers: {
           accept: "application/json",
           ...(body === undefined ? {} : { "content-type": "application/json" }),
-          ...headers,
         },
         body: body === undefined ? undefined : JSON.stringify(body),
         signal: AbortSignal.timeout(options.timeoutMs),
@@ -143,49 +128,12 @@ export function createBackendClient(options: BackendClientOptions): BackendClien
       );
     }
 
-    return { response, payload };
-  }
-
-  let csrf: Promise<Record<string, string>> | undefined;
-
-  /** The backend refuses a POST without its CSRF token. One is kept for all the requests. */
-  function getCsrfHeaders() {
-    csrf ??= send("GET", "/auth/csrf", {})
-      .then(({ response }) => {
-        const headers = csrfHeaders(response);
-        if (!headers) throw new BackendError("The backend did not give a CSRF token.");
-        return headers;
-      })
-      .catch((error) => {
-        // The next request asks again.
-        csrf = undefined;
-        throw error;
-      });
-    return csrf;
-  }
-
-  async function post<T>(path: string, body: unknown, query?: Query): Promise<T> {
-    const token = getCsrfHeaders();
-    try {
-      const { payload } = await send("POST", path, { query, body, headers: await token });
-      return payload as T;
-    } catch (error) {
-      const refused =
-        error instanceof BackendError &&
-        error.status === 403 &&
-        errorMessage(error.body) === CSRF_REFUSED;
-      if (!refused) throw error;
-    }
-
-    // The token is no longer good, as when the backend has a new secret: once more with a new one.
-    if (csrf === token) csrf = undefined;
-    const headers = await getCsrfHeaders();
-    return (await send("POST", path, { query, body, headers })).payload as T;
+    return payload;
   }
 
   return {
-    get: async <T>(path: string, query?: Query) =>
-      (await send("GET", path, { query })).payload as T,
-    post,
+    get: async <T>(path: string, query?: Query) => (await send("GET", path, { query })) as T,
+    post: async <T>(path: string, body: unknown, query?: Query) =>
+      (await send("POST", path, { query, body })) as T,
   };
 }

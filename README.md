@@ -38,7 +38,6 @@ DATABASE_USERNAME=NestjsApp
 DATABASE_PASSWORD=change_me
 DATABASE_ROOT_PASSWORD=change_me_root
 JWT_SECRET=change_me_jwt
-CSRF_SECRET=change_me_csrf
 CRAWLER_INGEST_TOKEN=change_me_crawler
 ```
 
@@ -108,7 +107,7 @@ Backend (`nestjs`):
 
 - `MYSQL_HOST`, `MYSQL_PORT`
 - `DATABASE_NAME`, `DATABASE_USERNAME`, `DATABASE_PASSWORD`
-- `JWT_SECRET`, `CSRF_SECRET`
+- `JWT_SECRET`
 - `CRAWLER_INGEST_TOKEN`: shared with the crawler, which only answers requests carrying it, and
   sends it with the crawled data
 - Optional: `PORT` (defaults to 3000)

@@ -20,7 +20,7 @@
 ### Validation & Security
 
 - Product param: `ParseEnumPipe(Products)` with NotFound on invalid product.
-- Body validation: `ZodValidationPipe` using `Part.Detail` schema
+- Body validation: `@Body({ schema })` using `Part.Detail` schema
   - Create: `Part.Detail.omit({ id: true, part: true })`
   - Update: `Part.Detail.partial()`
 - Role guard: `@Role(Roles.ADMIN)` for create/update/delete.

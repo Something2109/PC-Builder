@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Query, UseGuards, UsePipes } from "@nestjs/common";
+import { Controller, Get, Post, Body, Query, UseGuards } from "@nestjs/common";
 import {
   CrawlStartPayload,
   CrawlStopPayload,
@@ -20,7 +20,6 @@ import {
 import { Roles } from "@pc-builder/shared/user";
 import { InternalServiceGuard } from "src/utils/internal/internal.guard";
 import { Role } from "src/utils/role/role.decorator";
-import { ZodValidationPipe } from "src/utils/utils.modules";
 
 import { CrawlerService } from "./crawler.service";
 
@@ -29,19 +28,17 @@ export class CrawlerController {
   constructor(private readonly crawlerService: CrawlerService) {}
 
   // 1. Ingest crawled results (Internal endpoint, used by the Express crawler service)
-  // Skips CSRF (see main.ts), so it is protected by the shared crawler token instead
+  // The crawler has no session: it is protected by the shared crawler token instead
   @Post("ingest")
   @UseGuards(InternalServiceGuard)
-  @UsePipes(new ZodValidationPipe(CrawlIngestSchema))
-  async ingest(@Body() body: CrawlIngestPayload) {
+  async ingest(@Body({ schema: CrawlIngestSchema }) body: CrawlIngestPayload) {
     return this.crawlerService.ingestProducts(body.items);
   }
 
   // Keep the parts of the brands as they are (Internal endpoint, protected like /ingest)
   @Post("parts")
   @UseGuards(InternalServiceGuard)
-  @UsePipes(new ZodValidationPipe(CrawledPartsSchema))
-  async ingestParts(@Body() body: CrawledPartsPayload) {
+  async ingestParts(@Body({ schema: CrawledPartsSchema }) body: CrawledPartsPayload) {
     return this.crawlerService.ingestParts(body.parts);
   }
 
@@ -62,16 +59,14 @@ export class CrawlerController {
   // 3. POST /crawler/start - Start crawling
   @Post("start")
   @Role(Roles.ADMIN)
-  @UsePipes(new ZodValidationPipe(CrawlStartSchema))
-  async startCrawl(@Body() body: CrawlStartPayload) {
+  async startCrawl(@Body({ schema: CrawlStartSchema }) body: CrawlStartPayload) {
     return this.crawlerService.startCrawl(body);
   }
 
   // 4. POST /crawler/stop - Stop crawling
   @Post("stop")
   @Role(Roles.ADMIN)
-  @UsePipes(new ZodValidationPipe(CrawlStopSchema))
-  async stopCrawl(@Body() body: CrawlStopPayload) {
+  async stopCrawl(@Body({ schema: CrawlStopSchema }) body: CrawlStopPayload) {
     return this.crawlerService.stopCrawl(body.name);
   }
 
@@ -92,31 +87,28 @@ export class CrawlerController {
   // 6. POST /crawler/test - Test a scraper on page 1
   @Post("test")
   @Role(Roles.ADMIN)
-  @UsePipes(new ZodValidationPipe(CrawlTestSchema))
-  async testCrawl(@Body() body: CrawlTestPayload) {
+  async testCrawl(@Body({ schema: CrawlTestSchema }) body: CrawlTestPayload) {
     return this.crawlerService.testCrawl(body.name, body.product);
   }
 
   // 7. POST /crawler/extract - Extract manually from URL
   @Post("extract")
   @Role(Roles.ADMIN)
-  @UsePipes(new ZodValidationPipe(CrawlExtractSchema))
-  async extractUrl(@Body() body: CrawlExtractPayload) {
+  async extractUrl(@Body({ schema: CrawlExtractSchema }) body: CrawlExtractPayload) {
     return this.crawlerService.extractUrl(body.name, body.url, body.product);
   }
 
   // 8. Ingest crawl trace logs (Internal endpoint, protected like /ingest)
   @Post("trace")
   @UseGuards(InternalServiceGuard)
-  @UsePipes(new ZodValidationPipe(CrawlTraceIngestSchema))
-  async ingestTrace(@Body() body: CrawlTraceIngestPayload) {
+  async ingestTrace(@Body({ schema: CrawlTraceIngestSchema }) body: CrawlTraceIngestPayload) {
     return this.crawlerService.ingestCrawlTraces(body.traces);
   }
 
   // 9. GET /crawler/traces - Query crawl trace logs (Admin only)
   @Get("traces")
   @Role(Roles.ADMIN)
-  async getTraces(@Query(new ZodValidationPipe(CrawlTraceQuerySchema)) query: CrawlTraceQuery) {
+  async getTraces(@Query({ schema: CrawlTraceQuerySchema }) query: CrawlTraceQuery) {
     return this.crawlerService.getCrawlTraces(query);
   }
 }

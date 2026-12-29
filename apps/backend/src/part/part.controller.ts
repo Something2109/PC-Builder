@@ -14,7 +14,6 @@ import {
 import Part, { Products } from "@pc-builder/shared/part";
 import { Roles } from "@pc-builder/shared/user";
 import { Role } from "src/utils/role/role.decorator";
-import { ZodValidationPipe } from "src/utils/utils.modules";
 
 import { PART_INTERFACE, PartServiceInterface } from "./interface/part.interface";
 
@@ -68,7 +67,7 @@ export class PartController {
   @Post(":part")
   async createPart(
     @Param("part", ProductValidator) part: Products,
-    @Body(new ZodValidationPipe(Part.DTO)) body: Part.DTO
+    @Body({ schema: Part.DTO }) body: Part.DTO
   ) {
     return await this.service.create(part, body);
   }
@@ -131,7 +130,7 @@ export class PartController {
   async setPart(
     @Param("part", ProductValidator) part: Products,
     @Param("idOrSlug") idOrSlug: string,
-    @Body(new ZodValidationPipe(Part.DTO.partial())) body: Part.DTO
+    @Body({ schema: Part.DTO.partial() }) body: Part.DTO
   ) {
     const partInfo = await this.service.set(idOrSlug, part, body);
 

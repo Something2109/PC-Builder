@@ -14,7 +14,7 @@
 
 ### Entry and Core Setup
 
-- [apps/backend/src/main.ts](./apps/backend/src/main.ts) initializes the app, sets `api` prefix, adds `cookieParser`, listens on `PORT` (default 3000).
+- [apps/backend/src/main.ts](./apps/backend/src/main.ts) initializes the app, sets `api` prefix, calls `setupApp` ([app.setup.ts](../../apps/backend/src/app.setup.ts): cookies, forged requests, body limits), listens on `PORT` (default 3000).
 - [apps/backend/src/app.module.ts](./apps/backend/src/app.module.ts) wires:
   - `JwtModule` (global) with `JWT_SECRET`, `expiresIn: 30m`.
   - `SequelizeModule.forRoot(...)` using `MYSQL_HOST/PORT`, `DATABASE_*` and `ConnectionOptions`.
@@ -24,7 +24,7 @@
 ### Modules
 
 - `apps/backend/src/article/`: CRUD for articles; service for articles; the entity is in `models/article/`. `npm run seed-articles --workspace=apps/backend -- --apply` adds the first articles (`seed/articles.ts`) and leaves the ones already saved.
-- `apps/backend/src/auth/`: Login/refresh/guarding; `auth.guard.ts`, `auth.service.ts`. `session.service.ts` keeps one row per signed in device (`user_session`). `account.controller.ts` changes the password (`POST /api/account/password`) and closes the other sessions; it is not under `/api/auth`, which has no CSRF protection.
+- `apps/backend/src/auth/`: Login/refresh/guarding; `auth.guard.ts`, `auth.service.ts`. `session.service.ts` keeps one row per signed in device (`user_session`). `account.controller.ts` changes the password (`POST /api/account/password`) and closes the other sessions.
 - `apps/backend/src/alias/`: Aliases of the crawled keys. `alias.service.ts` changes them, `DbAliasRegistry` holds them in memory for the mapper.
 - `apps/backend/src/cdn/`: The only upload route (`POST /api/media/upload`); pictures are encoded again as WebP.
 - `apps/backend/src/build/`: Build workflows and validations, exposes endpoints to compute/validate builds. Validation issue codes: [build_issues.md](./build_issues.md).
@@ -48,8 +48,9 @@
 
 - JWT-based auth (global availability) with cookie-based session extraction.
 - Refresh tokens change on every refresh. The replaced one is accepted for 30 seconds, for the requests sent together; used later, it closes the session. Store only their SHA-256: bcrypt reads 72 bytes, the same in every token of a user.
-- CSRF: every write needs the token, except `/api/auth/*` and the crawler's two ingest routes (`utils/auth/csrf.ts`).
-- Validate a body with `@Body(new ZodValidationPipe(...))`. `@UsePipes` also validates the `@Param` and `@Query` arguments.
+- CSRF: `app.enableCsrfProtection()` of NestJS refuses a write which the browser says comes from another site (`Sec-Fetch-Site`, else `Origin` against `Host`), except from `FRONTEND_URL`. There is no token. A proxy must keep the `Host`. A `GET` is never checked, so it must not change anything a user cares about.
+- Validate with a schema on the parameter: `@Body({ schema: Schema })`, also for `@Query` and `@Param`. The global `validationPipe` (`utils/validation.pipe.ts`) checks it. A test which builds a module needs it as `APP_PIPE`.
+- Read a cookie with `@Cookies(name)`. `cookie-parser` is only there for the session, read in a middleware.
 - JSON bodies are limited to 100 KB, except the batch routes listed in `main.ts` (10 MB).
 - `AuthGuard` as a global guard for role-based access.
 - `SessionExtractionMiddleware` attaches session/user context from cookies/headers.
@@ -61,6 +62,7 @@
 - `DATABASE_NAME`, `DATABASE_USERNAME`, `DATABASE_PASSWORD`
 - `JWT_SECRET`
 - `PORT` (optional; default 3000)
+- The ones read with `ConfigService` are declared in `src/config/env.ts`: the app does not start when one is wrong. Read them with `config.get("NAME", { infer: true })`.
 
 ### Docker & Networking
 

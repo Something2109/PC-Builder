@@ -1,11 +1,12 @@
 import { ExecutionContext, ForbiddenException, Logger } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
+import { Env } from "src/config/env";
 
 import { CRAWLER_TOKEN_HEADER, InternalServiceGuard } from "./internal.guard";
 
 /** A guard built with this CRAWLER_INGEST_TOKEN value. */
 function guardWith(token?: string) {
-  return new InternalServiceGuard({ get: () => token } as unknown as ConfigService);
+  return new InternalServiceGuard({ get: () => token } as unknown as ConfigService<Env, true>);
 }
 
 /** An execution context for a request with these headers. */

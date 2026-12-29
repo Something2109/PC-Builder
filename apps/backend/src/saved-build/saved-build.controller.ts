@@ -19,7 +19,6 @@ import {
 } from "@pc-builder/shared/build/saved";
 import { Roles } from "@pc-builder/shared/user";
 import { AuthUser, Role } from "src/utils/role/role.decorator";
-import { ZodValidationPipe } from "src/utils/utils.modules";
 
 import { SavedBuildService } from "./saved-build.service";
 
@@ -60,7 +59,7 @@ export class SavedBuildController {
   @Post()
   async create(
     @AuthUser("id") userId: string,
-    @Body(new ZodValidationPipe(CreateSavedBuildSchema)) body: CreateSavedBuildDto
+    @Body({ schema: CreateSavedBuildSchema }) body: CreateSavedBuildDto
   ) {
     return this.service.create(userId, body);
   }
@@ -70,7 +69,7 @@ export class SavedBuildController {
   async update(
     @AuthUser("id") userId: string,
     @Param("id", IdPipe) id: string,
-    @Body(new ZodValidationPipe(UpdateSavedBuildSchema)) body: UpdateSavedBuildDto
+    @Body({ schema: UpdateSavedBuildSchema }) body: UpdateSavedBuildDto
   ) {
     return this.service.update(userId, id, body);
   }
@@ -93,7 +92,7 @@ export class SavedBuildController {
   async publish(
     @AuthUser("id") userId: string,
     @Param("id", IdPipe) id: string,
-    @Body(new ZodValidationPipe(PublishSampleSchema)) { use }: PublishSampleDto
+    @Body({ schema: PublishSampleSchema }) { use }: PublishSampleDto
   ) {
     return this.service.publish(userId, id, use);
   }

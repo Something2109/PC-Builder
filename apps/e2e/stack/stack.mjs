@@ -24,7 +24,6 @@ const env = {
   DATABASE_NAME: "e2e",
   DATABASE_USERNAME: "e2e",
   JWT_SECRET: throwaway,
-  CSRF_SECRET: throwaway,
   CRAWLER_INGEST_TOKEN: throwaway,
   MCP_AUTH_TOKEN: throwaway,
 };
