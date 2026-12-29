@@ -1,5 +1,6 @@
 import { ArticleStatus, Summary } from "@pc-builder/shared/article";
 import { render, screen } from "@testing-library/react";
+import Link from "next/link";
 import { describe, expect, it } from "vitest";
 
 import { ArticleSection } from "./ArticleSection";
@@ -30,7 +31,7 @@ describe("ArticleSection", () => {
       <ArticleSection
         id="guides"
         title="Guides"
-        action={<a href="/guide">See all</a>}
+        action={<Link href="/guide">See all</Link>}
         articles={[
           article(),
           article({ id: "a2", slug: "ram-basics", title: "RAM Basics", views: 7 }),

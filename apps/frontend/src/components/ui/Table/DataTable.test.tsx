@@ -7,6 +7,7 @@ import {
 } from "@tanstack/react-table";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import Link from "next/link";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 
@@ -25,7 +26,7 @@ const columns = [
     cell: () => (
       <div className="flex gap-1">
         <button type="button">Edit</button>
-        <a href="/details">Open</a>
+        <Link href="/details">Open</Link>
         <input aria-label="Pick" type="checkbox" />
         <select aria-label="State">
           <option value="on">On</option>
