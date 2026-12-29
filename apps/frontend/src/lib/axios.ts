@@ -8,41 +8,6 @@ const axiosInstance = axios.create({
   withCredentials: true,
 });
 
-const getCookie = (name: string) => {
-  if (typeof document === "undefined") return null;
-  const value = `; ${document.cookie}`;
-
-  const parts = value.split(`; ${name}=`);
-  if (parts.length === 2) return parts.pop()?.split(";").shift();
-  return null;
-};
-
-let csrfRequest: Promise<unknown> | null = null;
-
-/** Ask the backend for the CSRF cookie. Concurrent callers share one request. */
-const issueCsrfToken = () => {
-  csrfRequest ??= axiosInstance.get("/auth/csrf").finally(() => {
-    csrfRequest = null;
-  });
-  return csrfRequest;
-};
-
-axiosInstance.interceptors.request.use(async (config) => {
-  const method = config.method?.toLowerCase();
-
-  if (method && ["post", "put", "delete", "patch"].includes(method)) {
-    // The auth routes are exempt from the CSRF protection and set the cookie themselves.
-    if (!getCookie("CSRF_Token") && !config.url?.startsWith("/auth/")) await issueCsrfToken();
-
-    const csrfToken = getCookie("CSRF_Token");
-
-    if (csrfToken) {
-      config.headers["X-CSRF-Token"] = csrfToken;
-    }
-  }
-  return config;
-});
-
 interface FailedRequest {
   resolve: (token: string | null) => void;
   reject: (err: unknown) => void;
@@ -66,17 +31,6 @@ axiosInstance.interceptors.response.use(
   (response) => response,
   async (error) => {
     const originalRequest = error.config;
-
-    // The token belongs to the session, so it goes stale when the session expires or changes.
-    if (
-      error.response?.status === 403 &&
-      error.response.data?.message === "Invalid CSRF token." &&
-      !originalRequest._csrfRetry
-    ) {
-      originalRequest._csrfRetry = true;
-      await issueCsrfToken();
-      return axiosInstance(originalRequest);
-    }
 
     if (error.response?.status === 401 && !originalRequest._retry) {
       const url = originalRequest.url ?? "";

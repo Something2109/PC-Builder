@@ -19,7 +19,6 @@ import {
 } from "@pc-builder/shared/part";
 import { Roles } from "@pc-builder/shared/user";
 import { Role } from "src/utils/role/role.decorator";
-import { ZodValidationPipe } from "src/utils/utils.modules";
 
 import { AliasService } from "./alias.service";
 
@@ -39,16 +38,15 @@ export class AliasController {
 
   @Role(Roles.ADMIN)
   @Post()
-  async createAlias(@Body(new ZodValidationPipe(CreateAliasSchema)) body: CreateAliasDto) {
+  async createAlias(@Body({ schema: CreateAliasSchema }) body: CreateAliasDto) {
     return this.service.create(body);
   }
 
-  // The pipe is on the body only: with UsePipes it would validate the id too.
   @Role(Roles.ADMIN)
   @Put(":id")
   async updateAlias(
     @Param("id", ParseIntPipe) id: number,
-    @Body(new ZodValidationPipe(UpdateAliasSchema)) body: UpdateAliasDto
+    @Body({ schema: UpdateAliasSchema }) body: UpdateAliasDto
   ) {
     return this.service.update(id, body);
   }
@@ -80,7 +78,7 @@ export class AliasController {
 
   @Role(Roles.ADMIN)
   @Post("learner/learn")
-  async bulkLearn(@Body(new ZodValidationPipe(BulkLearnSchema)) body: BulkLearnDto) {
+  async bulkLearn(@Body({ schema: BulkLearnSchema }) body: BulkLearnDto) {
     return { success: true, newlyLearned: await this.service.learn(body) };
   }
 }

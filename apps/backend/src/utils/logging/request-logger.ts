@@ -10,7 +10,7 @@ const logger = new Logger("HTTP");
  * Log every HTTP request once it has been answered: method, path, status and duration.
  * The query string is left out, as it may carry identifiers or tokens.
  * Server errors are logged as errors, client errors as warnings.
- * Registered with app.use before the CSRF protection, so refused requests are logged too.
+ * Registered before the protection against forged requests, so the refused ones are logged too.
  */
 export function requestLogger(req: Request, res: Response, next: NextFunction) {
   const path = req.originalUrl.split("?")[0];

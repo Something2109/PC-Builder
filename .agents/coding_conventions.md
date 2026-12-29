@@ -82,8 +82,7 @@ Forms are managed using `@tanstack/react-form` coupled with `zod` for frontend s
 
 ### API Client Conventions
 
-- The axios client defined in [axios.ts](./apps/frontend/src/lib/axios.ts) intercepts requests to automatically attach CSRF tokens (`X-CSRF-Token`) for write requests (`POST`, `PUT`, `DELETE`, `PATCH`).
-- Responses are intercepted to automatically redirect unauthenticated users (status `401`) to `/auth/login`.
+- The axios client defined in [axios.ts](./apps/frontend/src/lib/axios.ts) renews the session when it expires, and redirects unauthenticated users (status `401`) to `/auth/login`.
 
 ---
 

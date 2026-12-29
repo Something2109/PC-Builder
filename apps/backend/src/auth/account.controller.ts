@@ -1,13 +1,11 @@
-import { Body, Controller, HttpCode, Post, Req } from "@nestjs/common";
+import { Body, Controller, Cookies, HttpCode, Post } from "@nestjs/common";
+import { Tokens } from "@pc-builder/shared/API";
 import { ChangePasswordOptions, Roles } from "@pc-builder/shared/user";
-import { Request } from "express";
-import { getRefreshToken } from "src/utils/auth/tokens";
 import { AuthUser, Role } from "src/utils/role/role.decorator";
-import { ZodValidationPipe } from "src/utils/utils.modules";
 
 import { AuthService } from "./auth.service";
 
-/** The account of the signed in user. Not under /auth, which has no CSRF protection. */
+/** The account of the signed in user. */
 @Role(...Object.values(Roles))
 @Controller("account")
 export class AccountController {
@@ -16,10 +14,10 @@ export class AccountController {
   @HttpCode(204)
   @Post("password")
   async changePassword(
-    @Req() req: Request,
     @AuthUser("id") userId: string,
-    @Body(new ZodValidationPipe(ChangePasswordOptions)) body: ChangePasswordOptions
+    @Body({ schema: ChangePasswordOptions }) body: ChangePasswordOptions,
+    @Cookies(Tokens.REFRESH) refreshToken = ""
   ) {
-    await this.authService.changePassword(userId, getRefreshToken(req), body);
+    await this.authService.changePassword(userId, refreshToken, body);
   }
 }

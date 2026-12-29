@@ -8,18 +8,13 @@ import {
   Post,
   Put,
   Query,
-  UsePipes,
 } from "@nestjs/common";
 import * as API from "@pc-builder/shared/API";
 import { Roles } from "@pc-builder/shared/user";
 import { Role } from "src/utils/role/role.decorator";
-import { ZodValidationPipe } from "src/utils/utils.modules";
 
 import { BrandService } from "./brand.service";
 import { CreateBrandDto, UpdateBrandDto } from "./dto/brand.dto";
-
-const CreateValidator = new ZodValidationPipe(CreateBrandDto);
-const UpdateValidator = new ZodValidationPipe(UpdateBrandDto);
 
 @Controller("brand")
 export class BrandController {
@@ -54,14 +49,16 @@ export class BrandController {
 
   @Role(Roles.ADMIN)
   @Post()
-  @UsePipes(CreateValidator)
-  async create(@Body() dto: CreateBrandDto) {
+  async create(@Body({ schema: CreateBrandDto }) dto: CreateBrandDto) {
     return await this.brandService.create(dto);
   }
 
   @Role(Roles.ADMIN)
   @Put(":id")
-  async update(@Param("id", ParseIntPipe) id: number, @Body(UpdateValidator) dto: UpdateBrandDto) {
+  async update(
+    @Param("id", ParseIntPipe) id: number,
+    @Body({ schema: UpdateBrandDto }) dto: UpdateBrandDto
+  ) {
     return await this.brandService.update(id, dto);
   }
 

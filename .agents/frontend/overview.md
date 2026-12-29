@@ -48,7 +48,7 @@
   - `features/article/`: display blocks (Image/List/Paragraph/Section) and Notion-style editor
   - `features/auth/`: `LoginForm`, `UserPanel`
 - Custom Hooks: [apps/frontend/src/hooks/](./apps/frontend/src/hooks/)
-- Shared utilities: [apps/frontend/src/utils/](./apps/frontend/src/utils/) (e.g. customized Axios instance with CSRF)
+- Shared utilities: [apps/frontend/src/utils/](./apps/frontend/src/utils/) (e.g. customized Axios instance)
 
 ### Data Flow
 

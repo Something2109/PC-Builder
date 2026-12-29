@@ -14,18 +14,15 @@ import * as API from "@pc-builder/shared/API";
 import * as User from "@pc-builder/shared/user";
 import { Roles } from "@pc-builder/shared/user";
 import { Role } from "src/utils/role/role.decorator";
-import { ZodValidationPipe } from "src/utils/utils.modules";
 
 import { UsernameAuthorizationGuard } from "./user.guard";
 import { UserFilterPipe } from "./user.pipe";
 import { UserService } from "./user.service";
 
-const SignUpValidator = new ZodValidationPipe(User.LogInOptions);
 /** What users can change in their account: not their role. */
 export const AccountUpdateSchema = User.Information.omit({ role: true })
   .extend({ name: User.DisplayName })
   .partial();
-const AccountUpdateValidator = new ZodValidationPipe(AccountUpdateSchema);
 
 @UseGuards(UsernameAuthorizationGuard)
 @Controller("user")
@@ -41,7 +38,7 @@ export class UserController {
   }
 
   @Post()
-  async createUser(@Body(SignUpValidator) payload: User.LogInOptions) {
+  async createUser(@Body({ schema: User.LogInOptions }) payload: User.LogInOptions) {
     const user = await this.userService.create(payload);
 
     if (!user) throw new ConflictException(`Username ${payload.username} has been used`);
@@ -64,7 +61,7 @@ export class UserController {
   @Post(":username")
   async setUser(
     @Param("username") username: string,
-    @Body(AccountUpdateValidator) options: Partial<User.Information>
+    @Body({ schema: AccountUpdateSchema }) options: Partial<User.Information>
   ) {
     const information = await this.userService.set(options, username);
 

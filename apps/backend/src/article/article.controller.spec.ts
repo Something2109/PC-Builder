@@ -1,9 +1,10 @@
-import { ForbiddenException, NotFoundException, PipeTransform } from "@nestjs/common";
+import { ForbiddenException, NotFoundException, ArgumentMetadata } from "@nestjs/common";
 import { ROUTE_ARGS_METADATA } from "@nestjs/common/constants";
 import { Session, Tokens } from "@pc-builder/shared/API";
 import { ArticleDto, ArticleDtoSchema, ArticleStatus } from "@pc-builder/shared/article";
 import { Roles } from "@pc-builder/shared/user";
 import { UserService } from "src/user/user.service";
+import { validationPipe } from "src/utils/validation.pipe";
 
 import { ArticleController } from "./article.controller";
 import { ArticleService } from "./services/article.service";
@@ -64,18 +65,19 @@ describe("ArticleController access to unpublished articles", () => {
 
   it.each(["updateArticle", "legacyUpdateArticle"])(
     "gives %s the time of the version which was changed",
-    (method) => {
-      const args: { pipes: PipeTransform[] }[] = Object.values(
+    async (method) => {
+      const args: Pick<ArgumentMetadata, "schema">[] = Object.values(
         Reflect.getMetadata(ROUTE_ARGS_METADATA, ArticleController, method)
       );
-      const [pipe] = args.flatMap(({ pipes }) => pipes);
+      const schema = args.find((arg) => arg.schema)!.schema;
+      const parse = (value: object) => validationPipe.transform(value, { type: "body", schema });
       const body = { title: "Title", standfirst: "", content: [] };
       const updatedAt = "2026-01-01T00:00:00.000Z";
 
-      expect(pipe.transform({ ...body, updatedAt }, { type: "body" })).toMatchObject({
+      expect(await parse({ ...body, updatedAt })).toMatchObject({
         updatedAt: new Date(updatedAt),
       });
-      expect(pipe.transform(body, { type: "body" })).not.toHaveProperty("updatedAt");
+      expect(await parse(body)).not.toHaveProperty("updatedAt");
     }
   );
 

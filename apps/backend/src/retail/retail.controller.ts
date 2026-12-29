@@ -14,7 +14,6 @@ import {
 import { ShopPartsQuery, ShopPartsQuerySchema } from "@pc-builder/shared/retailer/shops";
 import { Roles } from "@pc-builder/shared/user";
 import { Role } from "src/utils/role/role.decorator";
-import { ZodValidationPipe } from "src/utils/utils.modules";
 
 import { RetailService } from "./retail.service";
 
@@ -24,16 +23,12 @@ export class RetailController {
   constructor(private readonly service: RetailService) {}
 
   @Get("offers")
-  async offers(
-    @Query(new ZodValidationPipe(RetailOffersQuerySchema)) { parts }: RetailOffersQuery
-  ) {
+  async offers(@Query({ schema: RetailOffersQuerySchema }) { parts }: RetailOffersQuery) {
     return this.service.offers(parts);
   }
 
   @Get("history")
-  async history(
-    @Query(new ZodValidationPipe(RetailHistoryQuerySchema)) { part }: RetailHistoryQuery
-  ) {
+  async history(@Query({ schema: RetailHistoryQuerySchema }) { part }: RetailHistoryQuery) {
     return this.service.history(part);
   }
 
@@ -45,7 +40,7 @@ export class RetailController {
   @Get("shops/:shop")
   async shopParts(
     @Param("shop") shop: string,
-    @Query(new ZodValidationPipe(ShopPartsQuerySchema)) { part }: ShopPartsQuery,
+    @Query({ schema: ShopPartsQuerySchema }) { part }: ShopPartsQuery,
     @Query() params: Record<string, string | string[]>
   ) {
     return this.service.shopParts(shop, params, part);
@@ -54,7 +49,7 @@ export class RetailController {
   @Role(Roles.ADMIN)
   @Get()
   async list(
-    @Query(new ZodValidationPipe(RetailQuerySchema)) query: RetailQuery,
+    @Query({ schema: RetailQuerySchema }) query: RetailQuery,
     @Query() params: Record<string, string | string[]>
   ) {
     return this.service.list(query, params);
@@ -63,14 +58,14 @@ export class RetailController {
   @Role(Roles.ADMIN)
   @Post("decision")
   @HttpCode(204)
-  async decide(@Body(new ZodValidationPipe(RetailDecisionSchema)) body: RetailDecision) {
+  async decide(@Body({ schema: RetailDecisionSchema }) body: RetailDecision) {
     await this.service.decide(body);
   }
 
   @Role(Roles.ADMIN)
   @Post("import")
   @HttpCode(200)
-  async import(@Body(new ZodValidationPipe(RetailImportSchema)) { items }: RetailImport) {
+  async import(@Body({ schema: RetailImportSchema }) { items }: RetailImport) {
     return this.service.import(items);
   }
 

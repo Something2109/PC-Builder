@@ -8,18 +8,13 @@ import {
   Post,
   Put,
   Query,
-  UsePipes,
 } from "@nestjs/common";
 import * as API from "@pc-builder/shared/API";
 import { Roles } from "@pc-builder/shared/user";
 import { Role } from "src/utils/role/role.decorator";
-import { ZodValidationPipe } from "src/utils/utils.modules";
 
 import { CreateSeriesDto, UpdateSeriesDto } from "./dto/series.dto";
 import { SeriesService } from "./series.service";
-
-const CreateValidator = new ZodValidationPipe(CreateSeriesDto);
-const UpdateValidator = new ZodValidationPipe(UpdateSeriesDto);
 
 @Controller("series")
 export class SeriesController {
@@ -42,14 +37,16 @@ export class SeriesController {
 
   @Role(Roles.ADMIN)
   @Post()
-  @UsePipes(CreateValidator)
-  async create(@Body() dto: CreateSeriesDto) {
+  async create(@Body({ schema: CreateSeriesDto }) dto: CreateSeriesDto) {
     return await this.seriesService.create(dto);
   }
 
   @Role(Roles.ADMIN)
   @Put(":id")
-  async update(@Param("id", ParseIntPipe) id: number, @Body(UpdateValidator) dto: UpdateSeriesDto) {
+  async update(
+    @Param("id", ParseIntPipe) id: number,
+    @Body({ schema: UpdateSeriesDto }) dto: UpdateSeriesDto
+  ) {
     return await this.seriesService.update(id, dto);
   }
 

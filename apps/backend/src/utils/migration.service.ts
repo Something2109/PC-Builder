@@ -4,6 +4,8 @@ import { Sequelize } from "sequelize-typescript";
 
 import { createMigrator } from "@/models/migrator";
 
+import { Env } from "../config/env";
+
 /**
  * Apply the pending database migrations when the application starts,
  * before it accepts requests. Set `DB_MIGRATE=false` to skip it
@@ -15,11 +17,11 @@ export class MigrationService implements OnModuleInit {
 
   constructor(
     private readonly sequelize: Sequelize,
-    private readonly config: ConfigService
+    private readonly config: ConfigService<Env, true>
   ) {}
 
   async onModuleInit() {
-    if (this.config.get<string>("DB_MIGRATE") === "false") {
+    if (!this.config.get("DB_MIGRATE", { infer: true })) {
       this.logger.log("Skipping the database migrations (DB_MIGRATE=false).");
       return;
     }

@@ -3,7 +3,7 @@ import { Reflector } from "@nestjs/core";
 import { Session, Tokens } from "@pc-builder/shared/API";
 import { ChangePasswordOptions, Roles } from "@pc-builder/shared/user";
 import { AuthGuard } from "src/utils/role/role.guard";
-import { ZodValidationPipe } from "src/utils/utils.modules";
+import { validationPipe } from "src/utils/validation.pipe";
 
 import { AccountController } from "./account.controller";
 
@@ -27,30 +27,29 @@ describe("AccountController", () => {
 });
 
 describe("the body to change a password", () => {
-  const pipe = new ZodValidationPipe(ChangePasswordOptions);
-  const errorOf = (body: object) => {
+  const errorOf = async (body: object) => {
     try {
-      pipe.transform(body);
+      await validationPipe.transform(body, { type: "body", schema: ChangePasswordOptions });
     } catch (err) {
       return (err as BadRequestException).getResponse();
     }
   };
 
-  it("has the rules of a new account for the new password only", () => {
-    expect(errorOf({ currentPassword: "old", newPassword: "é".repeat(36) })).toBeUndefined();
-    expect(errorOf({ currentPassword: "old", newPassword: "short" })).toEqual({
+  it("has the rules of a new account for the new password only", async () => {
+    expect(await errorOf({ currentPassword: "old", newPassword: "é".repeat(36) })).toBeUndefined();
+    expect(await errorOf({ currentPassword: "old", newPassword: "short" })).toEqual({
       newPassword: "Password must be at least 8 characters long.",
     });
-    expect(errorOf({ currentPassword: "old", newPassword: "é".repeat(37) })).toEqual({
+    expect(await errorOf({ currentPassword: "old", newPassword: "é".repeat(37) })).toEqual({
       newPassword: "Password is too long.",
     });
   });
 
-  it("needs both passwords", () => {
-    expect(errorOf({ currentPassword: "", newPassword: "long enough" })).toEqual({
+  it("needs both passwords", async () => {
+    expect(await errorOf({ currentPassword: "", newPassword: "long enough" })).toEqual({
       currentPassword: "Enter your current password.",
     });
-    expect(errorOf({})).toEqual({
+    expect(await errorOf({})).toEqual({
       currentPassword: expect.any(String),
       newPassword: expect.any(String),
     });

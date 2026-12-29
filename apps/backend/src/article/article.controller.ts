@@ -21,13 +21,10 @@ import {
 import { EditorRoles } from "@pc-builder/shared/user";
 import { UserService } from "src/user/user.service";
 import { AuthSession, AuthUser, Role } from "src/utils/role/role.decorator";
-import { ZodValidationPipe } from "src/utils/utils.modules";
 
 import { QueryFilterPipe, ArticleFilter } from "./article.pipe";
 import { ArticleService } from "./services/article.service";
 
-const CreateValidator = new ZodValidationPipe(ArticleDtoSchema);
-const UpdateValidator = new ZodValidationPipe(ArticleUpdateSchema);
 const QueryValidator = new QueryFilterPipe();
 
 /** How many related articles are given. */
@@ -79,14 +76,20 @@ export class ArticleController {
 
   @Role(...EditorRoles)
   @Post()
-  async createArticle(@Body(CreateValidator) dto: ArticleDto, @AuthUser("id") userId: string) {
+  async createArticle(
+    @Body({ schema: ArticleDtoSchema }) dto: ArticleDto,
+    @AuthUser("id") userId: string
+  ) {
     return this.articleService.create(dto, await this.userService.getDisplayName(userId));
   }
 
   // RESTful PUT endpoint
   @Role(...EditorRoles)
   @Put(":id")
-  async updateArticle(@Param("id") id: string, @Body(UpdateValidator) dto: ArticleUpdate) {
+  async updateArticle(
+    @Param("id") id: string,
+    @Body({ schema: ArticleUpdateSchema }) dto: ArticleUpdate
+  ) {
     const result = await this.articleService.update(id, dto);
 
     if (!result) {
@@ -98,7 +101,10 @@ export class ArticleController {
   // Legacy POST endpoint for backward compatibility with frontend forms
   @Role(...EditorRoles)
   @Post(":id")
-  async legacyUpdateArticle(@Param("id") id: string, @Body(UpdateValidator) dto: ArticleUpdate) {
+  async legacyUpdateArticle(
+    @Param("id") id: string,
+    @Body({ schema: ArticleUpdateSchema }) dto: ArticleUpdate
+  ) {
     const result = await this.articleService.update(id, dto);
 
     if (!result) {
