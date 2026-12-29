@@ -6,17 +6,18 @@ import { describe, expect, it, vi } from "vitest";
 import CaseHardDriveSupportForm from "./CaseHardDriveSupport";
 
 describe("CaseHardDriveSupportForm", () => {
-  it("lists every drive place even without existing entries, with no add buttons", () => {
+  it("offers to add to every drive place, even without entries", () => {
     render(<CaseHardDriveSupportForm pending={false} defaultValue={[]} onSubmit={() => {}} />);
 
     for (const place of Case.HardDrivePlace.options) {
       expect(screen.getByText(place)).toBeInTheDocument();
     }
-    // Current behavior: empty places yield no options because the filter is missing `!`.
-    expect(screen.queryByRole("button", { name: "Add" })).not.toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "Add" })).toHaveLength(
+      Case.HardDrivePlace.options.length
+    );
   });
 
-  it("updates an existing count, submits, and hides the add row once removed", async () => {
+  it("updates an existing count, submits, and keeps the add row once removed", async () => {
     const onSubmit = vi.fn();
     render(
       <CaseHardDriveSupportForm
@@ -35,21 +36,34 @@ describe("CaseHardDriveSupportForm", () => {
     );
 
     await userEvent.click(screen.getByRole("button", { name: "x" }));
-    expect(screen.queryByRole("button", { name: "Add" })).not.toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "Add" })).toHaveLength(
+      Case.HardDrivePlace.options.length
+    );
   });
 
-  // Current behavior: the filter is missing `!`, so the dropdown only offers sizes already present.
-  it("only offers already-added drive form factors in the add dropdown", async () => {
+  it("adds a size which the place does not have yet", async () => {
+    const onSubmit = vi.fn();
     render(
       <CaseHardDriveSupportForm
         pending={false}
         defaultValue={[{ place: "Drive Bay", form_factor: "3.5", count: 2 }]}
-        onSubmit={() => {}}
+        onSubmit={onSubmit}
       />
     );
 
-    await userEvent.click(screen.getByRole("combobox", { name: "Form Factor" }));
-    expect(screen.getAllByRole("option")).toHaveLength(1);
-    expect(screen.getByRole("option", { name: "3.5" })).toBeInTheDocument();
+    // Every place has its own add row, in the order of the places
+    const drive = Case.HardDrivePlace.options.indexOf("Drive Bay");
+    await userEvent.click(screen.getAllByRole("combobox", { name: "Form Factor" })[drive]);
+    expect(screen.queryByRole("option", { name: "3.5" })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("option", { name: "2.5" }));
+    await userEvent.click(screen.getAllByRole("button", { name: "Add" })[drive]);
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() =>
+      expect(onSubmit).toHaveBeenCalledWith([
+        { place: "Drive Bay", form_factor: "3.5", count: 2 },
+        { place: "Drive Bay", form_factor: "2.5", count: 0 },
+      ])
+    );
   });
 });

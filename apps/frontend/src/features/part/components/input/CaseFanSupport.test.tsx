@@ -37,18 +37,28 @@ describe("CaseFanSupportForm", () => {
     );
   });
 
-  // Current behavior: the filter is missing `!`, so the dropdown only offers sizes already present.
-  it("only offers already-added fan form factors in the add dropdown", async () => {
+  it("adds a size which the side does not have yet", async () => {
+    const onSubmit = vi.fn();
     render(
       <CaseFanSupportForm
         pending={false}
         defaultValue={[{ case_side: "Front", form_factor: "120", count: 3 }]}
-        onSubmit={() => {}}
+        onSubmit={onSubmit}
       />
     );
 
-    await userEvent.click(screen.getByRole("combobox", { name: "Form Factor" }));
-    expect(screen.getAllByRole("option")).toHaveLength(1);
-    expect(screen.getByRole("option", { name: "120" })).toBeInTheDocument();
+    // The places without an entry come after the first one
+    await userEvent.click(screen.getAllByRole("combobox", { name: "Form Factor" })[0]);
+    expect(screen.queryByRole("option", { name: "120" })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("option", { name: "140" }));
+    await userEvent.click(screen.getAllByRole("button", { name: "Add" })[0]);
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() =>
+      expect(onSubmit).toHaveBeenCalledWith([
+        { case_side: "Front", form_factor: "120", count: 3 },
+        { case_side: "Front", form_factor: "140", count: 0 },
+      ])
+    );
   });
 });

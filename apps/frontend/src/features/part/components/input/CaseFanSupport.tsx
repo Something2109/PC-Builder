@@ -49,8 +49,8 @@ function Component({
 
                 const rowSpan = Math.min(sideItems.length + 2, FormFactor.Fan.options.length + 1);
 
-                const options = FormFactor.Fan.options.filter((val) =>
-                  sideItems.some(({ form_factor }) => val === form_factor)
+                const options = FormFactor.Fan.options.filter(
+                  (val) => !sideItems.some(({ form_factor }) => val === form_factor)
                 );
 
                 return (
