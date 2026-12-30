@@ -31,6 +31,20 @@ const article: TextsOf<typeof en> = {
   contents: "Mục lục",
   related: "Bài viết liên quan",
   articles: "bài viết",
+  tags: "Thẻ",
+
+  // Bộ lọc
+  filterTopic: "Chủ đề",
+  filterTag: "Thẻ",
+  filterTopicPlaceholder: "Tất cả chủ đề",
+  filterTagPlaceholder: "Tất cả thẻ",
+  clearFilters: "Xóa bộ lọc",
+  removeFilter: "Xóa {value}",
+  loadingTags: "Đang tải thẻ...",
+  tagsLoadError: "Không tải được danh sách thẻ",
+  noTags: "Chưa có thẻ nào",
+  noMatch: "Không có bài viết nào khớp bộ lọc",
+  noMatchText: "Thử bỏ bớt bộ lọc hoặc xem tất cả bài viết.",
 };
 
 export default article;

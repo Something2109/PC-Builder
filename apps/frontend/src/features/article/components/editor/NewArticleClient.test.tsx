@@ -10,13 +10,14 @@ import { AuthContext } from "@/features/auth/components/provider/AuthContext";
 
 import { NewArticleClient } from "./NewArticleClient";
 
+const get = vi.hoisted(() => vi.fn(async () => ({ data: [] })));
 const post = vi.hoisted(() => vi.fn());
 const push = vi.hoisted(() => vi.fn());
 const refresh = vi.hoisted(() => vi.fn());
 const back = vi.hoisted(() => vi.fn());
 
 vi.mock("@/lib/axios", () => ({
-  default: { post },
+  default: { get, post },
 }));
 
 vi.mock("next/navigation", () => ({
@@ -30,6 +31,7 @@ const defaultArticle: Article = {
   standfirst: "",
   topic: [],
   part: [],
+  tag: [],
   status: ArticleStatus.Draft,
   content: [],
   author: "Alice",
@@ -71,7 +73,9 @@ describe("NewArticleClient", () => {
     renderNew();
 
     await user.type(screen.getByPlaceholderText("Untitled Article"), "AM5 CPU Guide");
-    await user.click(screen.getByRole("button", { name: "guide" }));
+    await user.click(screen.getByRole("combobox", { name: "Topic" }));
+    await user.click(screen.getByRole("option", { name: "guide" }));
+    await user.type(screen.getByRole("combobox", { name: "Tag" }), "AM5{Enter}");
     await user.click(screen.getByRole("button", { name: Product.Label[Product.Name.CPU] }));
     await user.click(screen.getByRole("button", { name: "Publish" }));
 
@@ -82,6 +86,7 @@ describe("NewArticleClient", () => {
         title: "AM5 CPU Guide",
         topic: ["guide"],
         part: ["cpu"],
+        tag: ["am5"],
         status: ArticleStatus.Published,
       })
     );

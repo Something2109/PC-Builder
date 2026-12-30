@@ -22,7 +22,7 @@ import { EditorRoles } from "@pc-builder/shared/user";
 import { UserService } from "src/user/user.service";
 import { AuthSession, AuthUser, Role } from "src/utils/role/role.decorator";
 
-import { QueryFilterPipe, ArticleFilter } from "./article.pipe";
+import { QueryFilterPipe, ArticleFilter, toSearch } from "./article.pipe";
 import { ArticleService } from "./services/article.service";
 
 const QueryValidator = new QueryFilterPipe();
@@ -51,6 +51,17 @@ export class ArticleController {
     }
 
     return this.articleService.list(criteria);
+  }
+
+  @Get("tags")
+  async listTags(@Query("q") q?: string | string[], @AuthSession() session?: API.Session) {
+    const search = typeof q === "string" ? toSearch(q) || undefined : undefined;
+    return this.articleService.tags(search, isEditor(session));
+  }
+
+  @Get("topics")
+  async listTopics(@AuthSession() session?: API.Session) {
+    return this.articleService.topics(isEditor(session));
   }
 
   @Get(":idOrSlug")

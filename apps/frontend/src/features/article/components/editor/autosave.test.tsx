@@ -16,6 +16,7 @@ const article: Article = {
   ...{
     topic: [],
     part: [],
+    tag: [],
     views: 0,
     status: ArticleStatus.Draft,
     createdAt: updatedAt,
@@ -44,7 +45,7 @@ const click = (name: string) =>
 const kept = () => loadLocalDraft("u1", "a1");
 const keep = (values = {}) =>
   storeLocalDraft("u1", "a1", {
-    info: { title: "From before", standfirst: "First", topic: [], part: [] },
+    info: { title: "From before", standfirst: "First", topic: [], part: [], tag: [] },
     content: [{ id: "p", type: ContentName.Paragraph, content: "older text" }],
     savedAt: new Date(),
     updatedAt,

@@ -31,10 +31,11 @@ describe("article tools", () => {
     );
   });
 
-  it("list_articles forwards part, topic, page and limit", async () => {
+  it("list_articles forwards part, topic, tag, page and limit", async () => {
     await session.call("list_articles", {
       part: "ram",
       topic: "buying-guide",
+      tag: ["ddr5", "ram"],
       page: 2,
       limit: 5,
     });
@@ -43,6 +44,7 @@ describe("article tools", () => {
       status: "published",
       part: "ram",
       topic: "buying-guide",
+      tag: ["ddr5", "ram"],
       page: "2",
       limit: "5",
     });
@@ -51,6 +53,7 @@ describe("article tools", () => {
   it("list_articles rejects invalid inputs without calling the backend", async () => {
     assert.equal((await session.call("list_articles", { part: "invalid" })).isError, true);
     assert.equal((await session.call("list_articles", { topic: "" })).isError, true);
+    assert.equal((await session.call("list_articles", { tag: "ddr5" })).isError, true);
     assert.equal((await session.call("list_articles", { page: 0 })).isError, true);
     assert.equal((await session.call("list_articles", { limit: 0 })).isError, true);
     assert.equal((await session.call("list_articles", { limit: 51 })).isError, true);

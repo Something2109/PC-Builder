@@ -20,6 +20,7 @@ import { Paragraph } from "./display/Paragraph";
 import { Picture } from "./display/Picture";
 import { ProductName } from "./display/ProductName";
 import { Section } from "./display/Section";
+import { TagLinks } from "./display/TagLinks";
 
 const Components = {
   [ContentName.Paragraph]: Paragraph,
@@ -244,6 +245,10 @@ function ArticleComponent({ article }: { article: Article }) {
           <p className="font-serif text-lg md:text-xl text-muted leading-relaxed italic border-l-4 border-border pl-4 mb-8">
             {article.standfirst}
           </p>
+        )}
+
+        {article.tag && article.tag.length > 0 && (
+          <TagLinks tags={article.tag} className="mb-8" linkClassName="px-3 py-1 text-sm" />
         )}
 
         {/* Horizontal Divider */}

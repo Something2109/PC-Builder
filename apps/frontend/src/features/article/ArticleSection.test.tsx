@@ -12,6 +12,7 @@ const article = (overrides: Partial<Summary> = {}): Summary => ({
   standfirst: "How to pick the right processor for your build.",
   topic: ["guide"],
   part: ["cpu"],
+  tag: [],
   status: ArticleStatus.Published,
   author: "Alice",
   createdAt: new Date("2026-01-10T00:00:00.000Z"),

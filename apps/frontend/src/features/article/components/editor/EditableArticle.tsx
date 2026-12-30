@@ -24,7 +24,7 @@ import {
   mapTreeNodesToContent,
 } from "../../utils/articleTreeMapper";
 import { clearLocalDraft, loadLocalDraft, storeLocalDraft } from "../../utils/localDraft";
-import { ChoiceGroup, CoverInput, EmojiInput, SubmitBar, TopicInput } from "../form/";
+import { ChoiceGroup, CoverInput, EmojiInput, SubmitBar, TagInput, TopicInput } from "../form/";
 import { ContentListInput } from "../input";
 import { RestoreBar } from "./RestoreBar";
 
@@ -34,8 +34,9 @@ const extractArticleBasicInfo = (article: Article) => {
     standfirst: article.standfirst ?? "",
     cover: article.cover,
     icon: article.icon,
-    topic: article.topic,
-    part: article.part,
+    topic: article.topic ?? [],
+    part: article.part ?? [],
+    tag: article.tag ?? [],
   };
 
   return info;
@@ -205,7 +206,11 @@ function Editor({
 
     // The input with the error can be far above the button
     const invalid = Object.entries(form.state.fieldMeta).find(([, meta]) => meta?.errors.length);
-    if (invalid) canvasRef.current?.querySelector<HTMLElement>(`[name="${invalid[0]}"]`)?.focus();
+    if (invalid) {
+      canvasRef.current
+        ?.querySelector<HTMLElement>(`[name="${invalid[0]}"], #article-${invalid[0]}`)
+        ?.focus();
+    }
   };
 
   return (
@@ -227,21 +232,53 @@ function Editor({
 
       {/* Editing Canvas */}
       <div className="pt-16 md:px-12">
-        {/* Topic and part metadata inputs */}
-        <div className="flex flex-wrap items-center gap-3 mb-6 text-sm bg-well border border-border rounded-2xl p-4">
-          <div className="flex flex-wrap md:flex-nowrap items-center gap-1.5">
-            <span className="text-muted font-semibold">Topic:</span>
+        {/* Topic, tag and part metadata inputs */}
+        <div className="space-y-4 mb-6 text-sm bg-well border border-border rounded-2xl p-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <form.Field name="topic">
-              {(field) => (
-                <div>
-                  <TopicInput value={field.state.value ?? []} onChange={field.handleChange} />
-                  {field.state.meta.errors.length > 0 && (
-                    <div className="text-danger text-xs font-semibold mt-1">
-                      {field.state.meta.errors.join(", ")}
-                    </div>
-                  )}
-                </div>
-              )}
+              {(field) => {
+                const hasError = field.state.meta.errors.length > 0;
+                const errorId = "article-topic-error";
+                return (
+                  <div>
+                    <TopicInput
+                      id="article-topic"
+                      value={field.state.value ?? []}
+                      onChange={field.handleChange}
+                      aria-invalid={hasError || undefined}
+                      aria-describedby={hasError ? errorId : undefined}
+                    />
+                    {hasError && (
+                      <div id={errorId} className="text-danger text-xs font-semibold mt-1">
+                        {field.state.meta.errors.join(", ")}
+                      </div>
+                    )}
+                  </div>
+                );
+              }}
+            </form.Field>
+
+            <form.Field name="tag">
+              {(field) => {
+                const hasError = field.state.meta.errors.length > 0;
+                const errorId = "article-tag-error";
+                return (
+                  <div>
+                    <TagInput
+                      id="article-tag"
+                      value={field.state.value ?? []}
+                      onChange={field.handleChange}
+                      aria-invalid={hasError || undefined}
+                      aria-describedby={hasError ? errorId : undefined}
+                    />
+                    {hasError && (
+                      <div id={errorId} className="text-danger text-xs font-semibold mt-1">
+                        {field.state.meta.errors.join(", ")}
+                      </div>
+                    )}
+                  </div>
+                );
+              }}
             </form.Field>
           </div>
 

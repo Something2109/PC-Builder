@@ -67,6 +67,22 @@ describe("Migrations", () => {
     ]);
   });
 
+  it("0015 adds the tags of an article with an empty list for existing rows, and takes it away", async () => {
+    const { name, up, down } = Migrations.find(({ name }) => name.startsWith("0015-"))!;
+    const query = jest.fn();
+    const context = { sequelize: { query } } as unknown as QueryInterface;
+
+    await up({ name, context });
+    await down!({ name, context });
+
+    expect(query.mock.calls).toEqual([
+      ["ALTER TABLE `article` ADD COLUMN `tag` JSON"],
+      ["UPDATE `article` SET `tag` = JSON_ARRAY() WHERE `tag` IS NULL"],
+      ["ALTER TABLE `article` MODIFY COLUMN `tag` JSON NOT NULL"],
+      ["ALTER TABLE `article` DROP COLUMN `tag`"],
+    ]);
+  });
+
   describe("0001-baseline", () => {
     it("only creates the missing tables, with their indexes", async () => {
       const existing = new Set(BaselineSchema.map(({ table }) => table));

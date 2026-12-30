@@ -21,6 +21,7 @@ const article = (values: Partial<Article> = {}): Article => ({
   author: "admin",
   topic: ["guide"],
   part: [],
+  tag: [],
   status: ArticleStatus.Published,
   views: 0,
   content: [],
@@ -94,6 +95,17 @@ describe.each([
     );
 
     expect(screen.getByText("Card đồ họa")).toBeInTheDocument();
+  });
+
+  it("links tags to the filtered article list without nesting links", () => {
+    const { container } = render(draw({ tag: ["airflow", "a%b"] }));
+
+    expect(container.querySelector("a a")).toBeNull();
+    expect(screen.getByRole("link", { name: "airflow" })).toHaveAttribute(
+      "href",
+      "/article?tag=airflow"
+    );
+    expect(screen.getByRole("link", { name: "a%b" })).toHaveAttribute("href", "/article?tag=a%25b");
   });
 });
 

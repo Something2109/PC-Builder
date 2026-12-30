@@ -1,6 +1,7 @@
-import { Topics } from "@/utils/topics";
+"use client";
 
-import { ChoiceGroup } from "./ChoiceGroup";
+import { MultiSelect } from "@/ui/Input";
+import { Topics } from "@/utils/topics";
 
 const OPTIONS = Topics.map((topic) => ({ value: topic, label: topic }));
 
@@ -8,6 +9,26 @@ const OPTIONS = Topics.map((topic) => ({ value: topic, label: topic }));
 export function TopicInput({
   value,
   onChange,
-}: Readonly<{ value: string[]; onChange: (topics: string[]) => void }>) {
-  return <ChoiceGroup label="Topic" options={OPTIONS} value={value} onChange={onChange} />;
+  id,
+  "aria-invalid": ariaInvalid,
+  "aria-describedby": ariaDescribedBy,
+}: Readonly<{
+  value: string[];
+  onChange: (topics: string[]) => void;
+  id?: string;
+  "aria-invalid"?: boolean;
+  "aria-describedby"?: string;
+}>) {
+  return (
+    <MultiSelect
+      id={id}
+      label="Topic"
+      options={OPTIONS}
+      value={value}
+      onChange={onChange}
+      placeholder="Select topics..."
+      aria-invalid={ariaInvalid}
+      aria-describedby={ariaDescribedBy}
+    />
+  );
 }
