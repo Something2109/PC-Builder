@@ -15,7 +15,7 @@ afterEach(() => {
 describe("MinMaxRangeInput", () => {
   it("syncs number inputs and range sliders, sorting swapped values and clamping bounds", () => {
     const onChange = vi.fn();
-    const { container } = render(
+    render(
       <MinMaxRangeInput
         id="price"
         name="price"
@@ -26,10 +26,8 @@ describe("MinMaxRangeInput", () => {
       />
     );
 
-    const minInput = container.querySelector<HTMLInputElement>("#price-min-input")!;
-    const maxInput = container.querySelector<HTMLInputElement>("#price-max-input")!;
-    const minRange = container.querySelector<HTMLInputElement>("#price-min-range")!;
-    const maxRange = container.querySelector<HTMLInputElement>("#price-max-range")!;
+    const [minInput, maxInput] = screen.getAllByRole<HTMLInputElement>("spinbutton");
+    const [minRange, maxRange] = screen.getAllByRole<HTMLInputElement>("slider");
 
     expect(minInput).toHaveDisplayValue("20");
     expect(maxInput).toHaveDisplayValue("80");
@@ -58,7 +56,7 @@ describe("MinMaxRangeInput", () => {
 describe("UnitMinMaxRangeInput", () => {
   it("displays values with the default unit and parses mixed units after debounce", () => {
     const onChange = vi.fn();
-    const { container } = render(
+    render(
       <UnitMinMaxRangeInput
         id="freq"
         name="freq"
@@ -71,10 +69,8 @@ describe("UnitMinMaxRangeInput", () => {
       />
     );
 
-    const minInput = container.querySelector<HTMLInputElement>("#freq-min-input")!;
-    const maxInput = container.querySelector<HTMLInputElement>("#freq-max-input")!;
-    const minRange = container.querySelector<HTMLInputElement>("#freq-min-range")!;
-    const maxRange = container.querySelector<HTMLInputElement>("#freq-max-range")!;
+    const [minInput, maxInput] = screen.getAllByRole<HTMLInputElement>("textbox");
+    const [minRange, maxRange] = screen.getAllByRole<HTMLInputElement>("slider");
 
     expect(minInput).toHaveDisplayValue("2 GHz");
     expect(maxInput).toHaveDisplayValue("5 GHz");
@@ -94,7 +90,7 @@ describe("UnitMinMaxRangeInput", () => {
 
   it("ignores unparseable text and updates text inputs immediately on range change", () => {
     const onChange = vi.fn();
-    const { container } = render(
+    render(
       <UnitMinMaxRangeInput
         id="clock"
         name="clock"
@@ -106,9 +102,8 @@ describe("UnitMinMaxRangeInput", () => {
       />
     );
 
-    const minInput = container.querySelector<HTMLInputElement>("#clock-min-input")!;
-    const maxInput = container.querySelector<HTMLInputElement>("#clock-max-input")!;
-    const minRange = container.querySelector<HTMLInputElement>("#clock-min-range")!;
+    const [minInput, maxInput] = screen.getAllByRole<HTMLInputElement>("textbox");
+    const [minRange] = screen.getAllByRole<HTMLInputElement>("slider");
 
     fireEvent.change(minInput, { target: { value: "fast" } });
     act(() => {

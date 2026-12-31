@@ -15,8 +15,8 @@ describe("MSI series", () => {
     ["MAG B760 TOMAHAWK WIFI", Products.MAIN, "MAG"],
     ["SPATIUM M570 PRO PCIe 5.0 NVMe M.2 FROZR", Products.SSD, "SPATIUM"],
     ['SPATIUM S270 SATA 2.5"', Products.SSD, "SPATIUM"],
-    ["M480 PRO PCIe 4.0 NVMe M.2", Products.SSD, "SPATIUM"],
-    ["M390 NVMe M.2", Products.SSD, "SPATIUM"],
+    ["M480 PRO PCIe 4.0 NVMe M.2", Products.SSD, undefined],
+    ["M390 NVMe M.2", Products.SSD, undefined],
     ["M390 NVMe M.2", Products.MAIN, undefined],
     ["GeForce RTX 4080 SUPER 16G SUPRIM X", Products.GRAPHIC_CARD, "SUPRIM"],
     ["GeForce RTX 4080 EXPERT", Products.GRAPHIC_CARD, "EXPERT"],
@@ -49,7 +49,7 @@ describe("MSI series", () => {
     expect(msiSeries(name, product)).toBe(expected);
   });
 
-  it("applies mainboard-only and SSD-only rules through the record mappers", () => {
+  it("applies mainboard-only rules and does not guess SSD series through the record mappers", () => {
     const board = mapRecord("MSI", Mainboard, {
       Model: "PRO Z790-A MAX WIFI",
       Chipset: "Intel Z790",
@@ -57,6 +57,11 @@ describe("MSI series", () => {
     expect(board.parts[0].series).toBe("PRO");
 
     const ssd = mapRecord("MSI", SSD, { Model: "M480 PRO PCIe 4.0 NVMe M.2" });
-    expect(ssd.parts[0].series).toBe("SPATIUM");
+    expect(ssd.parts[0].series).toBeUndefined();
+
+    const spatium = mapRecord("MSI", SSD, {
+      Model: "SPATIUM M570 PRO PCIe 5.0 NVMe M.2 FROZR",
+    });
+    expect(spatium.parts[0].series).toBe("SPATIUM");
   });
 });

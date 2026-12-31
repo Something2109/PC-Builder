@@ -53,14 +53,14 @@ describe("Markdown", () => {
   });
 
   it("prefixes footnote ids with the block id so separate blocks do not collide", () => {
-    const { container } = render(
+    render(
       <>
         <Markdown id="first" text={"Text[^1]\n\n[^1]: Note one"} />
         <Markdown id="second" text={"Other[^1]\n\n[^1]: Note two"} />
       </>
     );
 
-    const noteHeadings = container.querySelectorAll("h3, h4, h5, h6");
+    const noteHeadings = screen.getAllByRole("heading");
     expect(noteHeadings[0]?.id).toMatch(/^first-/);
     expect(noteHeadings[1]?.id).toMatch(/^second-/);
   });

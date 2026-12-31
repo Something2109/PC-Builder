@@ -29,12 +29,10 @@ const OTHER_LINES: readonly LineRule[] = [
 ];
 
 const COMMON_LINES: readonly LineRule[] = [...TOP_LINES, ...OTHER_LINES];
-const SSD_LINES: readonly LineRule[] = [...TOP_LINES, [/^M\d{3}\b/i, "SPATIUM"], ...OTHER_LINES];
 const MAIN_LINES: readonly LineRule[] = [...COMMON_LINES, [/\bPRO\b/i, "PRO"]];
 
 /** The broad product line of an MSI model name. */
 export function msiSeries(name: string, product?: Products): string | undefined {
-  if (product === Products.SSD) return productLine(name, SSD_LINES);
   if (product === Products.MAIN) return productLine(name, MAIN_LINES);
   return productLine(name, COMMON_LINES);
 }

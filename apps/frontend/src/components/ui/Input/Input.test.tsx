@@ -11,7 +11,11 @@ type Value = number | null | undefined;
 type ControlProps = { value: Value; onChange: (value: number | null) => void };
 
 /** An input with its value in a state, and a button which changes it from the outside. */
-function draw(initial: Value, Control: React.ComponentType<ControlProps>) {
+function draw(
+  initial: Value,
+  Control: React.ComponentType<ControlProps>,
+  role: "spinbutton" | "textbox"
+) {
   const onChange = vi.fn();
   function Form() {
     const [value, setValue] = useState<Value>(initial);
@@ -28,8 +32,9 @@ function draw(initial: Value, Control: React.ComponentType<ControlProps>) {
       </>
     );
   }
-  const { container } = render(<Form />);
-  return { input: container.querySelector("input")!, onChange };
+  render(<Form />);
+  // The newest one: a test can draw more than one
+  return { input: screen.getAllByRole<HTMLInputElement>(role).at(-1)!, onChange };
 }
 
 it("gives an empty text as it is", () => {
@@ -51,7 +56,7 @@ describe.each([
   ["SuffixInput", (props: ControlProps) => <SuffixInput suffix="W" {...props} />],
 ])("%s", (_, Control) => {
   it("can be emptied and written again", async () => {
-    const { input, onChange } = draw(12, Control);
+    const { input, onChange } = draw(12, Control, "spinbutton");
     await userEvent.clear(input);
     expect(input).toHaveDisplayValue("");
     expect(onChange).toHaveBeenLastCalledWith(null);
@@ -62,7 +67,7 @@ describe.each([
   });
 
   it("shows a value which is changed from the outside", async () => {
-    const { input } = draw(12, Control);
+    const { input } = draw(12, Control, "spinbutton");
     await userEvent.type(input, "5");
     await userEvent.click(screen.getByText("seven"));
     expect(input).toHaveDisplayValue("7");
@@ -75,12 +80,12 @@ describe("UnitInput", () => {
   );
 
   it("shows the value with its unit, or nothing", () => {
-    expect(draw(3.5, Control).input).toHaveDisplayValue("3.5 GHz");
-    expect(draw(null, Control).input).toHaveDisplayValue("");
+    expect(draw(3.5, Control, "textbox").input).toHaveDisplayValue("3.5 GHz");
+    expect(draw(null, Control, "textbox").input).toHaveDisplayValue("");
   });
 
   it("lets a value be typed with another unit, or without one", async () => {
-    const { input, onChange } = draw(1, Control);
+    const { input, onChange } = draw(1, Control, "textbox");
     await userEvent.clear(input);
     expect(onChange).toHaveBeenLastCalledWith(null);
 
@@ -96,7 +101,7 @@ describe("UnitInput", () => {
   });
 
   it("goes back to the value when the text is not one", async () => {
-    const { input, onChange } = draw(2, Control);
+    const { input, onChange } = draw(2, Control, "textbox");
     fireEvent.change(input, { target: { value: "fast" } });
     expect(input).toHaveDisplayValue("fast");
     expect(onChange).not.toHaveBeenCalled();
@@ -106,7 +111,7 @@ describe("UnitInput", () => {
   });
 
   it("shows a value which is changed from the outside", async () => {
-    const { input } = draw(1, Control);
+    const { input } = draw(1, Control, "textbox");
     await userEvent.type(input, "x");
     await userEvent.click(screen.getByText("seven"));
     expect(input).toHaveDisplayValue("7 GHz");

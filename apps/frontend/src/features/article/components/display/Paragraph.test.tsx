@@ -38,12 +38,12 @@ it("draws the headings below the title of a section, which is an h2", () => {
 });
 
 it("draws a table, a line, a list of tasks and a picture", () => {
-  const container = draw(
+  draw(
     "| Part | W |\n| --- | --: |\n| CPU | 65 |\n\n---\n\n- [x] done\n- [ ] left\n\n![A board](/cdn/a.webp)"
   );
 
   expect(within(screen.getByRole("table")).getByRole("cell", { name: "CPU" })).toBeVisible();
-  expect(container.querySelector("hr")).not.toBeNull();
+  expect(screen.getByRole("separator")).toBeInTheDocument();
   expect(screen.getAllByRole("checkbox").map((box) => (box as HTMLInputElement).checked)).toEqual([
     true,
     false,

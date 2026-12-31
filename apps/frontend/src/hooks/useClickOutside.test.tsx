@@ -1,4 +1,4 @@
-import { fireEvent, render } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { useRef } from "react";
 import { describe, expect, it, vi } from "vitest";
 
@@ -10,12 +10,12 @@ function TestBox({ onOutside }: { onOutside: () => void }) {
 
   return (
     <div>
-      <div ref={ref} data-testid="inside">
-        <button type="button" data-testid="child">
-          Inside
-        </button>
+      <div ref={ref} role="region" aria-label="Inside container">
+        <button type="button">Inside</button>
       </div>
-      <div data-testid="outside">Outside</div>
+      <div role="region" aria-label="Outside container">
+        Outside
+      </div>
     </div>
   );
 }
@@ -23,13 +23,13 @@ function TestBox({ onOutside }: { onOutside: () => void }) {
 describe("useClickOutside", () => {
   it("calls callback on mousedown outside the ref element only", () => {
     const onOutside = vi.fn();
-    const { getByTestId } = render(<TestBox onOutside={onOutside} />);
+    render(<TestBox onOutside={onOutside} />);
 
-    fireEvent.mouseDown(getByTestId("inside"));
-    fireEvent.mouseDown(getByTestId("child"));
+    fireEvent.mouseDown(screen.getByRole("region", { name: "Inside container" }));
+    fireEvent.mouseDown(screen.getByRole("button", { name: "Inside" }));
     expect(onOutside).not.toHaveBeenCalled();
 
-    fireEvent.mouseDown(getByTestId("outside"));
+    fireEvent.mouseDown(screen.getByRole("region", { name: "Outside container" }));
     expect(onOutside).toHaveBeenCalledTimes(1);
   });
 

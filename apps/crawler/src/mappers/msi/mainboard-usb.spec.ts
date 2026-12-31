@@ -15,6 +15,17 @@ describe("MSI mainboard USB helpers", () => {
     expect(usbName("USB 3.2 Gen2x2 (SuperSpeed USB 20Gbps) Type-C port")).toBe("3.2");
     expect(usbName("USB 3.2 Gen1 5Gbps Type-A")).toBe("3.0");
     expect(usbName("USB 2.0")).toBe("2.0");
+    expect(usbName("USB 5Gbps")).toBe("3.0");
+    expect(usbName("USB 10Gbps")).toBe("3.1");
+    expect(usbName("USB 20Gbps Type-C port")).toBe("3.2");
+    expect(usbName("USB 10 Gbps Type-C")).toBe("3.1");
+    expect(usbName("USB 40Gbps Type-C")).toBe("4");
+    expect(usbName("USB 480Mbps")).toBe("2.0");
+    expect(usbName("USB 12Mbps")).toBe("1.0");
+    expect(usbName("USB 3.1")).toBeUndefined();
+    expect(usbName("USB 3.2")).toBeUndefined();
+    expect(usbName("USB 10")).toBeUndefined();
+    expect(usbName("USB 9.9")).toBeUndefined();
   });
 
   it("parses placed (Rear)/(Front) listings and deduplicates repeated entries", () => {
@@ -65,21 +76,22 @@ describe("MSI mainboard USB helpers", () => {
         place: "front",
         text: "6x USB 3.2 Gen 1 5Gbps ports (4 Type-A ports on the back panel, 2 ports through the internal connector)",
       },
-    ]);
-    // Source bug: USB_NAME matches "USB 10" instead of "USB 10Gbps", so usbGeneration returns
-    // undefined and both split Type-A/Type-C segments are rejected.
-    expect(issues).toEqual([
       {
-        field: "external_ports",
-        reason: "unknown USB generation",
-        value: "2x USB 10Gbps Type-A & Type-C (back panel)",
+        generation: "3.1",
+        connector: "Type-A",
+        count: 1,
+        place: "rear",
+        text: "2x USB 10Gbps Type-A & Type-C (back panel)",
       },
       {
-        field: "external_ports",
-        reason: "unknown USB generation",
-        value: "2x USB 10Gbps Type-A & Type-C (back panel)",
+        generation: "3.1",
+        connector: "Type-C",
+        count: 1,
+        place: "rear",
+        text: "2x USB 10Gbps Type-A & Type-C (back panel)",
       },
     ]);
+    expect(issues).toEqual([]);
   });
 
   it("falls back to USB text stored as a key name", () => {
@@ -117,8 +129,7 @@ describe("MSI mainboard USB helpers", () => {
       },
       {
         field: "external_ports",
-        // Source bug: USB_NAME matches "USB 5" instead of "USB 5Gbps", hiding the missing place.
-        reason: "unknown USB generation",
+        reason: "the place of the ports is not stated",
         value: "2x USB 5Gbps Type-A",
       },
       {

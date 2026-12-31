@@ -17,7 +17,7 @@ export type UsbPorts = {
 };
 
 const USB_NAME =
-  /^USB ?[\d.]*(?: ?Gen ?\d(?:x\d)?)?(?: ?\((?:Super|High)[^)]*\))?(?: ?\d+ ?Gbps)?/i;
+  /^USB ?(?:\d+(?:\.\d+)? ?[GM]b(?:ps|\/s|it)|[\d.]*(?: ?Gen ?\d(?:x\d)?)?(?: ?\((?:Super|High)[^)]*\))?(?: ?\d+(?:\.\d+)? ?[GM]b(?:ps|\/s|it))?)/i;
 
 /** The generation of `USB 3.2 Gen2x2 (SuperSpeed USB 20Gbps) Type-C port`, without the rest. */
 export const usbName = (text: string) => usbGeneration(text.match(USB_NAME)?.[0]);

@@ -21,7 +21,7 @@ function renderField(defaultValue: unknown, schema: z.ZodTypeAny, label: string)
         {(field) => (
           <>
             <DynamicField field={field} schema={schema} label={label} />
-            <output data-testid="val">{String(field.state.value)}</output>
+            <output>{String(field.state.value)}</output>
           </>
         )}
       </form.Field>
@@ -40,7 +40,7 @@ describe("DynamicField", () => {
 
     await user.clear(input);
     await user.type(input, "4500 MHz");
-    expect(screen.getByTestId("val")).toHaveTextContent("4.5");
+    expect(screen.getByRole("status")).toHaveTextContent("4.5");
   });
 
   it("renders a suffix input for schemas with suffix metadata", async () => {
@@ -53,7 +53,7 @@ describe("DynamicField", () => {
 
     await user.clear(input);
     await user.type(input, "120");
-    expect(screen.getByTestId("val")).toHaveTextContent("120");
+    expect(screen.getByRole("status")).toHaveTextContent("120");
   });
 
   it("renders a number input for plain number schemas", async () => {
@@ -63,7 +63,7 @@ describe("DynamicField", () => {
     const input = screen.getByPlaceholderText("Cores");
     await user.clear(input);
     await user.type(input, "16");
-    expect(screen.getByTestId("val")).toHaveTextContent("16");
+    expect(screen.getByRole("status")).toHaveTextContent("16");
   });
 
   it("renders an optional select with a None option for nullable enum schemas", async () => {
@@ -72,11 +72,11 @@ describe("DynamicField", () => {
 
     await user.click(screen.getByRole("combobox", { name: "Socket" }));
     await user.click(screen.getByRole("option", { name: "AM5" }));
-    expect(screen.getByTestId("val")).toHaveTextContent("AM5");
+    expect(screen.getByRole("status")).toHaveTextContent("AM5");
 
     await user.click(screen.getByRole("combobox", { name: "Socket" }));
     await user.click(screen.getByRole("option", { name: "None" }));
-    expect(screen.getByTestId("val")).toHaveTextContent("null");
+    expect(screen.getByRole("status")).toHaveTextContent("null");
   });
 
   it("marks enum select required without a None option for required enum schemas", async () => {
@@ -97,7 +97,7 @@ describe("DynamicField", () => {
 
     await user.click(checkbox);
     expect(checkbox).toBeChecked();
-    expect(screen.getByTestId("val")).toHaveTextContent("true");
+    expect(screen.getByRole("status")).toHaveTextContent("true");
   });
 
   it("renders a text input for string schemas and turns empty text into null", async () => {
@@ -108,9 +108,9 @@ describe("DynamicField", () => {
     expect(input).toHaveValue("Zen 4");
 
     await user.clear(input);
-    expect(screen.getByTestId("val")).toHaveTextContent("null");
+    expect(screen.getByRole("status")).toHaveTextContent("null");
 
     await user.type(input, "Zen 5");
-    expect(screen.getByTestId("val")).toHaveTextContent("Zen 5");
+    expect(screen.getByRole("status")).toHaveTextContent("Zen 5");
   });
 });

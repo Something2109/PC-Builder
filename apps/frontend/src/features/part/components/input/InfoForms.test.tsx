@@ -1,5 +1,5 @@
 import Part, { Information } from "@pc-builder/shared/part";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -32,7 +32,7 @@ it("shows the rows which are left when one is deleted", async () => {
     />
   );
   const [firstRow] = screen.getAllByRole("row").slice(1);
-  await userEvent.click(firstRow.querySelector("button")!);
+  await userEvent.click(within(firstRow).getByRole("button", { name: "x" }));
 
   // The last one is the name of a new row
   expect(shown()).toEqual(["E", "2 GHz", "3 GHz", "LP", "3 GHz", "4 GHz", ""]);

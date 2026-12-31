@@ -1,4 +1,4 @@
-import { act, render, renderHook } from "@testing-library/react";
+import { act, render, renderHook, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { GenericItemTreeStore } from "../utils/tree";
@@ -127,14 +127,14 @@ describe("useGenericTree", () => {
     function TreeFixture() {
       const tree = useGenericTree(store, { initialExpandedItems: () => ["folder-a"] });
       return (
-        <div {...tree.getContainerProps()} data-testid="tree">
-          <textarea data-testid="editor" />
+        <div {...tree.getContainerProps()}>
+          <textarea />
         </div>
       );
     }
 
-    const { getByTestId } = render(<TreeFixture />);
-    const textarea = getByTestId("editor");
+    render(<TreeFixture />);
+    const textarea = screen.getByRole("textbox");
     const event = new KeyboardEvent("keydown", {
       key: "ArrowDown",
       bubbles: true,

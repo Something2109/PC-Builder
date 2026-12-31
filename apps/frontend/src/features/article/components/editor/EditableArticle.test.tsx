@@ -1,6 +1,6 @@
 import { Article, ArticleStatus, ContentName } from "@pc-builder/shared/article";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -58,12 +58,10 @@ it.each([
 
 it("adds and removes a product, and keeps the others", async () => {
   const onSubmit = draw();
-  const products = screen.getByRole("group", { name: "Part Category" });
-  const button = (name: RegExp) =>
-    [...products.querySelectorAll("button")].find((element) => name.test(element.textContent!))!;
+  const products = within(screen.getByRole("group", { name: "Part Category" }));
 
-  fireEvent.click(button(/^CPU$/));
-  fireEvent.click(button(/^RAM$/));
+  fireEvent.click(products.getByRole("button", { name: /^CPU$/ }));
+  fireEvent.click(products.getByRole("button", { name: /^RAM$/ }));
   await save();
 
   await waitFor(() =>

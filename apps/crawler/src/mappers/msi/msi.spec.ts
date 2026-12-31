@@ -623,7 +623,7 @@ describe("MSI disks", () => {
     expect(unread).toEqual([]);
   });
 
-  it("does not invent a PCIe version", () => {
+  it("does not invent a PCIe version or series", () => {
     const { parts, issues, unread } = ssd({ Model: "\n    M390 NVMe M.2        " });
 
     expect(parts).toEqual([
@@ -631,7 +631,6 @@ describe("MSI disks", () => {
         part: "ssd",
         name: "M390 NVMe M.2",
         code_name: "M390 NVMe M.2",
-        series: "SPATIUM",
         brand: "MSI",
         ssd_spec: { interface: "M.2 PCIe" },
       },
