@@ -27,6 +27,7 @@ describe("GPU filter", () => {
   it("lists toggles for every GPU filter attribute", () => {
     show();
 
+    expect(screen.getByRole("button", { name: "Add Family Filter" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Add Base Frequency Filter" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Add Boost Frequency Filter" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Add Memory Size Filter" })).toBeInTheDocument();
@@ -57,6 +58,17 @@ describe("GPU filter", () => {
     expect(screen.getByDisplayValue("24 GB")).toBeInTheDocument();
     expect(screen.getAllByDisplayValue("115")).toHaveLength(2);
     expect(screen.getAllByDisplayValue("450")).toHaveLength(2);
+  });
+
+  it("loads the family selector when opened", async () => {
+    get.mockResolvedValue({ data: { family: ["GeForce RTX 40", "Radeon RX 7000"] } });
+    show();
+
+    await userEvent.click(screen.getByRole("button", { name: "Add Family Filter" }));
+    expect(await screen.findByRole("button", { name: "Select Family" })).toBeInTheDocument();
+    expect(get).toHaveBeenCalledWith("/part/filter/gpu/family", {
+      params: expect.any(URLSearchParams),
+    });
   });
 
   it("loads the memory type selector when opened", async () => {

@@ -19,10 +19,10 @@ export function apiVersion(text?: string): string | undefined {
 }
 
 /**
- * One name for each product line, without brand and "Processors": `2nd Gen Intel Xeon Scalable
- * Processors` is `2nd Generation Xeon Scalable`, `Intel Core i5 processors (14th gen)` is
- * `14th Generation Core i5`, `Intel Xeon Processor E5 v3 Family` is `Xeon E5 v3`. "Legacy" is
- * only a section of the site.
+ * One name for each generation or product line, without brand, "Processors" or market tier:
+ * `2nd Gen Intel Xeon Scalable Processors` is `2nd Generation Xeon Scalable`, `Intel Core i5
+ * processors (14th gen)` is `14th Generation Core`, `Intel Xeon Processor E5 v3 Family` is
+ * `Xeon E5 v3`, `Intel Atom Processor X Series` is `Atom`. "Legacy" is only a section of the site.
  */
 export function seriesName(collection?: string): string | undefined {
   const name = collection
@@ -37,7 +37,10 @@ export function seriesName(collection?: string): string | undefined {
   return name
     ?.replace(/(?<=.) Processors?\b/gi, "")
     .replace(/-series$/i, " Series")
-    .replace(/^Processor\b/, "Intel Processor");
+    .replace(/^Processor\b/, "Intel Processor")
+    .replace(/^(\d+(?:st|nd|rd|th) Generation Core) i[3579]$/, "$1")
+    .replace(/^(Atom|Celeron|Pentium|Xeon Phi) .+$/, "$1")
+    .replace(/^Itanium 9\d00(?: Series)?$/, "Itanium");
 }
 
 /**

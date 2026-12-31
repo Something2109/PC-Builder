@@ -27,6 +27,7 @@ describe("CPU filter", () => {
   it("lists toggles for every CPU filter attribute", () => {
     show();
 
+    expect(screen.getByRole("button", { name: "Add Family Filter" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Add Socket Filter" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Add Total Cores Filter" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Add Total Threads Filter" })).toBeInTheDocument();
@@ -34,6 +35,17 @@ describe("CPU filter", () => {
     expect(screen.getByRole("button", { name: "Add Turbo Frequency Filter" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Add L3 Cache Filter" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Add TDP Filter" })).toBeInTheDocument();
+  });
+
+  it("loads the family selector when opened", async () => {
+    get.mockResolvedValue({ data: { family: ["Ryzen 7", "Core i7"] } });
+    show();
+
+    await userEvent.click(screen.getByRole("button", { name: "Add Family Filter" }));
+    expect(await screen.findByRole("button", { name: "Select Family" })).toBeInTheDocument();
+    expect(get).toHaveBeenCalledWith("/part/filter/cpu/family", {
+      params: expect.any(URLSearchParams),
+    });
   });
 
   it("loads the socket selector when opened", async () => {

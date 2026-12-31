@@ -40,6 +40,7 @@ const part: TextsOf<typeof en> = {
 
   selectBrand: "Chọn hãng",
   selectSeries: "Chọn dòng",
+  selectFamily: "Chọn họ sản phẩm",
   selectSocket: "Chọn socket",
   selectInterface: "Chọn chuẩn giao tiếp",
   selectMaterial: "Chọn chất liệu",

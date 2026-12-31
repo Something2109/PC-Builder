@@ -41,6 +41,7 @@ export default {
 
   selectBrand: "Select Brand",
   selectSeries: "Select Series",
+  selectFamily: "Select Family",
   selectSocket: "Select Socket",
   selectInterface: "Select Interface",
   selectMaterial: "Select Material",

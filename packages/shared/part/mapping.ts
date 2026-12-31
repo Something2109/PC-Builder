@@ -88,6 +88,7 @@ export const InfoToProduct: {
 } = {
   [Product.Name.CPU]: {
     [Information.Name.CPU_SPEC]: {
+      family: "family",
       socket: "socket",
       total_cores: "total_cores",
       total_threads: "total_threads",
@@ -100,7 +101,10 @@ export const InfoToProduct: {
     [Information.Name.PROCESSOR_CACHE]: { L3_cache: "L3_cache" },
   },
   [Product.Name.GPU]: {
-    [Information.Name.GPU_SPEC]: { core_count: "core_count" },
+    [Information.Name.GPU_SPEC]: {
+      family: "family",
+      core_count: "core_count",
+    },
     [Information.Name.GPU_PERF]: {
       base_frequency: "base_frequency",
       boost_frequency: "boost_frequency",
