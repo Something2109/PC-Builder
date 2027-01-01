@@ -256,3 +256,17 @@ describe("PartMatcher", () => {
     expect(candidates[0].part.id).toBe("GeForce RTX 4070 VENTUS 2X 12G OC");
   });
 });
+
+describe("a part whose name ends with its part number", () => {
+  const cooler = {
+    id: "cooler",
+    brand: "Deepcool",
+    name: "Deepcool LT520 White R-LT520-WHAMNF-G-1",
+    code_name: "R-LT520-WHAMNF-G-1",
+  };
+
+  it("is matched by a shop that leaves the number out", () => {
+    const matcher = new PartMatcher(Products.AIO, [cooler]);
+    expect(matcher.match("Tản nhiệt nước Deepcool LT520 White").match?.id).toBe("cooler");
+  });
+});

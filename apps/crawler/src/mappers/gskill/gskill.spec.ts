@@ -53,7 +53,7 @@ describe("G.Skill RAM", () => {
       {
         part: "ram",
         brand: "G.Skill",
-        name: "Trident Z5 RGB DDR5 32GB (16GBx2) 5200MT/s CL36 F5-5200J3636C16GX2-TZ5RK",
+        name: "G.Skill Trident Z5 RGB DDR5 32GB (16GBx2) 5200MT/s CL36 F5-5200J3636C16GX2-TZ5RK",
         code_name: "F5-5200J3636C16GX2-TZ5RK",
         series: "Trident Z5 RGB",
         url: "https://www.gskill.com/product/165/374/1640164988/F5-5200J3636C16GX2-TZ5RK-F5-5200J3636C16GA2-TZ5RK",
@@ -82,7 +82,7 @@ describe("G.Skill RAM", () => {
       ])
     );
     expect(parts[0]).toMatchObject({
-      name: "Value DDR 1GB (1GBx1) 400MT/s CL2.5 F1-3200PHU1-1GBNS",
+      name: "G.Skill Value DDR 1GB (1GBx1) 400MT/s CL2.5 F1-3200PHU1-1GBNS",
       code_name: "F1-3200PHU1-1GBNS",
       ram_spec: { speed: 400, latency: [2.5, 3, 3, 6], kit: 1, interface: "DDR1" },
     });
@@ -101,7 +101,7 @@ describe("G.Skill RAM", () => {
         "1.80V",
       ])
     );
-    expect(other.parts[0].name).toBe("Performance DDR2 F2-6400CL5Q-16GBPQ");
+    expect(other.parts[0].name).toBe("G.Skill Performance DDR2 F2-6400CL5Q-16GBPQ");
     expect(other.parts[0].ram_spec).toEqual({ form_factor: "DIMM", interface: "DDR2" });
 
     const capacity = map(
@@ -133,7 +133,7 @@ describe("G.Skill SSD", () => {
       "Sequential Write": "1,050MB/s (CrystalDiskMark)",
     });
     expect(parts[0]).toMatchObject({
-      name: "Phoenix Blade SSD 480GB FM-PCx8G2R4-480G",
+      name: "G.Skill Phoenix Blade SSD 480GB FM-PCx8G2R4-480G",
       ssd_spec: { memory_type: "MLC", capacity: 480 },
       storage_performance: { read_speed: 2000, write_speed: 2000 },
     });
@@ -151,7 +151,10 @@ describe("G.Skill PSU", () => {
       Series: "RIPJAWS PSU",
       "Part Number": "GP-GD750A-CWV1",
     });
-    expect(parts[0]).toMatchObject({ name: "PS750G Power Supply", series: "Ripjaws" });
+    expect(parts[0]).toMatchObject({
+      name: "G.Skill PS750G Power Supply GP-GD750A-CWV1",
+      series: "Ripjaws",
+    });
   });
 
   it("counts every kind of connector", () => {
@@ -172,7 +175,7 @@ describe("G.Skill PSU", () => {
     });
     expect(issues).toEqual([]);
     expect(parts[0]).toMatchObject({
-      name: "MB650B Power Supply",
+      name: "G.Skill MB650B Power Supply GP-BZ650A-CWMB1",
       code_name: "GP-BZ650A-CWMB1",
       series: "MB",
       psu_spec: {
@@ -218,7 +221,7 @@ describe("G.Skill AIO", () => {
     });
     expect(issues.map(({ field }) => field)).toEqual([]);
     expect(parts[0]).toMatchObject({
-      name: "ENKI 240 AIO",
+      name: "G.Skill ENKI 240 AIO GW-DTNL9A1P-A240XG1",
       cpu_block_spec: { plate: "Copper" },
       cpu_block_socket: ["LGA1200", "LGA2011", "LGA2011-3", "LGA2066", "AM4", "AM3+", "FM2"].map(
         (socket) => ({ socket })
@@ -264,8 +267,8 @@ describe("G.Skill case", () => {
       "Dimensions (LxWxH)": "447 x 220 x 491mm",
     });
     expect(parts.map(({ name, code_name }) => [name, code_name])).toEqual([
-      ["MD2 ATX Case Black", "GC-AKGW1-MD2"],
-      ["MD2 ATX Case White", "GC-AWGW1-MD2"],
+      ["G.Skill MD2 ATX Case Black GC-AKGW1-MD2", "GC-AKGW1-MD2"],
+      ["G.Skill MD2 ATX Case White GC-AWGW1-MD2", "GC-AWGW1-MD2"],
     ]);
     expect(issues).toEqual([
       {

@@ -59,7 +59,7 @@ describe("Deepcool cases", () => {
       {
         part: "case",
         brand: "Deepcool",
-        name: "CH260",
+        name: "Deepcool CH260 R-CH260-BKNGM0-G-1",
         code_name: "R-CH260-BKNGM0-G-1",
         series: "CH",
         url: CH260.url,
@@ -191,7 +191,7 @@ describe("Deepcool cases", () => {
     });
     expect(smarter.unread).toEqual([]);
     expect(smarter.parts[0]).toMatchObject({
-      name: "SMARTER",
+      name: "Deepcool SMARTER",
       code_name: "SMARTER",
       case_spec: {
         length: 420,
@@ -309,7 +309,7 @@ describe("Deepcool power supplies", () => {
       {
         part: "psu",
         brand: "Deepcool",
-        name: "PK750D",
+        name: "Deepcool PK750D",
         code_name: "PK750D",
         series: "PK",
         psu_spec: {
@@ -412,7 +412,7 @@ describe("Deepcool air coolers", () => {
       {
         part: "cooler",
         brand: "Deepcool",
-        name: "AK620",
+        name: "Deepcool AK620 R-AK620-BKNNMT-G",
         code_name: "R-AK620-BKNNMT-G",
         series: "AK",
         radiator_spec: { length: 129, width: 138, height: 160 },
@@ -556,7 +556,7 @@ describe("Deepcool liquid coolers", () => {
       {
         part: "aio",
         brand: "Deepcool",
-        name: "LE240 LITE",
+        name: "Deepcool LE240 LITE R-LE240-LITE-BKAP-G",
         code_name: "R-LE240-LITE-BKAP-G",
         series: "LE",
         radiator_spec: {
@@ -628,7 +628,7 @@ describe("Deepcool fans", () => {
       {
         part: "fan",
         brand: "Deepcool",
-        name: "RF120M 5 IN 1",
+        name: "Deepcool RF120M 5 IN 1 DP-FRGB-RF120-5C-M",
         code_name: "DP-FRGB-RF120-5C-M",
         series: "RF",
         fan_spec: {

@@ -43,7 +43,7 @@ describe("Lexar SSD", () => {
     expect(map(SSD, slug, raw).parts[1]).toEqual({
       part: "ssd",
       brand: "Lexar",
-      name: "Professional NM800 PRO with Heatsink M.2 2280 PCIe Gen4x4 NVMe SSD 1TB",
+      name: "Lexar Professional NM800 PRO with Heatsink M.2 2280 PCIe Gen4x4 NVMe SSD 1TB",
       code_name: "NM800 PRO with Heatsink 1TB",
       url: `https://www.lexar.com/product/${slug}/`,
       ssd_spec: {
@@ -128,7 +128,7 @@ describe("Lexar SSD", () => {
     });
     expect(unread).toEqual([]);
     expect(parts[1]).toMatchObject({
-      name: "THOR PRO PCIe Gen4x4 NVMe SSD 1TB",
+      name: "Lexar THOR PRO PCIe Gen4x4 NVMe SSD 1TB",
       ssd_spec: { interface: "M.2 PCIe", form_factor: "M.2 2280", tbw: 600 },
       storage_performance: { read_speed: 6500, write_speed: 3000 },
     });
@@ -162,7 +162,7 @@ describe("Lexar RAM", () => {
       "ARES DDR4 32GB (16GBx2) 3600MT/s",
     ]);
     expect(parts[1]).toMatchObject({
-      name: "ARES DDR4 Desktop Memory 32GB (16GBx2) 3600MT/s CL18",
+      name: "Lexar ARES DDR4 Desktop Memory 32GB (16GBx2) 3600MT/s CL18",
       series: "ARES",
       ram_spec: {
         speed: 3600,
@@ -293,7 +293,7 @@ describe("Lexar RAM", () => {
       ["ARES RGB 2nd Gen DDR5 128GB (64GBx2) 6400MT/s", "32-45-45-102", 1.4],
     ]);
     expect(parts[1]).toMatchObject({
-      name: "ARES RGB 2nd Gen DDR5 Desktop Memory 32GB (16GBx2) 6000MT/s CL26",
+      name: "Lexar ARES RGB 2nd Gen DDR5 Desktop Memory 32GB (16GBx2) 6000MT/s CL26",
       ram_spec: { capacity: 32, kit: 2, speed: 6000, form_factor: "DIMM", interface: "DDR5" },
     });
   });

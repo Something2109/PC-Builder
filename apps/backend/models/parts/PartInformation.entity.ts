@@ -249,6 +249,9 @@ export default class PartInformation extends Model implements Part.Model {
       });
       return other !== null;
     });
+    // Sequelize has already chosen the columns to write when it validates
+    const fields = options?.fields as string[] | undefined;
+    if (fields && !fields.includes("slug")) fields.push("slug");
   }
 
   @Column(DataType.DATE)

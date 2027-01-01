@@ -1,4 +1,4 @@
-import Part, { Information, Infos } from "@pc-builder/shared/part";
+import Part, { Information, Infos, standardName } from "@pc-builder/shared/part";
 import { z } from "zod";
 
 import { isPortName } from "./names";
@@ -118,6 +118,9 @@ export function finalize(draft: PartDraft): { part: Part.DTO | null; issues: Map
   const basic: Row = {};
   const result: Row = {};
 
+  const brand = typeof draft.brand === "string" ? plainText(draft.brand) : undefined;
+  const code = typeof draft.code_name === "string" ? plainText(draft.code_name) : undefined;
+
   for (const [key, value] of Object.entries(draft)) {
     if (isEmpty(value)) continue;
     if ((key === "url" || key === "image_url") && !ADDRESS.test(String(value))) {
@@ -126,6 +129,8 @@ export function finalize(draft: PartDraft): { part: Part.DTO | null; issues: Map
     }
     if (!infos.has(key)) {
       if (typeof value !== "string") basic[key] = value;
+      else if (key === "name")
+        basic[key] = standardName(plainText(value), brand, code, draft.part ?? undefined);
       else basic[key] = TEXT_COLUMNS.has(key) ? plainText(value) : value.trim();
       continue;
     }

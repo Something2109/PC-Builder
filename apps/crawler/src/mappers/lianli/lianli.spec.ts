@@ -37,15 +37,17 @@ describe("the names of Lian Li", () => {
   const color = (raw: Record<string, string>) => names(map(Fan, { ...FAN, ...raw }));
 
   it("has the color and the count of the box", () => {
-    expect(color({})).toEqual([["Lian Li UNI FAN CL Wireless White (3 Pack)", "12CL1W3W"]]);
+    expect(color({})).toEqual([
+      ["Lian Li UNI FAN CL Wireless White (3 Pack) 12CL1W3W", "12CL1W3W"],
+    ]);
     expect(color({ "PRODUCT NAME": "UNI FAN TL FLEX 3 PACK" })).toEqual([
-      ["Lian Li UNI FAN TL FLEX 3 PACK White", "12CL1W3W"],
+      ["Lian Li UNI FAN TL FLEX 3 PACK White 12CL1W3W", "12CL1W3W"],
     ]);
   });
 
   it("finds the color of the model among those of the row", () => {
     expect(color({ MODEL: "12TL1F1B", COLOR: "Black / White", "NUMBER OF FANS": "1" })).toEqual([
-      ["Lian Li UNI FAN CL Wireless Black", "12TL1F1B"],
+      ["Lian Li UNI FAN CL Wireless Black 12TL1F1B", "12TL1F1B"],
     ]);
   });
 
@@ -57,13 +59,13 @@ describe("the names of Lian Li", () => {
       "NUMBER OF FANS": "1",
     };
     const result = map(Fan, fan);
-    expect(names(result)).toEqual([["Lian Li UNI FAN TL 120 White", "12TL1W"]]);
+    expect(names(result)).toEqual([["Lian Li UNI FAN TL 120 White 12TL1W", "12TL1W"]]);
     expect(result.fields).toEqual(["name"]);
   });
 
   it("has the size of a liquid cooler", () => {
     const raw = { ...AIO_RAW, "MODEL NAME": "GA II Lite", "MODEL NO.": "GA2L24RB BLACK" };
-    expect(names(map(AIO, raw))).toEqual([["Lian Li GA II Lite 240 Black", "GA2L24RB"]]);
+    expect(names(map(AIO, raw))).toEqual([["Lian Li GA II Lite 240 Black GA2L24RB", "GA2L24RB"]]);
   });
 
   it("splits the models of one column", () => {
@@ -74,8 +76,8 @@ describe("the names of Lian Li", () => {
       "MOTHERBOARD SUPPORT": "M-ATX",
     });
     expect(names(parts)).toEqual([
-      ["Lian Li B4-mATX Mesh Black", "B4X"],
-      ["Lian Li B4-mATX Mesh White", "B4W"],
+      ["Lian Li B4-mATX Mesh Black B4X", "B4X"],
+      ["Lian Li B4-mATX Mesh White B4W", "B4W"],
     ]);
   });
 
@@ -95,7 +97,7 @@ describe("the names of Lian Li", () => {
       "MODEL NAME": "LAN217X BLACK",
       "MOTHERBOARD SUPPORT": "ATX",
     });
-    expect(names(parts)).toEqual([["Lian Li LANCOOL 217 Black", "LAN217X"]]);
+    expect(names(parts)).toEqual([["Lian Li LANCOOL 217 Black LAN217X", "LAN217X"]]);
   });
 });
 
@@ -139,7 +141,7 @@ it("maps a liquid cooler, with or without fans", () => {
     "STATIC PRESSURE": "2.66mmH2O (Max.)",
   });
   expect(part).toMatchObject({
-    name: "Lian Li GA II Trinity SL-INF 240 White",
+    name: "Lian Li GA II Trinity SL-INF 240 White GA2T24INW",
     code_name: "GA2T24INW",
     radiator_spec: {
       form_factor: "240",
@@ -286,7 +288,7 @@ describe("the cases of Lian Li", () => {
   it("maps a case", () => {
     const { part, unread } = map(Case, RAW);
     expect(part).toMatchObject({
-      name: "Lian Li VECTOR U100R Black",
+      name: "Lian Li VECTOR U100R Black U100RX",
       case_spec: {
         length: 446,
         width: 239,

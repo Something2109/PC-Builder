@@ -33,7 +33,7 @@ describe("AMD processors", () => {
       {
         part: "cpu",
         brand: "AMD",
-        name: "RX-421ND",
+        name: "AMD RX-421ND RE421NAAY43KA",
         code_name: "RE421NAAY43KA",
         series: "R-Series",
         cpu_spec: { family: "Embedded R-Series", socket: "FP4", total_cores: 4 },
@@ -57,7 +57,7 @@ describe("AMD processors", () => {
 
   it("maps a desktop processor", () => {
     const { parts, issues, unread } = cpu({
-      Name: "AMD Ryzen 7 5700X3D",
+      Name: "AMD Ryzen 7 5700X3D 100-000001503",
       Family: "Ryzen",
       Series: "Ryzen 5000 Series",
       "Form Factor": "Desktops , Boxed Processor",
@@ -84,7 +84,7 @@ describe("AMD processors", () => {
       {
         part: "cpu",
         brand: "AMD",
-        name: "AMD Ryzen 7 5700X3D",
+        name: "AMD Ryzen 7 5700X3D 100-000001503",
         code_name: "100-000001503",
         series: "Ryzen 5000 Series",
         launch_date: new Date("2024-01-08"),
@@ -106,7 +106,7 @@ describe("AMD processors", () => {
 
   it("maps a server processor given with two memory configurations", () => {
     const { parts, issues, unread } = cpu({
-      Name: "AMD EPYC 7261",
+      Name: "AMD EPYC 7261 PS7261BEV8RAF",
       Series: "EPYC 7001 Series",
       "Socket Count": "1P / 2P",
       "# of CPU Cores": 8,
@@ -128,7 +128,7 @@ describe("AMD processors", () => {
       {
         part: "cpu",
         brand: "AMD",
-        name: "AMD EPYC 7261",
+        name: "AMD EPYC 7261 PS7261BEV8RAF",
         code_name: "PS7261BEV8RAF",
         series: "EPYC 7001 Series",
         cpu_spec: { family: "EPYC", socket: "SP3", total_cores: 8, total_threads: 16 },

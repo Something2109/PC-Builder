@@ -32,7 +32,7 @@ describe("Gigabyte graphic cards", () => {
     expect(parts).toEqual([
       {
         part: "graphic_card",
-        name: "GeForce RTX 4070 Ti EAGLE OC 12G (rev. 2.0)",
+        name: "Gigabyte GeForce RTX 4070 Ti EAGLE OC 12G (rev. 2.0)",
         code_name: "GV-N407TEAGLE-OC-12GD (rev. 2.0)",
         series: "EAGLE",
         brand: "Gigabyte",
@@ -79,7 +79,7 @@ describe("Gigabyte graphic cards", () => {
     expect(parts).toEqual([
       {
         part: "graphic_card",
-        name: "GeForce RTX 4070 Ti SUPER AI TOP 16G",
+        name: "Gigabyte GeForce RTX 4070 Ti SUPER AI TOP 16G GV-N407TSAI-TOP-16GD",
         code_name: "GV-N407TSAI-TOP-16GD",
         series: "AI TOP",
         brand: "Gigabyte",
@@ -127,7 +127,7 @@ describe("Gigabyte graphic cards", () => {
     expect(parts).toEqual([
       {
         part: "graphic_card",
-        name: "AORUS GeForce GTX 1080 Xtreme Edition 8G 11Gbps",
+        name: "Gigabyte AORUS GeForce GTX 1080 Xtreme Edition 8G 11Gbps GV-N1080AORUS-X11-8GD",
         code_name: "GV-N1080AORUS-X11-8GD",
         series: "AORUS",
         brand: "Gigabyte",
@@ -178,7 +178,7 @@ describe("Gigabyte graphic cards", () => {
     expect(parts).toEqual([
       {
         part: "graphic_card",
-        name: "Radeon RX 5700 XT GAMING OC 8G (rev. 2.0)",
+        name: "Gigabyte Radeon RX 5700 XT GAMING OC 8G (rev. 2.0)",
         code_name: "GV-R57XTGAMING-OC-8GD (rev. 2.0)",
         series: "GAMING",
         brand: "Gigabyte",
@@ -232,7 +232,7 @@ describe("Gigabyte graphic cards", () => {
     expect(parts).toEqual([
       {
         part: "graphic_card",
-        name: "GV-N26UD-896M (rev. 2.0)",
+        name: "Gigabyte GV-N26UD-896M (rev. 2.0)",
         code_name: "GV-N26UD-896M (rev. 2.0)",
         brand: "Gigabyte",
         url: "https://www.gigabyte.com/Graphics-Card/GV-N26UD-896M-rev-20",
@@ -275,7 +275,7 @@ describe("Gigabyte graphic cards", () => {
     expect(parts).toEqual([
       {
         part: "graphic_card",
-        name: "GV-NX62TC256D8",
+        name: "Gigabyte GV-NX62TC256D8",
         code_name: "GV-NX62TC256D8",
         brand: "Gigabyte",
         url: "https://www.gigabyte.com/Graphics-Card/GV-NX62TC256D8",
@@ -334,7 +334,7 @@ describe("Gigabyte graphic cards", () => {
     expect(parts).toEqual([
       {
         part: "graphic_card",
-        name: "GV-N980WAOC-4GD",
+        name: "Gigabyte GV-N980WAOC-4GD",
         code_name: "GV-N980WAOC-4GD",
         brand: "Gigabyte",
         url: "https://www.gigabyte.com/Graphics-Card/GV-N980WAOC-4GD",
@@ -406,7 +406,7 @@ describe("Gigabyte cases", () => {
     expect(parts).toEqual([
       {
         part: "case",
-        name: "AORUS C300 GLASS",
+        name: "Gigabyte AORUS C300 GLASS GB-AC300G",
         code_name: "GB-AC300G",
         series: "AORUS",
         brand: "Gigabyte",
@@ -488,7 +488,7 @@ describe("Gigabyte cases", () => {
     expect(parts).toEqual([
       {
         part: "case",
-        name: "GIGABYTE HORUS AX1",
+        name: "Gigabyte HORUS AX1",
         code_name: "GIGABYTE HORUS AX1",
         brand: "Gigabyte",
         url: "https://www.gigabyte.com/PC-Case/GIGABYTE-HORUS-AX1",
@@ -546,7 +546,7 @@ describe("Gigabyte cases", () => {
     expect(parts).toEqual([
       {
         part: "case",
-        name: "Luxo M30",
+        name: "Gigabyte Luxo M30",
         code_name: "Luxo M30",
         brand: "Gigabyte",
         url: "https://www.gigabyte.com/PC-Case/Luxo-M30",
@@ -592,7 +592,7 @@ describe("Gigabyte cases", () => {
     expect(parts).toEqual([
       {
         part: "case",
-        name: "GZ-PD",
+        name: "Gigabyte GZ-PD",
         code_name: "GZ-PD",
         brand: "Gigabyte",
         url: "https://www.gigabyte.com/PC-Case/GZ-PD",
@@ -637,7 +637,7 @@ describe("Gigabyte cases", () => {
     expect(parts).toEqual([
       {
         part: "case",
-        name: "GZ-X9",
+        name: "Gigabyte GZ-X9",
         code_name: "GZ-X9",
         brand: "Gigabyte",
         url: "https://www.gigabyte.com/PC-Case/GZ-X9",
@@ -686,7 +686,7 @@ describe("Gigabyte SSDs", () => {
     expect(parts).toEqual([
       {
         part: "ssd",
-        name: "AORUS Gen5 14000 SSD 1TB",
+        name: "Gigabyte AORUS Gen5 14000 SSD 1TB",
         code_name: "AORUS Gen5 14000 SSD 1TB",
         series: "AORUS",
         brand: "Gigabyte",
@@ -725,7 +725,7 @@ describe("Gigabyte SSDs", () => {
     expect(parts).toEqual([
       {
         part: "ssd",
-        name: "GIGABYTE M30 SSD 1TB",
+        name: "Gigabyte M30 SSD 1TB",
         code_name: "GIGABYTE M30 SSD 1TB",
         brand: "Gigabyte",
         url: "https://www.gigabyte.com/SSD/GIGABYTE-M30-SSD-1TB",
@@ -761,7 +761,7 @@ describe("Gigabyte SSDs", () => {
     expect(parts).toEqual([
       {
         part: "ssd",
-        name: "AORUS RAID SSD 2TB",
+        name: "Gigabyte AORUS RAID SSD 2TB",
         code_name: "AORUS RAID SSD 2TB",
         series: "AORUS",
         brand: "Gigabyte",
@@ -809,7 +809,7 @@ describe("Gigabyte SSDs", () => {
     expect(parts).toMatchObject([
       {
         part: "accessory",
-        name: "AORUS Gen5 AIC Adaptor",
+        name: "Gigabyte AORUS Gen5 AIC Adaptor",
         accessory_spec: { type: "Storage Adapter", interface: "PCIe x16" },
       },
     ]);
@@ -836,7 +836,7 @@ describe("Gigabyte power supplies", () => {
     expect(parts).toEqual([
       {
         part: "psu",
-        name: "GP-UD1600PM PG5",
+        name: "Gigabyte GP-UD1600PM PG5",
         code_name: "GP-UD1600PM PG5",
         series: "UD",
         brand: "Gigabyte",
@@ -887,7 +887,7 @@ describe("Gigabyte power supplies", () => {
     expect(parts).toEqual([
       {
         part: "psu",
-        name: "GP-P650SS",
+        name: "Gigabyte GP-P650SS",
         code_name: "GP-P650SS",
         brand: "Gigabyte",
         url: "https://www.gigabyte.com/Power-Supply/GP-P650SS",
@@ -927,7 +927,7 @@ describe("Gigabyte power supplies", () => {
     expect(parts).toEqual([
       {
         part: "psu",
-        name: "P650B",
+        name: "Gigabyte P650B",
         code_name: "P650B",
         brand: "Gigabyte",
         url: "https://www.gigabyte.com/Power-Supply/P650B",
@@ -995,7 +995,7 @@ describe("Gigabyte coolers and fans", () => {
     expect(parts).toEqual([
       {
         part: "aio",
-        name: "AORUS WATERFORCE X II 360",
+        name: "Gigabyte AORUS WATERFORCE X II 360",
         code_name: "AORUS WATERFORCE X II 360",
         series: "AORUS",
         brand: "Gigabyte",
@@ -1050,7 +1050,7 @@ describe("Gigabyte coolers and fans", () => {
     expect(parts).toEqual([
       {
         part: "fan",
-        name: "AORUS 140 ARGB FAN",
+        name: "Gigabyte AORUS 140 ARGB FAN",
         code_name: "AORUS 140 ARGB FAN",
         series: "AORUS",
         brand: "Gigabyte",
@@ -1104,7 +1104,7 @@ describe("Gigabyte coolers and fans", () => {
     expect(parts).toEqual([
       {
         part: "cooler",
-        name: "XTC700",
+        name: "Gigabyte XTC700",
         code_name: "XTC700",
         brand: "Gigabyte",
         url: "https://www.gigabyte.com/CPU-Cooler/XTC700",
@@ -1174,7 +1174,7 @@ describe("Gigabyte memory", () => {
     expect(parts).toEqual([
       {
         part: "ram",
-        name: "AORUS RGB Memory DDR5 32GB (2x16GB) 6000MT/s",
+        name: "Gigabyte AORUS RGB Memory DDR5 32GB (2x16GB) 6000MT/s",
         code_name: "AORUS RGB Memory DDR5 32GB (2x16GB) 6000MT/s",
         series: "AORUS",
         brand: "Gigabyte",
@@ -1218,7 +1218,7 @@ describe("Gigabyte memory", () => {
     expect(parts).toEqual([
       {
         part: "ram",
-        name: "AORUS RGB Memory DDR4 16GB (2x8GB) 4400MT/s",
+        name: "Gigabyte AORUS RGB Memory DDR4 16GB (2x8GB) 4400MT/s",
         code_name: "AORUS RGB Memory DDR4 16GB (2x8GB) 4400MT/s",
         series: "AORUS",
         brand: "Gigabyte",

@@ -33,7 +33,7 @@ describe("Kingston SSD", () => {
     expect(map(SSD, raw).parts[2]).toEqual({
       part: "ssd",
       brand: "Kingston",
-      name: "FURY Renegade PCIe 4.0 NVMe M.2 SSD 1TB",
+      name: "Kingston FURY Renegade PCIe 4.0 NVMe M.2 SSD 1TB",
       code_name: "FURY Renegade 1TB",
       url: raw.url,
       ssd_spec: {
@@ -115,7 +115,7 @@ describe("Kingston SSD", () => {
       ["ssd_spec.interface", "USB 3.2 Gen 2"],
     ]);
     expect(parts[1]).toMatchObject({
-      name: "XS1000 External Solid State Drive (SSD) 2TB",
+      name: "Kingston XS1000 External Solid State Drive (SSD) 2TB",
       ssd_spec: { memory_type: "3D", capacity: 2048 },
       storage_performance: { read_speed: 1050, write_speed: 1000 },
     });
@@ -165,8 +165,8 @@ describe("Kingston RAM", () => {
       "Module Dimensions": "67.6mm x 30mm",
     });
     expect(parts.map(({ name }) => name)).toEqual([
-      "FURY Impact DDR3 8GB (8GBx1) 1866MT/s CL11",
-      "FURY Impact DDR3 16GB (8GBx2) 1866MT/s CL11",
+      "Kingston FURY Impact DDR3 8GB (8GBx1) 1866MT/s CL11",
+      "Kingston FURY Impact DDR3 16GB (8GBx2) 1866MT/s CL11",
     ]);
     expect(parts[1].ram_spec).toEqual({
       speed: 1866,

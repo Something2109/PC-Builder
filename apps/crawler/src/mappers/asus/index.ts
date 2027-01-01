@@ -6,7 +6,7 @@ import mainboards from "./mainboard";
 import psu from "./psu";
 
 const Mapper: BrandMapper = {
-  brand: "ASUS",
+  brand: "Asus",
   sources: [...mainboards, ...graphicCards, ...aio, psu, pcCase],
 };
 

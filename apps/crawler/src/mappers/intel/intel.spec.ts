@@ -110,7 +110,7 @@ describe("Intel pages of 2026", () => {
       "Processor Number": "i7-3632QM",
     });
     expect(parts[0]).toMatchObject({
-      name: "Intel Core i7-3632QM Processor",
+      name: "Intel Core i7-3632QM",
       code_name: "i7-3632QM",
     });
   });
@@ -148,7 +148,7 @@ describe("Intel processors", () => {
     expect(parts).toEqual([
       {
         part: "cpu",
-        name: "Intel Core i9-12900KF Processor",
+        name: "Intel Core i9-12900KF",
         code_name: "i9-12900KF",
         brand: "Intel",
         series: "12th Generation Core",
@@ -239,7 +239,7 @@ describe("Intel processors", () => {
     expect(parts).toEqual([
       {
         part: "cpu",
-        name: "Intel Core Ultra 7 Processor 165UL",
+        name: "Intel Core Ultra 7 165UL",
         code_name: "165UL",
         brand: "Intel",
         series: "Core Ultra (Series 1)",
@@ -339,7 +339,7 @@ describe("Intel processors", () => {
     expect(parts).toEqual([
       {
         part: "cpu",
-        name: "Intel Core i7-1365UE Processor",
+        name: "Intel Core i7-1365UE",
         code_name: "i7-1365UE",
         brand: "Intel",
         series: "13th Generation Core",
@@ -436,7 +436,7 @@ describe("Intel processors", () => {
     expect(parts).toEqual([
       {
         part: "cpu",
-        name: "Intel Atom x6425E Processor",
+        name: "Intel Atom x6425E",
         code_name: "6425E",
         brand: "Intel",
         series: "Atom",
@@ -520,7 +520,7 @@ describe("Intel processors", () => {
     expect(parts).toEqual([
       {
         part: "cpu",
-        name: "Intel Core i5-3230M Processor",
+        name: "Intel Core i5-3230M",
         code_name: "i5-3230M",
         brand: "Intel",
         series: "Core",
@@ -586,7 +586,7 @@ describe("Intel processors", () => {
     expect(parts).toEqual([
       {
         part: "cpu",
-        name: "Intel Xeon Processor X5560",
+        name: "Intel Xeon X5560",
         code_name: "X5560",
         brand: "Intel",
         series: "Xeon",
@@ -638,7 +638,7 @@ describe("Intel processors", () => {
     expect(parts).toEqual([
       {
         part: "cpu",
-        name: "Intel Xeon Processor 2.40 GHz, 512K Cache, 533 MHz FSB",
+        name: "Intel Xeon 2.40 GHz, 512K Cache, 533 MHz FSB",
         code_name: "Xeon 2.40 GHz, 512K Cache, 533 MHz FSB",
         brand: "Intel",
         series: "Xeon",
@@ -685,7 +685,7 @@ describe("Intel processors", () => {
     expect(parts).toEqual([
       {
         part: "cpu",
-        name: "Intel Celeron D Processor 330",
+        name: "Intel Celeron D 330",
         code_name: "Celeron D 330",
         brand: "Intel",
         series: "Celeron",
@@ -744,7 +744,7 @@ describe("Intel processors", () => {
     expect(parts).toEqual([
       {
         part: "cpu",
-        name: "Intel Core i7-8809G Processor with Radeon RX Vega M GH graphics",
+        name: "Intel Core i7-8809G with Radeon RX Vega M GH graphics",
         code_name: "i7-8809G",
         brand: "Intel",
         series: "8th Generation Core",
@@ -813,7 +813,7 @@ describe("Intel processors", () => {
     expect(parts).toEqual([
       {
         part: "cpu",
-        name: "Intel Pentium 4 Processor 651 supporting HT Technology",
+        name: "Intel Pentium 4 651 supporting HT Technology",
         code_name: "651",
         brand: "Intel",
         series: "Pentium",
