@@ -39,6 +39,11 @@ export default class ArticleModel
 
   @AllowNull(false)
   @Default([])
+  @Column(DataType.JSON)
+  declare tag: string[];
+
+  @AllowNull(false)
+  @Default([])
   @Column({
     type: DataType.JSON,
     validate: {

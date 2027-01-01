@@ -86,4 +86,95 @@ describe("SequelizeCRUDService queries", () => {
     expect(queries[0]).not.toContain("JOIN `mainboard_pcie`");
     expect(queries.some((sql) => sql.includes("FROM `mainboard_pcie`"))).toBe(true);
   });
+
+  describe("variants", () => {
+    it("queries variants by code_name with cheapest live price and parses latency", async () => {
+      const { Connection } = require("@/models/Connection");
+
+      const { SequelizeCRUDService } = require("./SequelizeCRUD.service");
+      const variantService = new SequelizeCRUDService(Connection, undefined);
+      const spy = jest.spyOn(Connection, "query").mockImplementation(async (sql: any) => {
+        queries.push(typeof sql === "string" ? sql : sql.query);
+        return [
+          {
+            id: "v1",
+            slug: "ram-v1",
+            code_name: "F5-6000A",
+            latency: "[36,36,36,96]",
+            voltage: "1.35",
+            price: "2500000",
+          },
+          {
+            id: "v2",
+            slug: "ram-v2",
+            code_name: "F5-6000B",
+            latency: null,
+            voltage: null,
+            price: null,
+          },
+        ] as any;
+      });
+
+      try {
+        const result = await variantService.variants(5, "G.Skill Trident Z5 32GB");
+
+        expect(result).toEqual([
+          {
+            id: "v1",
+            slug: "ram-v1",
+            code_name: "F5-6000A",
+            latency: [36, 36, 36, 96],
+            voltage: 1.35,
+            price: 2500000,
+          },
+          {
+            id: "v2",
+            slug: "ram-v2",
+            code_name: "F5-6000B",
+            latency: null,
+            voltage: null,
+            price: null,
+          },
+        ]);
+        expect(queries[0]).toContain("LEFT JOIN `ram_spec`");
+        expect(queries[0]).toContain("`part_information`.`brand_id` = :brandId");
+        expect(queries[0]).toContain("`part_information`.`variant_group` = :variantGroup");
+        expect(queries[0]).toContain("SELECT MIN(`price`) FROM `retail_product`");
+        expect(queries[0]).toContain("IN ('matched', 'approved')");
+        expect(queries[0]).toContain(
+          "ORDER BY `part_information`.`code_name` ASC, `part_information`.`id` ASC"
+        );
+        expect(spy).toHaveBeenCalledWith(expect.any(String), {
+          type: "SELECT",
+          replacements: {
+            part: Products.RAM,
+            brandId: 5,
+            variantGroup: "G.Skill Trident Z5 32GB",
+          },
+        });
+      } finally {
+        spy.mockRestore();
+      }
+    });
+
+    it("matches brand_id IS NULL when brandId is null", async () => {
+      const { Connection } = require("@/models/Connection");
+
+      const { SequelizeCRUDService } = require("./SequelizeCRUD.service");
+      const variantService = new SequelizeCRUDService(Connection, undefined);
+      const spy = jest.spyOn(Connection, "query").mockImplementation(async (sql: any) => {
+        queries.push(typeof sql === "string" ? sql : sql.query);
+        return [] as any;
+      });
+
+      try {
+        await variantService.variants(null, "Group Name");
+
+        expect(queries[0]).toContain("`part_information`.`brand_id` IS NULL");
+        expect(spy).toHaveBeenCalled();
+      } finally {
+        spy.mockRestore();
+      }
+    });
+  });
 });

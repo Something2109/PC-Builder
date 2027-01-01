@@ -24,9 +24,11 @@ const AIO: MapperSource = {
       return null;
     }
 
-    const radiator = dimensions(
+    const sides = dimensions(
       read(record, "RADIATOR DIMENSIONS", "RADIATOR DIMENSION", "RADIATOR SIZE")
     );
+    // Some pages list the width of the radiator before its length
+    const radiator = [...sides.slice(0, 2).sort((a, b) => b - a), ...sides.slice(2)];
     const pump = dimensions(
       read(
         record,

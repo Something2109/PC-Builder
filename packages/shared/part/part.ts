@@ -74,6 +74,13 @@ export type BasicAttributes = z.infer<typeof BasicAttributes>;
 
 export const BasicSummaryAttributes = BasicSummarySchema.keyof().options;
 
+export const SummaryRowSchema = BasicSummarySchema.extend({
+  /** How many matching parts belong to this group when listed with `group=true`. */
+  variants: z.number().int().positive().optional(),
+  /** Cheapest price in stock across matching parts when listed with `group=true`. */
+  price: z.number().nullable().optional(),
+});
+
 export const BasicFilterAttributes = BasicFilterSchema.pick({
   part: true,
   brand: true,
@@ -82,8 +89,8 @@ export const BasicFilterAttributes = BasicFilterSchema.pick({
 
 export type Summary<product extends Product.Name | undefined = undefined> =
   product extends Product.Name
-    ? z.infer<typeof BasicSummarySchema> & z.infer<(typeof Product.Summary)[product]>
-    : z.infer<typeof BasicSummarySchema>;
+    ? z.infer<typeof SummaryRowSchema> & z.infer<(typeof Product.Summary)[product]>
+    : z.infer<typeof SummaryRowSchema>;
 
 export type Filter = {
   part?: z.infer<typeof BasicFilterSchema>;
@@ -91,16 +98,34 @@ export type Filter = {
   [key in Information.Name]?: Record<string, string[] | number[]> | null;
 };
 
-export const Model = createModel(BasicInfo, ["id", "name", "code_name"]).merge(
-  z.object(Information.Model)
-);
+/** One variant of a grouped part (e.g. a RAM kit sharing its group name). */
+export const PartVariantSchema = z.object({
+  id: Primitive.String,
+  slug: Primitive.String,
+  code_name: Primitive.String,
+  latency: z.array(z.number()).nullable(),
+  voltage: z.number().nullable(),
+  price: z.number().nullable(),
+});
+
+export type PartVariant = z.infer<typeof PartVariantSchema>;
+
+export const Model = createModel(BasicInfo, ["id", "name", "code_name"])
+  .merge(z.object(Information.Model))
+  .extend({
+    variant_group: Primitive.String.nullish(),
+  });
 
 export type Model = z.infer<typeof Model>;
 
 /** One part as the API gives it. The lists only have the names of the brand and the series. */
-export type Detail = Omit<Model, "brand" | "series"> & {
+export type Detail = Omit<Model, "brand" | "series" | "variant_group"> & {
   brand: Reference | null;
   series: Reference | null;
+  /** Set only when the part belongs to a group with 2+ parts. */
+  variant_group?: string;
+  /** Variants of the group (including this part), sorted by code_name; set only when 2+ parts. */
+  variants?: PartVariant[];
 };
 
 export const DTO = createDTO(BasicInfo.omit({ id: true, slug: true }), ["name", "code_name"]).merge(

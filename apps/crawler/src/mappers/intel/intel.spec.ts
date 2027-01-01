@@ -110,7 +110,7 @@ describe("Intel pages of 2026", () => {
       "Processor Number": "i7-3632QM",
     });
     expect(parts[0]).toMatchObject({
-      name: "Intel Core i7-3632QM Processor",
+      name: "Intel Core i7-3632QM",
       code_name: "i7-3632QM",
     });
   });
@@ -148,10 +148,10 @@ describe("Intel processors", () => {
     expect(parts).toEqual([
       {
         part: "cpu",
-        name: "Intel Core i9-12900KF Processor",
+        name: "Intel Core i9-12900KF",
         code_name: "i9-12900KF",
         brand: "Intel",
-        series: "12th Generation Core i9",
+        series: "12th Generation Core",
         launch_date: new Date("2021-10-01"),
         cpu_spec: {
           family: "Core i9",
@@ -239,7 +239,7 @@ describe("Intel processors", () => {
     expect(parts).toEqual([
       {
         part: "cpu",
-        name: "Intel Core Ultra 7 Processor 165UL",
+        name: "Intel Core Ultra 7 165UL",
         code_name: "165UL",
         brand: "Intel",
         series: "Core Ultra (Series 1)",
@@ -339,10 +339,10 @@ describe("Intel processors", () => {
     expect(parts).toEqual([
       {
         part: "cpu",
-        name: "Intel Core i7-1365UE Processor",
+        name: "Intel Core i7-1365UE",
         code_name: "i7-1365UE",
         brand: "Intel",
-        series: "13th Generation Core i7",
+        series: "13th Generation Core",
         launch_date: new Date("2023-01-01"),
         cpu_spec: {
           family: "Core i7",
@@ -436,10 +436,10 @@ describe("Intel processors", () => {
     expect(parts).toEqual([
       {
         part: "cpu",
-        name: "Intel Atom x6425E Processor",
+        name: "Intel Atom x6425E",
         code_name: "6425E",
         brand: "Intel",
-        series: "Atom X Series",
+        series: "Atom",
         launch_date: new Date("2021-01-01"),
         cpu_spec: {
           family: "Atom",
@@ -520,7 +520,7 @@ describe("Intel processors", () => {
     expect(parts).toEqual([
       {
         part: "cpu",
-        name: "Intel Core i5-3230M Processor",
+        name: "Intel Core i5-3230M",
         code_name: "i5-3230M",
         brand: "Intel",
         series: "Core",
@@ -586,7 +586,7 @@ describe("Intel processors", () => {
     expect(parts).toEqual([
       {
         part: "cpu",
-        name: "Intel Xeon Processor X5560",
+        name: "Intel Xeon X5560",
         code_name: "X5560",
         brand: "Intel",
         series: "Xeon",
@@ -638,7 +638,7 @@ describe("Intel processors", () => {
     expect(parts).toEqual([
       {
         part: "cpu",
-        name: "Intel Xeon Processor 2.40 GHz, 512K Cache, 533 MHz FSB",
+        name: "Intel Xeon 2.40 GHz, 512K Cache, 533 MHz FSB",
         code_name: "Xeon 2.40 GHz, 512K Cache, 533 MHz FSB",
         brand: "Intel",
         series: "Xeon",
@@ -685,7 +685,7 @@ describe("Intel processors", () => {
     expect(parts).toEqual([
       {
         part: "cpu",
-        name: "Intel Celeron D Processor 330",
+        name: "Intel Celeron D 330",
         code_name: "Celeron D 330",
         brand: "Intel",
         series: "Celeron",
@@ -744,10 +744,10 @@ describe("Intel processors", () => {
     expect(parts).toEqual([
       {
         part: "cpu",
-        name: "Intel Core i7-8809G Processor with Radeon RX Vega M GH graphics",
+        name: "Intel Core i7-8809G with Radeon RX Vega M GH graphics",
         code_name: "i7-8809G",
         brand: "Intel",
-        series: "8th Generation Core i7",
+        series: "8th Generation Core",
         launch_date: new Date("2018-01-01"),
         cpu_spec: {
           family: "Core i7",
@@ -813,7 +813,7 @@ describe("Intel processors", () => {
     expect(parts).toEqual([
       {
         part: "cpu",
-        name: "Intel Pentium 4 Processor 651 supporting HT Technology",
+        name: "Intel Pentium 4 651 supporting HT Technology",
         code_name: "651",
         brand: "Intel",
         series: "Pentium",
@@ -985,13 +985,39 @@ describe("names of Intel", () => {
   });
 
   it.each([
-    ["Intel® Core™ i5 processors (14th gen)", "14th Generation Core i5"],
-    ["13th Generation Intel® Core™ i5 Processors", "13th Generation Core i5"],
+    ["Intel® Core™ i5 processors (14th gen)", "14th Generation Core"],
+    ["13th Generation Intel® Core™ i5 Processors", "13th Generation Core"],
+    ["4th Generation Intel® Core™ i3 Processors", "4th Generation Core"],
+    ["1st Generation Intel® Core™ i7 Processors", "1st Generation Core"],
+    ["12th Generation Intel® Core™ i9 Processors", "12th Generation Core"],
     ["2nd Gen Intel® Xeon® Scalable Processors", "2nd Generation Xeon Scalable"],
-    ["Intel® Xeon® Processor E5 v3 Family", "Xeon E5 v3"],
-    ["Legacy Intel® Celeron® Processor", "Celeron"],
-    ["Intel® Pentium® Gold Processor Series", "Pentium Gold"],
+    ["Intel® Core™ processors (Series 1)", "Core (Series 1)"],
+    ["Intel® Core™ Ultra processors (Series 1)", "Core Ultra (Series 1)"],
+    ["Legacy Intel® Core™ Processors", "Core"],
     ["Intel® Core™ X-series Processors", "Core X Series"],
+    ["Intel® Xeon® Processor E5 v3 Family", "Xeon E5 v3"],
+    ["Intel® Xeon® Processor E3 v5 Family", "Xeon E3 v5"],
+    ["Intel® Xeon® Processor D Family", "Xeon D"],
+    ["Intel® Xeon® Processor W Family", "Xeon W"],
+    ["Intel® Xeon® Processor E Family", "Xeon E"],
+    ["Legacy Intel® Xeon® Processors", "Xeon"],
+    ["Intel® Xeon® 6 Processors", "Xeon 6"],
+    ["Intel® Xeon® Scalable Processors", "Xeon Scalable"],
+    ["Intel® Xeon® CPU Max Series", "Xeon Max Series"],
+    ["Intel® Xeon Phi™ x200 Product Family", "Xeon Phi"],
+    ["Intel Atom® Processor C Series", "Atom"],
+    ["Intel Atom® Processor X Series", "Atom"],
+    ["Legacy Intel® Celeron® Processor", "Celeron"],
+    ["Intel® Celeron® Processor N Series", "Celeron"],
+    ["Intel® Pentium® Gold Processor Series", "Pentium"],
+    ["Intel® Pentium® Silver Processor Series", "Pentium"],
+    ["Intel® Pentium® Processor G Series", "Pentium"],
+    ["Intel® Pentium® Processor N Series", "Pentium"],
+    ["Intel® Pentium® Processor J Series", "Pentium"],
+    ["Intel® Pentium® Processor D Series", "Pentium"],
+    ["Intel® Pentium® Processor 5000 Series", "Pentium"],
+    ["Intel® Itanium® Processor 9300 Series", "Itanium"],
+    ["Intel® Itanium® Processor 9500 Series", "Itanium"],
     ["Intel® Processor U-series", "Intel Processor U Series"],
   ])("series %s is %s", (text, name) => {
     expect(seriesName(plainName(text))).toBe(name);

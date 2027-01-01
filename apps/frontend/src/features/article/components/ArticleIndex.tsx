@@ -18,6 +18,7 @@ import { ArticleLink } from "./ArticleLink";
 export async function ArticleIndex({
   title,
   description,
+  filters,
   articles,
   drafts = [],
   paging,
@@ -26,11 +27,15 @@ export async function ArticleIndex({
 }: Readonly<{
   title: ReactNode;
   description: ReactNode;
+  filters?: ReactNode;
   articles: Summary[];
   drafts?: Summary[];
   paging: Omit<ComponentProps<typeof ServerTablePagination>, "entryLabel">;
   newHref?: string;
-  empty?: Pick<ComponentProps<typeof EmptyState>, "title" | "description" | "actionLabel">;
+  empty?: Pick<
+    ComponentProps<typeof EmptyState>,
+    "title" | "description" | "actionLabel" | "actionHref" | "showAction"
+  >;
 }>) {
   const t = await getT("article");
   const isPaged = paging.total > paging.pageSize || paging.pageSize !== DEFAULT_PAGE_SIZE;
@@ -43,6 +48,8 @@ export async function ArticleIndex({
         actions={newHref && <PrimaryLink href={newHref}>+ Write an Article</PrimaryLink>}
       />
 
+      {filters}
+
       {articles.length > 0 ? (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {articles.map((summary) => (
@@ -54,9 +61,9 @@ export async function ArticleIndex({
           title={t("noneInTopic")}
           description={t("comeBack")}
           actionLabel="Write the first article"
-          {...empty}
           showAction={!!newHref}
           actionHref={newHref}
+          {...empty}
         />
       )}
 

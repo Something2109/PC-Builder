@@ -27,7 +27,7 @@ describe("NVIDIA graphics cards", () => {
     expect(parts).toEqual([
       {
         part: "gpu",
-        name: "GeForce RTX 4090",
+        name: "NVIDIA GeForce RTX 4090",
         code_name: "GeForce RTX 4090",
         brand: "NVIDIA",
         series: "RTX 40 Series",
@@ -78,7 +78,7 @@ describe("NVIDIA graphics cards", () => {
     expect(parts).toEqual([
       {
         part: "gpu",
-        name: "GeForce RTX 4060 Ti (16GB)",
+        name: "NVIDIA GeForce RTX 4060 Ti (16GB)",
         code_name: "GeForce RTX 4060 Ti (16GB)",
         brand: "NVIDIA",
         series: "RTX 40 Series",
@@ -104,7 +104,7 @@ describe("NVIDIA graphics cards", () => {
       },
       {
         part: "gpu",
-        name: "GeForce RTX 4060 Ti (8GB)",
+        name: "NVIDIA GeForce RTX 4060 Ti (8GB)",
         code_name: "GeForce RTX 4060 Ti (8GB)",
         brand: "NVIDIA",
         series: "RTX 40 Series",
@@ -153,7 +153,7 @@ describe("NVIDIA graphics cards", () => {
     expect(parts).toEqual([
       {
         part: "gpu",
-        name: "GeForce GTX 1660 Super",
+        name: "NVIDIA GeForce GTX 1660 Super",
         code_name: "GeForce GTX 1660 Super",
         brand: "NVIDIA",
         series: "GTX 16 Series",

@@ -21,6 +21,7 @@ const article = (values: Partial<Article> = {}): Article => ({
   author: "admin",
   topic: ["guide"],
   part: [],
+  tag: [],
   status: ArticleStatus.Published,
   views: 0,
   content: [],
@@ -53,14 +54,14 @@ describe.each([
   it("draws a preset cover as a color, not as a picture", () => {
     const { container } = render(draw({ cover: GRADIENT }));
 
-    expect(container.querySelector("img")).toBeNull();
+    expect(screen.queryByRole("img")).toBeNull();
     expect(container.querySelector<HTMLElement>("[style*=gradient]")).toBeInTheDocument();
   });
 
   it("draws an uploaded cover as a picture", () => {
-    const { container } = render(draw({ cover: "/cdn/a.webp" }));
+    render(draw({ cover: "/cdn/a.webp" }));
 
-    expect(container.querySelector("img")).toHaveAttribute("src", "/cdn/a.webp");
+    expect(screen.getByRole("img")).toHaveAttribute("src", "/cdn/a.webp");
   });
 
   it("gives the day it was published, or made when it is a draft", () => {
@@ -94,6 +95,17 @@ describe.each([
     );
 
     expect(screen.getByText("Card đồ họa")).toBeInTheDocument();
+  });
+
+  it("links tags to the filtered article list without nesting links", () => {
+    const { container } = render(draw({ tag: ["airflow", "a%b"] }));
+
+    expect(container.querySelector("a a")).toBeNull();
+    expect(screen.getByRole("link", { name: "airflow" })).toHaveAttribute(
+      "href",
+      "/article?tag=airflow"
+    );
+    expect(screen.getByRole("link", { name: "a%b" })).toHaveAttribute("href", "/article?tag=a%25b");
   });
 });
 
@@ -129,10 +141,10 @@ describe("the contents of an article", () => {
         Node.DOCUMENT_POSITION_FOLLOWING
     ).toBeTruthy();
 
-    const lists = [...container.querySelectorAll("nav")];
+    const lists = screen.getAllByRole("navigation", { hidden: true });
     expect(lists).toHaveLength(2);
     for (const list of lists) {
-      const links = [...list.querySelectorAll("a")];
+      const links = within(list).getAllByRole("link", { hidden: true });
       expect(links.map((link) => link.getAttribute("href"))).toEqual(["#first", "#nested"]);
       expect(links[1]).toHaveClass("pl-8");
     }
@@ -140,11 +152,13 @@ describe("the contents of an article", () => {
   });
 
   it("have links which are tall enough for a finger on small screens only", () => {
-    const { container } = render(<ArticleComponent article={withSections} />);
-    const [folded, beside] = container.querySelectorAll("nav");
+    render(<ArticleComponent article={withSections} />);
+    const [folded, beside] = screen.getAllByRole("navigation", { hidden: true });
 
-    for (const link of folded.querySelectorAll("a")) expect(link).toHaveClass("min-h-11");
-    for (const link of beside.querySelectorAll("a")) expect(link).not.toHaveClass("min-h-11");
+    for (const link of within(folded).getAllByRole("link", { hidden: true }))
+      expect(link).toHaveClass("min-h-11");
+    for (const link of within(beside).getAllByRole("link", { hidden: true }))
+      expect(link).not.toHaveClass("min-h-11");
   });
 
   it("fold again when a link is followed", () => {
@@ -152,7 +166,7 @@ describe("the contents of an article", () => {
     const folded = getFolded(container);
     folded.open = true;
 
-    fireEvent.click(folded.querySelector("a")!);
+    fireEvent.click(within(folded).getAllByRole("link", { hidden: true })[0]);
 
     expect(folded.open).toBe(false);
   });
@@ -160,7 +174,8 @@ describe("the contents of an article", () => {
   it("are left out when there is no section", () => {
     const { container } = render(<ArticleComponent article={article()} />);
 
-    expect(container.querySelector("details, nav")).toBeNull();
+    expect(container.querySelector("details")).toBeNull();
+    expect(screen.queryByRole("navigation", { hidden: true })).toBeNull();
   });
 
   it("are watched once, not again on every render", () => {

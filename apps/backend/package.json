@@ -35,7 +35,8 @@
     "import-parts": "ts-node -r tsconfig-paths/register -r ./models/env.ts --project tsconfig.json src/scripts/import-parts.ts",
     "export-crawled": "ts-node -r tsconfig-paths/register -r ./models/env.ts --project tsconfig.json src/scripts/export-crawled.ts",
     "import-crawled": "ts-node -r tsconfig-paths/register -r ./models/env.ts --project tsconfig.json src/scripts/import-crawled.ts",
-    "seed-articles": "ts-node -r tsconfig-paths/register -r ./models/env.ts --project tsconfig.json src/scripts/seed-articles.ts"
+    "seed-articles": "ts-node -r tsconfig-paths/register -r ./models/env.ts --project tsconfig.json src/scripts/seed-articles.ts",
+    "rename-parts": "ts-node -r tsconfig-paths/register -r ./models/env.ts --project tsconfig.json src/scripts/rename-parts.ts"
   },
   "devDependencies": {
     "@nestjs/cli": "^12.1.0",

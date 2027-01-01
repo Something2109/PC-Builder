@@ -115,7 +115,7 @@ const map: RecordMapper = (record, context) => {
     context
   );
   const slots = readItems(record, record.text("Expansion Slots"), "mainboard_pcie", context);
-  const part = basics(record);
+  const part = basics(record, Products.MAIN);
   const main = spec(record, context);
   const shuffled =
     /rog\.asus\.com/.test(part.url ?? "") && record.text("Back I/O Ports") !== undefined;

@@ -105,8 +105,9 @@ function lithography(text?: string) {
 }
 
 /**
- * The line without its market segment: `A12-Series` for `A12-Series APU for Laptops`,
- * `PRO A12-Series` for `PRO A-Series A12 APU for Desktops`, `R-Series` for `R-Series SOC`.
+ * The generation or line without its market segment: `A-Series` for `A12-Series APU for Laptops`
+ * and `PRO A-Series A12 APU for Desktops`, `Ryzen 7000 Series` for `Ryzen Threadripper PRO 7000
+ * WX-Series`, `R-Series` for `R-Series SOC`.
  */
 function seriesName(text?: string) {
   // A list of older processors of several lines
@@ -119,7 +120,14 @@ function seriesName(text?: string) {
     .replace(/ for (?:Desktops|Laptops|AIOs)$/, "")
     .replace(/ (?:APU|SOC|Processors)\b/, "")
     .replace(/^(Ryzen Z\d)$/, "$1 Series")
-    .replace(/ Black$/, " Black Edition");
+    .replace(/ Black$/, " Black Edition")
+    .replace(/^Ryzen (?:Threadripper )?(?:PRO )?(\d000) (?:WX-)?Series$/, "Ryzen $1 Series")
+    .replace(/^EPYC Embedded ([79]00\d Series)$/, "EPYC $1")
+    .replace(/^Athlon PRO (3000 Series)$/, "Athlon $1")
+    .replace(/^(?:PRO )?A(?:4|6|8|10|12)-Series$/, "A-Series")
+    .replace(/^FX \d+-Core Black Edition$/, "FX-Series")
+    .replace(/^(Opteron|Phenom|Sempron) .+$/, "$1")
+    .replace(/^Athlon (?:X4|II\b.*)$/, "Athlon");
 }
 
 /** `Radeon R7` for `R7`, `Radeon R7 Series` and `AMD Radeon R7 Graphics`. */

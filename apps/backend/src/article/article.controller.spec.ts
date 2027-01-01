@@ -15,6 +15,8 @@ const session = (role: Roles, type = Tokens.ACCESS) =>
 describe("ArticleController access to unpublished articles", () => {
   const articleService = {
     list: jest.fn().mockResolvedValue([]),
+    tags: jest.fn().mockResolvedValue([]),
+    topics: jest.fn().mockResolvedValue([]),
     getByIdOrSlug: jest.fn().mockResolvedValue({ id: "a" }),
     create: jest.fn(),
   };
@@ -104,6 +106,42 @@ describe("ArticleController access to unpublished articles", () => {
       articleService.getByIdOrSlug.mockResolvedValueOnce(null);
 
       await expect(controller.getArticle("slug", "true")).rejects.toThrow(NotFoundException);
+    });
+  });
+
+  describe("tags and topics", () => {
+    it("declares tags and topics routes before :idOrSlug", () => {
+      const methods = Object.getOwnPropertyNames(ArticleController.prototype);
+      expect(methods.indexOf("listTags")).toBeLessThan(methods.indexOf("getArticle"));
+      expect(methods.indexOf("listTopics")).toBeLessThan(methods.indexOf("getArticle"));
+    });
+
+    it.each([
+      ["an anonymous user", undefined],
+      ["a normal user", session(Roles.USER)],
+      ["a refresh token", session(Roles.ADMIN, Tokens.REFRESH)],
+    ])("counts published articles only for %s", async (_, userSession) => {
+      await controller.listTags("  ddr5 ", userSession);
+      await controller.listTopics(userSession);
+
+      expect(articleService.tags).toHaveBeenCalledWith("ddr5", false);
+      expect(articleService.topics).toHaveBeenCalledWith(false);
+    });
+
+    it.each([Roles.ADMIN, Roles.GUEST])("counts drafts too for %s", async (role) => {
+      await controller.listTags(["a", "b"], session(role));
+      await controller.listTopics(session(role));
+
+      expect(articleService.tags).toHaveBeenCalledWith(undefined, true);
+      expect(articleService.topics).toHaveBeenCalledWith(true);
+    });
+
+    it("ignores blank q and caps long q at 200 characters", async () => {
+      await controller.listTags("   ");
+      await controller.listTags("😀".repeat(250));
+
+      expect(articleService.tags).toHaveBeenNthCalledWith(1, undefined, false);
+      expect(articleService.tags).toHaveBeenNthCalledWith(2, "😀".repeat(200), false);
     });
   });
 });

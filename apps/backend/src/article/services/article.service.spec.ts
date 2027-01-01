@@ -13,6 +13,7 @@ const dto = (values: Partial<ArticleDto> = {}): ArticleDto => ({
   standfirst: "Step by step",
   topic: ["guides"],
   part: [Products.CPU],
+  tag: [],
   content: [{ id: "a", type: ContentName.Paragraph, content: "Chọn CPU 😀" }],
   status: ArticleStatus.Published,
   ...values,
@@ -110,15 +111,36 @@ describeOnMySQL("ArticleService", () => {
       expect(new Set(pages.flat()).size).toBe(7);
     });
 
-    it("finds the articles of a topic and of a product", async () => {
-      await service.create(dto({ title: "One", topic: ["guides", 'a "b"'], part: [] }));
-      await service.create(dto({ title: "Two", topic: ["news"], part: [Products.PSU, "cpu"] }));
+    it("finds the articles of topics, tags and a product", async () => {
+      await service.create(
+        dto({ title: "One", topic: ["guides", 'a "b"'], part: [], tag: ["ram ddr5", "50%"] })
+      );
+      await service.create(
+        dto({
+          title: "Two",
+          topic: ["news"],
+          part: [Products.PSU, "cpu"],
+          tag: ["part_id", "it's"],
+        })
+      );
+      await service.create(dto({ title: "Three", topic: ["tips"], part: [], tag: ["c:\\win"] }));
 
-      expect(await titles({ topic: "guides" })).toEqual(["One"]);
-      expect(await titles({ topic: 'a "b"' })).toEqual(["One"]);
-      expect(await titles({ topic: "guide" })).toEqual([]);
+      expect(await titles({ topic: ["guides"] })).toEqual(["One"]);
+      expect(await titles({ topic: ['a "b"'] })).toEqual(["One"]);
+      expect(await titles({ topic: ["guide"] })).toEqual([]);
+      expect((await titles({ topic: ["guides", "news"] })).sort()).toEqual(["One", "Two"]);
+      expect(await titles({ tag: ["ram ddr5"] })).toEqual(["One"]);
+      expect(await titles({ tag: ["50%"] })).toEqual(["One"]);
+      expect(await titles({ tag: ["500"] })).toEqual([]);
+      expect(await titles({ tag: ["part_id"] })).toEqual(["Two"]);
+      expect(await titles({ tag: ["part-id"] })).toEqual([]);
+      expect(await titles({ tag: ["it's"] })).toEqual(["Two"]);
+      expect(await titles({ tag: ["c:\\win"] })).toEqual(["Three"]);
+      expect((await titles({ tag: ["ram ddr5", "part_id"] })).sort()).toEqual(["One", "Two"]);
       expect(await titles({ part: Products.CPU })).toEqual(["Two"]);
-      expect(await titles({ part: Products.CPU, topic: "guides" })).toEqual([]);
+      expect(await titles({ part: Products.CPU, topic: ["guides"] })).toEqual([]);
+      expect(await titles({ topic: ["guides"], tag: ["part_id"] })).toEqual([]);
+      expect(await titles({ topic: ["guides", "news"], tag: ["part_id"] })).toEqual(["Two"]);
     });
 
     it("sorts by a known column, and ignores the others", async () => {
@@ -184,12 +206,27 @@ describeOnMySQL("ArticleService", () => {
       expect(await titles({ q: "it's" })).toEqual(["It's here"]);
     });
 
+    it("finds articles by words in their tags, including special characters and accents", async () => {
+      await add("One", "", { tag: ["ram ddr5", "hỗ trợ kỹ thuật"] });
+      await add("Two", "", { tag: ["50%", "part_id", "it's", "c:\\win", 'a "b"'] });
+      await add("Three", "", { tag: ["500", "part-id", "plain"] });
+
+      expect(await titles({ q: "ddr5" })).toEqual(["One"]);
+      expect(await titles({ q: "ho tro" })).toEqual(["One"]);
+      expect(await titles({ q: "50%" })).toEqual(["Two"]);
+      expect(await titles({ q: "part_id" })).toEqual(["Two"]);
+      expect(await titles({ q: "it's" })).toEqual(["Two"]);
+      expect(await titles({ q: "c:\\win" })).toEqual(["Two"]);
+      expect(await titles({ q: 'a "b"' })).toEqual(["Two"]);
+      expect(await titles({ q: "[" })).toEqual([]);
+    });
+
     it("combines with the other filters and the pages", async () => {
       for (const n of [1, 2, 3]) await add(`Guide ${n}`);
       await add("Guide 4", "", { topic: ["news"] });
       await add("Other");
 
-      const found = await service.list({ page: 2, limit: 2, q: "guide", topic: "guides" });
+      const found = await service.list({ page: 2, limit: 2, q: "guide", topic: ["guides"] });
       expect(found.total).toBe(3);
       expect(found.list).toHaveLength(1);
     });
@@ -212,33 +249,89 @@ describeOnMySQL("ArticleService", () => {
     });
   });
 
+  describe("tags and topics", () => {
+    it("counts used tags and topics, most used first then by name, respecting drafts", async () => {
+      await service.create(
+        dto({ title: "Article A", topic: ["guide"], tag: ["ram", "ddr5", "đồ họa"] })
+      );
+      await service.create(
+        dto({ title: "Article B", topic: ["guide", "news"], tag: ["ram", "do hoa"] })
+      );
+      await service.create(
+        dto({
+          title: "Article C",
+          topic: ["guide", "draft-only"],
+          tag: ["ram", "draft-tag", "50%", "part_id", "it's"],
+          status: ArticleStatus.Draft,
+        })
+      );
+      await service.create(
+        dto({
+          title: "Article D",
+          topic: ["archived-only"],
+          tag: ["archived-tag"],
+          status: ArticleStatus.Archived,
+        })
+      );
+
+      expect(await service.topics(false)).toEqual([
+        { name: "guide", count: 2 },
+        { name: "news", count: 1 },
+      ]);
+      expect(await service.topics(true)).toEqual([
+        { name: "guide", count: 3 },
+        { name: "draft-only", count: 1 },
+        { name: "news", count: 1 },
+      ]);
+      expect(await service.tags(undefined, false)).toEqual([
+        { name: "ram", count: 2 },
+        { name: "ddr5", count: 1 },
+        { name: "do hoa", count: 1 },
+        { name: "đồ họa", count: 1 },
+      ]);
+      expect(await service.tags("do hoa", false)).toEqual([{ name: "do hoa", count: 1 }]);
+      expect(await service.tags("50%", true)).toEqual([{ name: "50%", count: 1 }]);
+      expect(await service.tags("part_id", true)).toEqual([{ name: "part_id", count: 1 }]);
+      expect(await service.tags("it's", true)).toEqual([{ name: "it's", count: 1 }]);
+      expect(await service.tags("draft", false)).toEqual([]);
+      expect(await service.tags("draft", true)).toEqual([{ name: "draft-tag", count: 1 }]);
+    });
+  });
+
   describe("related", () => {
     const { CPU, RAM, PSU } = Products;
 
     it("gives the other articles with the most in common, without their content", async () => {
       const add = (title: string, topic: string[], part: Products[], values = {}) =>
         service.create(dto({ title, topic, part, ...values }));
-      const { id, slug } = await add("This one", ["guides"], [CPU, RAM]);
+      const { id, slug } = await add("This one", ["guides"], [CPU, RAM], { tag: ["ddr5"] });
       await add("Same topic", ["guides"], []);
+      await add("Same tag", ["news"], [], { tag: ["ddr5"] });
       await add("One product", ["news"], [RAM]);
-      await add("Everything", ["guides"], [CPU, RAM]);
+      await add("Everything", ["guides"], [CPU, RAM], { tag: ["ddr5"] });
       await add("Nothing", ["news"], [PSU]);
-      await add("A draft", ["guides"], [CPU, RAM], { status: ArticleStatus.Draft });
+      await add("A draft", ["guides"], [CPU, RAM], { tag: ["ddr5"], status: ArticleStatus.Draft });
 
-      const related = await service.related(id, 4);
-      expect(related.map(({ title }) => title)).toEqual([
-        "Everything",
-        "One product",
-        "Same topic",
-      ]);
+      const related = await service.related(id, 5);
+      const titles = related.map(({ title }) => title);
+      // A product and a tag count the same: the newest is first, which one second does not tell
+      expect([titles[0], titles[3]]).toEqual(["Everything", "Same topic"]);
+      expect(titles.slice(1, 3).sort()).toEqual(["One product", "Same tag"]);
       expect(related[0]).not.toHaveProperty("content");
       expect(await service.related(slug, 1)).toHaveLength(1);
     });
 
-    it("gives nothing for a draft, for no article, and for one without topic and product", async () => {
+    it("finds related articles when only tags overlap", async () => {
+      const { id } = await service.create(dto({ topic: [], part: [], tag: ["cooling"] }));
+      await service.create(dto({ title: "Match", topic: [], part: [], tag: ["cooling"] }));
+
+      expect((await service.related(id, 4)).map(({ title }) => title)).toEqual(["Match"]);
+    });
+
+    it("gives nothing for a draft, for no article, and for one without topic, product and tag", async () => {
       await service.create(dto());
       const draft = await service.create(dto({ status: ArticleStatus.Draft }));
-      const plain = await service.create(dto({ topic: [], part: [] }));
+      const plain = await service.create(dto({ topic: [], part: [], tag: [] }));
 
       for (const id of [draft.id, "nothing", plain.id]) {
         expect(await service.related(id, 4)).toEqual([]);
@@ -418,9 +511,40 @@ describeOnMySQL("ArticleService", () => {
     expect((await service.publish(OLD_ID))?.slug).toBe("old-article-1");
   });
 
+  it("reads null tags from an older row as an empty list", async () => {
+    const spy = jest.spyOn(model, "findOne").mockResolvedValueOnce({
+      get: () => ({
+        id: OLD_ID,
+        slug: "old",
+        title: "Old Article",
+        standfirst: "",
+        author: "admin",
+        cover: null,
+        icon: null,
+        topic: [],
+        part: [],
+        tag: null,
+        content: [],
+        status: ArticleStatus.Published,
+        views: 0,
+        publishedAt: new Date(),
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      }),
+    });
+
+    try {
+      expect(await service.getByIdOrSlug("old", true)).toMatchObject({ tag: [] });
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
   it.each([
     ["c", "C++"],
     ["new", "New"],
+    ["tags", "Tags"],
+    ["topics", "Topics"],
     ["0123456789abcdef01234567", "0123456789abcdef01234567"],
   ])("replaces the unusable slug %s when the article is saved", async (slug, title) => {
     for (const save of ["update", "publish"] as const) {

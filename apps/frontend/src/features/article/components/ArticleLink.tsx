@@ -14,6 +14,7 @@ import { isTopic } from "@/utils/topics";
 
 import { Cover } from "./display/Cover";
 import { ProductName } from "./display/ProductName";
+import { TagLinks } from "./display/TagLinks";
 
 const max_char = 180;
 
@@ -21,7 +22,7 @@ function ArticleLink({
   className,
   summary,
   ...rest
-}: Omit<Parameters<typeof Link>[0], "href"> & { summary: Summary }) {
+}: React.HTMLAttributes<HTMLElement> & { summary: Summary }) {
   const t = useT("article");
   const locale = useLocale();
   const href = `/article/${summary.slug || summary.id}`;
@@ -33,10 +34,9 @@ function ArticleLink({
   );
 
   return (
-    <Link
-      href={href}
+    <article
       className={mergeClass(
-        "surface surface-link group flex flex-col md:flex-row gap-5 p-6",
+        "surface surface-link group relative flex flex-col md:flex-row gap-5 p-6",
         className
       )}
       {...rest}
@@ -104,7 +104,9 @@ function ArticleLink({
           </div>
 
           <h2 className="font-sans text-xl font-bold text-text group-hover:text-accent-link transition-colors leading-tight">
-            {summary.title}
+            <Link href={href} className="after:absolute after:inset-0">
+              {summary.title}
+            </Link>
           </h2>
 
           <p className="font-serif text-sm text-muted line-clamp-3 leading-relaxed">
@@ -112,6 +114,14 @@ function ArticleLink({
               ? `${summary.standfirst.slice(0, max_char).trim()}...`
               : summary.standfirst}
           </p>
+
+          {summary.tag && summary.tag.length > 0 && (
+            <TagLinks
+              tags={summary.tag}
+              className="relative z-10"
+              linkClassName="px-2.5 py-0.5 text-xs"
+            />
+          )}
         </ColumnWrapper>
 
         {/* Footer Meta Row */}
@@ -145,7 +155,7 @@ function ArticleLink({
           </div>
         </RowWrapper>
       </ColumnWrapper>
-    </Link>
+    </article>
   );
 }
 

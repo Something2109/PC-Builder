@@ -6,17 +6,18 @@ import {
   ArticleDto,
   ArticleStatus,
   ArticleUpdate,
+  NameCount,
   slugify,
   Summary,
 } from "@pc-builder/shared/article";
 import { Products } from "@pc-builder/shared/part";
-import { col, fn, Op, Order, Transaction, where } from "sequelize";
+import { col, fn, literal, Op, Order, QueryTypes, Transaction, where } from "sequelize";
 
 import ArticleModel from "@/models/article/Article.entity";
 
 /** What a list gives of an article: everything but its content. */
 const SUMMARY_COLUMNS = [
-  ...["id", "slug", "title", "author", "standfirst", "cover", "icon", "topic", "part"],
+  ...["id", "slug", "title", "author", "standfirst", "cover", "icon", "topic", "part", "tag"],
   ...["status", "views", "publishedAt", "createdAt"],
 ];
 
@@ -41,8 +42,8 @@ const NEWEST_FIRST: Order = [
 /** The longest slug made of a title, which leaves room for a counter. */
 const MAX_SLUG_LENGTH = 200;
 
-/** The addresses under /article which are pages of the site. */
-const RESERVED_SLUGS = ["new"];
+/** The addresses under /article which are pages or endpoints of the site. */
+const RESERVED_SLUGS = ["new", "tags", "topics"];
 
 const CONFLICT_MESSAGE =
   "This article was changed after you opened it. " +
@@ -52,14 +53,10 @@ const CONFLICT_MESSAGE =
 const RELATED_CANDIDATES = 200;
 
 /** Whether the list in the column has the text. */
-const has = (column: "topic" | "part", text: string) =>
+const has = (column: "topic" | "part" | "tag", text: string) =>
   where(fn("JSON_CONTAINS", col(column), JSON.stringify(text)), 1);
 
-/** Whether the word is in the title or the standfirst. The collation ignores case and accents. */
-const mentions = (word: string) => {
-  const pattern = `%${word.replace(/[\\%_]/g, (char) => `\\${char}`)}%`;
-  return { [Op.or]: [{ title: { [Op.like]: pattern } }, { standfirst: { [Op.like]: pattern } }] };
-};
+const escapeLike = (word: string) => `%${word.replace(/[\\%_]/g, (char) => `\\${char}`)}%`;
 
 const isId = (text: string) => /^[0-9a-f]{24}$/i.test(text);
 
@@ -82,8 +79,9 @@ export class ArticleService {
    * @returns The summaries of the page, and how many articles there are on all the pages.
    */
   async list(criteria: {
-    topic?: string;
+    topic?: string[];
     part?: Products;
+    tag?: string[];
     status?: ArticleStatus;
     q?: string;
     page: number;
@@ -91,13 +89,18 @@ export class ArticleService {
     sort_key?: string;
     sort_order?: "asc" | "desc";
   }): Promise<Payload<Summary>> {
-    const { page, limit, sort_key, sort_order, topic, part, status, q } = criteria;
+    const { page, limit, sort_key, sort_order, topic, part, tag, status, q } = criteria;
     const conditions = [
       { status: status ?? ArticleStatus.Published },
-      ...(topic ? [has("topic", topic)] : []),
+      ...(topic?.length ? [{ [Op.or]: topic.map((name) => has("topic", name)) }] : []),
+      ...(tag?.length ? [{ [Op.or]: tag.map((name) => has("tag", name)) }] : []),
       ...(part ? [has("part", part)] : []),
       // One form of the accents: a letter and its accent can be typed as two characters
-      ...(q ?? "").normalize("NFC").split(/\s+/).filter(Boolean).map(mentions),
+      ...(q ?? "")
+        .normalize("NFC")
+        .split(/\s+/)
+        .filter(Boolean)
+        .map((word) => this.mentions(word)),
     ];
 
     const { rows, count } = await this.articleModel.findAndCountAll({
@@ -118,19 +121,37 @@ export class ArticleService {
   }
 
   /**
-   * The published articles about the same products and topics, those with the most in common first.
+   * The tags used across the articles, the most used first.
+   * @param q Words to find inside the tag names.
+   * @param includeDrafts Whether to count draft articles too.
+   */
+  async tags(q?: string, includeDrafts = false): Promise<NameCount[]> {
+    return this.countValues("tag", includeDrafts, q);
+  }
+
+  /**
+   * The topics used across the articles, the most used first.
+   * @param includeDrafts Whether to count draft articles too.
+   */
+  async topics(includeDrafts = false): Promise<NameCount[]> {
+    return this.countValues("topic", includeDrafts);
+  }
+
+  /**
+   * The published articles about the same products, tags and topics, those with the most in common first.
    * @param idOrSlug The published article to compare with.
    * @param limit The most articles to give.
    */
   async related(idOrSlug: string, limit: number): Promise<Summary[]> {
     const article = await this.articleModel.findOne({
-      attributes: ["id", "topic", "part"],
+      attributes: ["id", "topic", "part", "tag"],
       where: { ...this.byIdOrSlug(idOrSlug), status: ArticleStatus.Published },
     });
     if (!article) return [];
 
     const { topic, part } = article;
-    if (topic.length + part.length === 0) return [];
+    const tag = article.tag ?? [];
+    if (topic.length + part.length + tag.length === 0) return [];
 
     const candidates = await this.articleModel.findAll({
       attributes: SUMMARY_COLUMNS,
@@ -140,18 +161,73 @@ export class ArticleService {
         [Op.or]: [
           ...topic.map((name) => has("topic", name)),
           ...part.map((name) => has("part", name)),
+          ...tag.map((name) => has("tag", name)),
         ],
       },
       order: NEWEST_FIRST,
       limit: RELATED_CANDIDATES,
     });
 
-    // Many articles have the same topic, so a product tells more
+    // Many articles have the same topic, so a product or a tag tells more
     const score = (other: ArticleModel) =>
       2 * other.part.filter((name) => part.includes(name)).length +
+      2 * (other.tag ?? []).filter((name) => tag.includes(name)).length +
       other.topic.filter((name) => topic.includes(name)).length;
     const best = candidates.sort((a, b) => score(b) - score(a)).slice(0, limit);
     return this.toSummaries(best);
+  }
+
+  /** Whether the word is in the title, standfirst or a tag. The collation ignores case and accents. */
+  private mentions(word: string) {
+    const pattern = escapeLike(word);
+    const escaped = this.articleModel.sequelize!.escape(pattern);
+    return {
+      [Op.or]: [
+        { title: { [Op.like]: pattern } },
+        { standfirst: { [Op.like]: pattern } },
+        // JSON_TABLE unescapes each tag so quotes, backslashes, % and _ match literally.
+        literal(
+          "EXISTS (SELECT 1 FROM JSON_TABLE(`article`.`tag`, '$[*]' " +
+            "COLUMNS (`value` VARCHAR(255) PATH '$')) AS `tag_row` " +
+            `WHERE \`tag_row\`.\`value\` LIKE ${escaped})`
+        ),
+      ],
+    };
+  }
+
+  private async countValues(
+    column: "topic" | "tag",
+    includeDrafts: boolean,
+    q?: string
+  ): Promise<NameCount[]> {
+    const sequelize = this.articleModel.sequelize!;
+    const statuses = includeDrafts
+      ? [ArticleStatus.Published, ArticleStatus.Draft]
+      : [ArticleStatus.Published];
+    const conditions = [
+      `\`article\`.\`status\` IN (${statuses.map((status) => sequelize.escape(status)).join(", ")})`,
+      "`entry`.`name` IS NOT NULL",
+      "`entry`.`name` <> ''",
+    ];
+    for (const word of (q ?? "").normalize("NFC").trim().split(/\s+/).filter(Boolean)) {
+      conditions.push(`\`entry\`.\`name\` LIKE ${sequelize.escape(escapeLike(word))}`);
+    }
+
+    const rows = await sequelize.query<{ name: string; count: number | string }>(
+      "SELECT `entry`.`name` COLLATE utf8mb4_bin AS `name`, " +
+        "COUNT(DISTINCT `article`.`id`) AS `count` " +
+        "FROM `article` " +
+        `JOIN JSON_TABLE(\`article\`.\`${column}\`, '$[*]' ` +
+        "COLUMNS (`name` VARCHAR(255) PATH '$')) AS `entry` " +
+        `WHERE ${conditions.join(" AND ")} ` +
+        "GROUP BY `entry`.`name` COLLATE utf8mb4_bin " +
+        "ORDER BY `count` DESC, `name` ASC",
+      { type: QueryTypes.SELECT }
+    );
+
+    return rows
+      .map(({ name, count }) => ({ name, count: Number(count) }))
+      .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
   }
 
   private byIdOrSlug(idOrSlug: string) {
@@ -339,10 +415,12 @@ export class ArticleService {
   }
 
   private toPlainObject(instance: ArticleModel) {
-    const { slug, cover, icon, updatedAt, ...article } = instance.get({ plain: true });
+    const { slug, cover, icon, updatedAt, tag, ...article } = instance.get({ plain: true });
 
     return {
       ...article,
+      // Articles saved before tags existed must read as an empty list, never null.
+      tag: tag ?? [],
       // Some old articles have no usable slug until they are saved again: their id opens them too.
       slug: isUsableSlug(slug) ? slug : article.id,
       // As it is stored, to be compared on the next save. A list does not select it.

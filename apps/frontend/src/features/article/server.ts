@@ -20,32 +20,53 @@ const MAX_SHOWN = 4;
 
 export type SearchParams = Record<string, string | string[] | undefined>;
 
+export type ArticleListFilter = {
+  topic?: string | string[];
+  tag?: string | string[];
+  part?: string;
+  q?: string;
+};
+
+function appendValues(params: URLSearchParams, key: string, value?: string | string[]) {
+  for (const item of [value ?? []].flat()) {
+    if (item) params.append(key, item);
+  }
+}
+
 /**
  * The articles of a page: the published ones, and the drafts for those who can edit them.
  * @param pathname The address of the list.
  * @param searchParams The page to show, from the address.
- * @param filter Only the articles of this topic, of this part, and with these words.
+ * @param filter Only the articles matching these topics, tags, part, and words.
  * @returns null when the articles cannot be read.
  */
 export async function getArticleLists(
   pathname: string,
   searchParams: SearchParams,
-  filter: { topic?: string; part?: string; q?: string } = {}
+  filter: ArticleListFilter = {}
 ) {
   const params = toSearchParams(searchParams);
   const page = parsePositive(params.get("page"), 1);
   const pageSize = parsePositive(params.get("limit"), DEFAULT_PAGE_SIZE);
 
-  const search = new URLSearchParams(filter.q ? { q: filter.q } : {}).toString();
+  const pagingParams = new URLSearchParams();
+  if (filter.q) pagingParams.set("q", filter.q);
+  if (params.has("topic")) appendValues(pagingParams, "topic", filter.topic);
+  if (params.has("tag")) appendValues(pagingParams, "tag", filter.tag);
+  const search = pagingParams.toString();
 
   const user = await verifyToken();
   const isEditor = !!user && EditorRoles.includes(user.role);
 
   const list = async (status: ArticleStatus, page: number, limit: number) => {
-    const query = new URLSearchParams({
-      ...{ ...filter, status },
-      ...{ page: String(page), limit: String(limit) },
-    });
+    const query = new URLSearchParams();
+    appendValues(query, "topic", filter.topic);
+    appendValues(query, "tag", filter.tag);
+    if (filter.part) query.set("part", filter.part);
+    if (filter.q) query.set("q", filter.q);
+    query.set("status", status);
+    query.set("page", String(page));
+    query.set("limit", String(limit));
     const response = await fetch(getBackendUrl(`/api/article?${query}`), {
       cache: "no-store",
       headers: status === ArticleStatus.Draft ? await authHeaders() : undefined,

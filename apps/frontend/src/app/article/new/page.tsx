@@ -30,6 +30,7 @@ export default async function NewArticlePage({
     status: ArticleStatus.Draft,
     topic: topic && isTopic(topic) ? [topic] : [],
     part: part ? [part] : [],
+    tag: [],
     views: 0,
   };
 

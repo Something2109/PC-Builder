@@ -1,6 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import * as API from "@pc-builder/shared/API";
-import Part, { Infos } from "@pc-builder/shared/part";
+import Part, { Infos, Products } from "@pc-builder/shared/part";
 import {
   col,
   DataTypes,
@@ -11,6 +11,8 @@ import {
   ModelStatic,
   Op,
   Order,
+  QueryTypes,
+  Utils,
   WhereOptions,
   where as sequelizeWhere,
 } from "sequelize";
@@ -20,6 +22,8 @@ import { PartInformation } from "@/models/parts";
 import { isLive } from "@/models/sellers/live";
 
 import { DatabaseListInterface, ModelAttributeList } from "../interface/database.interface";
+
+type MapOptions = { mapWhereFieldNames: (where: WhereOptions, model: unknown) => WhereOptions };
 
 type ListOptions = Part.Filter & API.PageOptions & API.SearchOptions & { filter_q?: string };
 
@@ -51,7 +55,7 @@ function idSubQuery(model: ModelStatic<Model>, where: WhereOptions) {
  * What a part costs: the cheapest price in stock, as the web shows it (see RetailService.offers).
  * NULL when no shop has it.
  */
-const CHEAPEST_PRICE =
+export const CHEAPEST_PRICE =
   `(SELECT MIN(\`price\`) FROM \`${Tables.RETAIL_PRODUCT}\` ` +
   `WHERE \`part_id\` = \`part_information\`.\`id\` AND ${isLive()})`;
 
@@ -148,6 +152,8 @@ type InfoModelContext = {
 class SequelizeContext {
   private readonly PartModel: ModelStatic<PartInformation>;
   private readonly InfoModels: InfoModelContext;
+  private readonly listOptions: ListOptions;
+  private readonly grouped: boolean;
   private readonly pageOptions: { limit: number; offset: number };
   private readonly orderOptions: Order;
   private readonly partWhere?: WhereOptions<PartInformation>;
@@ -165,6 +171,9 @@ class SequelizeContext {
    * @param attrs - (Optional) List of specification sub-model attributes to query.
    */
   constructor(options: ListOptions, attrs?: { [key in Infos]?: string[] }) {
+    this.listOptions = options;
+    this.grouped =
+      Boolean(options.group) && (!options.part?.part || options.part.part.includes(Products.RAM));
     this.q = options.q;
     this.filter_q = options.filter_q;
     this.partFilter = options.part;
@@ -307,6 +316,8 @@ class SequelizeContext {
       };
     });
 
+    if (this.grouped) return await this.listGrouped(include);
+
     const where: WhereOptions<PartInformation> = {
       [Op.and]: [this.partWhere, ...this.infoWhere, ...this.priceWhere].filter(
         Boolean
@@ -319,6 +330,162 @@ class SequelizeContext {
     ]);
 
     return { total: count, list: rows.map((value) => value.toJSON()) };
+  }
+
+  private buildGroupOrderClause(options: ListOptions): string {
+    const dir = (options.sort_order || "asc").toUpperCase() === "DESC" ? "DESC" : "ASC";
+    const tieBreak = "`ranked`.`display_name` ASC, `ranked`.`id` ASC";
+
+    if (options.sort_key === "price") {
+      return (
+        `\`ranked\`.\`group_price\` IS NULL ASC, ` +
+        `\`ranked\`.\`group_price\` ${dir}, ${tieBreak}`
+      );
+    }
+    if (options.sort_key === "brand") {
+      return `\`brandRelation\`.\`name\` ${dir}, ${tieBreak}`;
+    }
+    if (options.sort_key === "series") {
+      return `\`seriesRelation\`.\`name\` ${dir}, ${tieBreak}`;
+    }
+    if (options.sort_key === "launch_date") {
+      return (
+        `\`ranked\`.\`launch_date\` IS NULL ASC, ` +
+        `\`ranked\`.\`launch_date\` ${dir}, ${tieBreak}`
+      );
+    }
+    if (options.sort_key === "name") {
+      return `\`ranked\`.\`display_name\` ${dir}, \`ranked\`.\`id\` ASC`;
+    }
+    if (
+      options.sort_key &&
+      Part.BasicAttributes.options.includes(options.sort_key as Part.BasicAttributes)
+    ) {
+      return `\`ranked\`.\`${options.sort_key}\` ${dir}, ${tieBreak}`;
+    }
+    return tieBreak;
+  }
+
+  private async listGrouped(include: IncludeOptions[]) {
+    const sequelize = PartInformation.sequelize!;
+    const generator = (sequelize.getQueryInterface() as any).queryGenerator;
+    const attributeWhere: WhereOptions<PartInformation> = {
+      [Op.and]: [
+        defaultFilter(this.partFilter),
+        this.partWhere,
+        ...this.infoWhere,
+        ...this.priceWhere,
+      ].filter(Boolean) as WhereOptions[],
+    };
+    // selectQuery writes the keys as they are: brandId has to become brand_id first, as in findAll.
+    const groupedWhere = (Utils as unknown as MapOptions).mapWhereFieldNames(
+      attributeWhere,
+      PartInformation
+    ) as WhereOptions<PartInformation>;
+
+    const filteredSql: string = generator
+      .selectQuery(
+        PartInformation.getTableName(),
+        {
+          attributes: [
+            "id",
+            "part",
+            "name",
+            "code_name",
+            "slug",
+            "launch_date",
+            "url",
+            "image_url",
+            "variant_group",
+            [col("part_information.brand_id"), "brand_id"],
+            [col("part_information.series_id"), "series_id"],
+            [literal(CHEAPEST_PRICE), "unit_price"],
+          ],
+          where: groupedWhere,
+          model: PartInformation,
+        },
+        PartInformation
+      )
+      .replace(/;$/, "");
+
+    const innerCountSql: string = generator
+      .selectQuery(
+        PartInformation.getTableName(),
+        {
+          attributes: [[literal("1"), "one"]],
+          where: groupedWhere,
+          group: [
+            literal(
+              "CASE WHEN `part_information`.`variant_group` IS NULL " +
+                "THEN `part_information`.`id` END"
+            ),
+            col("part_information.brand_id"),
+            col("part_information.variant_group"),
+          ],
+          model: PartInformation,
+        },
+        PartInformation
+      )
+      .replace(/;$/, "");
+    const countSql = `SELECT COUNT(*) AS \`total\` FROM (${innerCountSql}) AS \`groups\``;
+
+    const partition =
+      "PARTITION BY CASE WHEN `variant_group` IS NULL THEN `id` END, " +
+      "`brand_id`, `variant_group`";
+    const limit = Math.max(0, Math.trunc(Number(this.pageOptions.limit)));
+    const offset = Math.max(0, Math.trunc(Number(this.pageOptions.offset)));
+    const groupSql =
+      `WITH \`filtered\` AS (${filteredSql}), ` +
+      "`ranked` AS (" +
+      "SELECT *, " +
+      "COALESCE(`variant_group`, `name`) AS `display_name`, " +
+      `COUNT(*) OVER (${partition}) AS \`variants\`, ` +
+      `MIN(\`unit_price\`) OVER (${partition}) AS \`group_price\`, ` +
+      `ROW_NUMBER() OVER (${partition} ORDER BY \`name\` ASC, \`id\` ASC) AS \`row_num\` ` +
+      "FROM `filtered`" +
+      ") " +
+      "SELECT `ranked`.`id`, `ranked`.`display_name` AS `name`, " +
+      "`ranked`.`variants`, `ranked`.`group_price` AS `price` " +
+      "FROM `ranked` " +
+      "LEFT JOIN `brands` AS `brandRelation` ON `brandRelation`.`id` = `ranked`.`brand_id` " +
+      "LEFT JOIN `series` AS `seriesRelation` ON `seriesRelation`.`id` = `ranked`.`series_id` " +
+      "WHERE `ranked`.`row_num` = 1 " +
+      `ORDER BY ${this.buildGroupOrderClause(this.listOptions)} ` +
+      `LIMIT ${limit} OFFSET ${offset}`;
+
+    const [countRows, groupRows] = await Promise.all([
+      sequelize.query<{ total: number | string }>(countSql, { type: QueryTypes.SELECT }),
+      sequelize.query<{
+        id: string;
+        name: string;
+        variants: number | string;
+        price: number | string | null;
+      }>(groupSql, { type: QueryTypes.SELECT }),
+    ]);
+
+    const total = Number(countRows[0]?.total ?? 0);
+    if (groupRows.length === 0) return { total, list: [] };
+
+    const rows = await PartInformation.findAll({
+      where: { id: groupRows.map((row) => row.id) },
+      include,
+    });
+    const byId = new Map(rows.map((row) => [row.id, row.toJSON()]));
+
+    const list = groupRows.flatMap((meta) => {
+      const item = byId.get(meta.id);
+      if (!item) return [];
+      return [
+        {
+          ...item,
+          name: meta.name,
+          variants: Number(meta.variants),
+          price: meta.price === null || meta.price === undefined ? null : Number(meta.price),
+        },
+      ];
+    });
+
+    return { total, list };
   }
 
   /**

@@ -1,6 +1,59 @@
+import { Products } from "@pc-builder/shared/part";
+
 import { RecordReader } from "../core/reader";
+import { LineRule, productLine } from "../core/series";
 import { MapContext, PartDraft } from "../core/types";
 import { hasNumberedNotes, Split, splitItems } from "./split";
+
+const ROG_LINES: Record<string, string> = {
+  strix: "Strix",
+  maximus: "Maximus",
+  crosshair: "Crosshair",
+  rampage: "Rampage",
+  zenith: "Zenith",
+  ryujin: "Ryujin",
+  ryuo: "Ryuo",
+  thor: "Thor",
+  loki: "Loki",
+  hyperion: "Hyperion",
+  astral: "Astral",
+  matrix: "Matrix",
+};
+
+const COMMON_LINES: readonly LineRule[] = [
+  [
+    /\bROG[\s-]+(Strix|Maximus|Crosshair|Rampage|Zenith|Ryujin|Ryuo|Thor|Loki|Hyperion|Astral|Matrix)\b/i,
+    ([, line]) => `ROG ${ROG_LINES[line.toLowerCase()]}`,
+  ],
+  [/\bROG\b/i, "ROG"],
+  [/\bTUF3?\b/i, "TUF Gaming"],
+  [/\bProArt\b/i, "ProArt"],
+  [/\bPRIME\b/i, "Prime"],
+  [/\bDUAL\b/i, "Dual"],
+  [/\bPhoenix\b/i, "Phoenix"],
+  [/\bKO\b/i, "KO"],
+  [/\bPro\s+WS\b/i, "Pro WS"],
+  [/\bAYW\b/i, "AYW"],
+];
+
+const GRAPHIC_CARD_LINES: readonly LineRule[] = [
+  ...COMMON_LINES,
+  [/^PH[-\s]/i, "Phoenix"],
+  [/\bTurbo\b/i, "Turbo"],
+];
+
+const MAIN_LINES: readonly LineRule[] = [
+  ...COMMON_LINES,
+  [/^Pro\s+/i, "Pro"],
+  [/^EX[-\s]/i, "Expedition"],
+];
+
+/** The broad product line of an ASUS model name. */
+export function asusSeries(name: string, product?: Products): string | undefined {
+  if (product === Products.GRAPHIC_CARD) return productLine(name, GRAPHIC_CARD_LINES);
+  if (product === Products.MAIN) return productLine(name, MAIN_LINES);
+  return productLine(name, COMMON_LINES);
+}
 
 /** Drop the trademarks (`HDMITM` too) and use plain parentheses. */
 export function tidy(text = ""): string {
@@ -15,10 +68,19 @@ export function tidy(text = ""): string {
 }
 
 /** The fields every page has. */
-export function basics(record: RecordReader): PartDraft & { name: string; code_name: string } {
+export function basics(
+  record: RecordReader,
+  product?: Products
+): PartDraft & { name: string; code_name: string } {
   const name = tidy(record.text("Model"));
   if (!name) throw new Error("the record has no model");
-  return { name, code_name: name, url: record.text("url"), image_url: record.text("img") };
+  return {
+    name,
+    code_name: name,
+    series: asusSeries(name, product),
+    url: record.text("url"),
+    image_url: record.text("img"),
+  };
 }
 
 const signature = ({ items }: Split) =>

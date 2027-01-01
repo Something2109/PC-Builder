@@ -12,6 +12,11 @@ export default {
   yes: "Yes",
   no: "No",
 
+  // Variants
+  variantCount: { one: "{count} code", other: "{count} codes" },
+  variants: "Variants",
+  currentVariant: "Current",
+
   // Sorting
   sortBy: "Sort by",
   sortNameUp: "Name (A–Z)",
@@ -41,6 +46,7 @@ export default {
 
   selectBrand: "Select Brand",
   selectSeries: "Select Series",
+  selectFamily: "Select Family",
   selectSocket: "Select Socket",
   selectInterface: "Select Interface",
   selectMaterial: "Select Material",

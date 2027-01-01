@@ -88,3 +88,26 @@ it("gives every draft to an editor, on the first page only", async () => {
   await getArticleLists("/article", { page: "2" });
   expect(requests).toHaveLength(1);
 });
+
+it("repeats topic and tag filters for published articles, drafts, and paging", async () => {
+  user.role = "admin";
+  const lists = await getArticleLists(
+    "/article",
+    { topic: ["guide", "introduction"], tag: ["a%b", 'c "d"'] },
+    { topic: ["guide", "introduction"], tag: ["a%b", 'c "d"'] }
+  );
+
+  for (const query of requests) {
+    expect(query.getAll("topic")).toEqual(["guide", "introduction"]);
+    expect(query.getAll("tag")).toEqual(["a%b", 'c "d"']);
+  }
+  expect(lists?.paging.query).toBe("topic=guide&topic=introduction&tag=a%25b&tag=c+%22d%22");
+
+  await expect(
+    getArticleLists(
+      "/article",
+      { page: "9", topic: ["guide"], tag: ["a%b"] },
+      { topic: ["guide"], tag: ["a%b"] }
+    )
+  ).rejects.toThrow("redirect /article?topic=guide&tag=a%25b&page=3");
+});

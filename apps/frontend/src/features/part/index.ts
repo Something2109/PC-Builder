@@ -6,5 +6,4 @@ export * from "./components/catalog/PartPicture";
 export * from "./components/summary/SummaryTable";
 export * from "./components/detail/InfoTable";
 export * from "./hooks/InfoAction";
-export * from "./hooks/ObjectSet";
 export * from "./hooks/PartAction";

@@ -31,4 +31,18 @@ export default {
   contents: "Table of Contents",
   related: "Related articles",
   articles: "articles",
+  tags: "Tags",
+
+  // Filters
+  filterTopic: "Topic",
+  filterTag: "Tag",
+  filterTopicPlaceholder: "All topics",
+  filterTagPlaceholder: "All tags",
+  clearFilters: "Clear filters",
+  removeFilter: "Remove {value}",
+  loadingTags: "Loading tags...",
+  tagsLoadError: "Could not load tags",
+  noTags: "No tags yet",
+  noMatch: "No articles match these filters",
+  noMatchText: "Try removing a filter or view all articles.",
 } as const;

@@ -150,6 +150,36 @@ const UniqueContentArray = ContentArray.superRefine((contents, ctx) => {
   check(contents, []);
 });
 
+export const MAX_TAGS = 10;
+export const MAX_TAG_LENGTH = 30;
+
+export type NameCount = {
+  name: string;
+  count: number;
+};
+
+/** Normalise a tag: NFC, lower case, single spaces, trimmed. */
+export function normalizeTag(text: string): string {
+  return text.normalize("NFC").toLowerCase().trim().replace(/\s+/g, " ");
+}
+
+export const TagArraySchema = z
+  .array(z.string())
+  .transform((tags) => [...new Set(tags.map(normalizeTag).filter(Boolean))])
+  .pipe(
+    z
+      .array(
+        z
+          .string()
+          .refine(
+            (tag) => Array.from(tag).length <= MAX_TAG_LENGTH,
+            `Tag must be at most ${MAX_TAG_LENGTH} characters`
+          )
+      )
+      .max(MAX_TAGS, `At most ${MAX_TAGS} tags`)
+  )
+  .default([]);
+
 export const ArticleBasicInfoSchema = z.object({
   title: Primitive.String.min(3, "Title must be at least 3 characters"),
   standfirst: Primitive.String,
@@ -157,6 +187,7 @@ export const ArticleBasicInfoSchema = z.object({
   icon: z.string().optional(),
   topic: z.array(z.string()).default([]),
   part: z.array(z.string()).default([]),
+  tag: TagArraySchema,
 });
 
 export type ArticleBasicInfo = z.infer<typeof ArticleBasicInfoSchema>;

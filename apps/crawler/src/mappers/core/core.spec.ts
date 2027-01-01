@@ -86,7 +86,7 @@ describe("finalize", () => {
       name: "RTX\u00AD\u00AD™ 4060",
       code_name: "100-1E\u200B",
     });
-    expect(part).toMatchObject({ name: "RTX 4060", code_name: "100-1E" });
+    expect(part).toMatchObject({ name: "MSI RTX 4060", code_name: "100-1E" });
   });
 });
 
@@ -102,7 +102,9 @@ describe("mapRecord", () => {
       { Model: " MAG A650 " }
     );
 
-    expect(parts).toEqual([{ part: "psu", brand: "MSI", name: "MAG A650", code_name: "MAG A650" }]);
+    expect(parts).toEqual([
+      { part: "psu", brand: "MSI", name: "MSI MAG A650", code_name: "MAG A650" },
+    ]);
   });
 });
 

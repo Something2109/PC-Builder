@@ -125,7 +125,7 @@ const map: RecordMapper = (record, context) => {
     /^(?:SFF Ready|AURA SYNC|Hidden-connector \(BTF\))$/
   );
 
-  const part = basics(record);
+  const part = basics(record, Products.GRAPHIC_CARD);
   const memory = record.text("Video Memory");
   const type = graphicMemoryType(memory);
   const speedText = record.text("Memory Speed");

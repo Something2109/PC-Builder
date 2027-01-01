@@ -3,25 +3,37 @@ import { ColumnDef } from "@tanstack/react-table";
 import Link from "next/link";
 
 import { RowWrapper } from "@/components/ui/Layout/FlexWrapper";
+import { useT } from "@/i18n/client";
 import { Label } from "@/i18n/Label";
+import { Badge } from "@/ui/Badge";
 
 import PartPicture from "../catalog/PartPicture";
+
+type RowWithVariants = Part.BasicInfo & { variants?: number };
+
+function PartNameCell({ row }: { row: RowWithVariants }) {
+  const t = useT("part");
+  const { slug, name, part, image_url, variants } = row;
+  return (
+    <Link href={`/part/${part}/${slug}`} className="block w-full max-w-full">
+      <RowWrapper className="align-middle items-center font-bold">
+        <PartPicture part={part} src={image_url ?? undefined} className="h-14 mr-2 shrink-0" />
+        <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+          <span className="line-clamp-2">{name}</span>
+          {variants !== undefined && variants > 1 && (
+            <Badge>{t("variantCount", { count: variants })}</Badge>
+          )}
+        </span>
+      </RowWrapper>
+    </Link>
+  );
+}
 
 export const PartColumns: ColumnDef<Part.BasicInfo>[] = [
   {
     id: "name",
     header: () => <Label of={Part.Label.name} />,
-    cell: ({ row }) => {
-      const { slug, name, part, image_url } = row.original;
-      return (
-        <Link href={`/part/${part}/${slug}`} className="block w-full max-w-full">
-          <RowWrapper className="align-middle items-center font-bold">
-            <PartPicture part={part} src={image_url ?? undefined} className="h-14 mr-2 shrink-0" />
-            <span className="line-clamp-2">{name}</span>
-          </RowWrapper>
-        </Link>
-      );
-    },
+    cell: ({ row }) => <PartNameCell row={row.original} />,
     meta: {
       className: "col-span-2 lg:min-w-52",
     },

@@ -2,6 +2,7 @@ import { Infos, Products } from "@pc-builder/shared/part";
 
 import { accessory } from "../core/accessory";
 import { MapperSource } from "../core/types";
+import { gigabyteSeries } from "./helpers";
 import { backPanel } from "./mainboard-back";
 import { internalConnectors } from "./mainboard-internal";
 import { pcieSlots } from "./mainboard-slots";
@@ -68,7 +69,13 @@ const Mainboard: MapperSource = {
       if (!model || cpu) return null;
       return accessory(
         // `GC-USB 3.1` has no revision
-        { name: model, code_name: model, url: record.text("url"), image_url: record.text("img") },
+        {
+          name: model,
+          code_name: model,
+          series: gigabyteSeries(model),
+          url: record.text("url"),
+          image_url: record.text("img"),
+        },
         {
           interface: record.text("Interface", "Wireless Communication module"),
           controller:
@@ -95,6 +102,7 @@ const Mainboard: MapperSource = {
 
     return {
       ...names(model),
+      series: gigabyteSeries(model),
       url: record.text("url"),
       image_url: record.text("img"),
       [Infos.MAIN_SPEC]: {

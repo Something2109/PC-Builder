@@ -1,8 +1,41 @@
 import { ExternalPorts } from "@pc-builder/shared/interface";
+import { Products } from "@pc-builder/shared/part";
 
 import { externalPortType } from "../core/names";
 import { RecordReader } from "../core/reader";
+import { LineRule, productLine } from "../core/series";
 import { MapContext, PartDraft } from "../core/types";
+
+const TOP_LINES: readonly LineRule[] = [
+  [/\bMEG\b/i, "MEG"],
+  [/\bMPG\b/i, "MPG"],
+  [/\bMAG\b/i, "MAG"],
+  [/\bSPATIUM\b/i, "SPATIUM"],
+];
+
+const OTHER_LINES: readonly LineRule[] = [
+  [/\bSUPRIM\b/i, "SUPRIM"],
+  [/\bEXPERT\b/i, "EXPERT"],
+  [/\bVANGUARD\b/i, "VANGUARD"],
+  [/\bLIGHTNING\b/i, "LIGHTNING"],
+  [/\bVENTUS\b/i, "VENTUS"],
+  [/\bMECH\b/i, "MECH"],
+  [/\bARMOR\b/i, "ARMOR"],
+  [/\bSEA\s+HAWK\b/i, "SEA HAWK"],
+  [/\bAERO\b/i, "AERO"],
+  [/\bSHADOW\b/i, "SHADOW"],
+  [/\bINSPIRE\b/i, "INSPIRE"],
+  [/\bGAMING\b/i, "GAMING"],
+];
+
+const COMMON_LINES: readonly LineRule[] = [...TOP_LINES, ...OTHER_LINES];
+const MAIN_LINES: readonly LineRule[] = [...COMMON_LINES, [/\bPRO\b/i, "PRO"]];
+
+/** The broad product line of an MSI model name. */
+export function msiSeries(name: string, product?: Products): string | undefined {
+  if (product === Products.MAIN) return productLine(name, MAIN_LINES);
+  return productLine(name, COMMON_LINES);
+}
 
 type PortName =
   | ExternalPorts.Network
@@ -12,12 +45,13 @@ type PortName =
   | ExternalPorts.Interaction;
 
 /** The fields every MSI page has. The models are unique, and no page gives a part number. */
-export function basics(record: RecordReader): PartDraft & { name: string } {
+export function basics(record: RecordReader, product?: Products): PartDraft & { name: string } {
   const name = record.text("Model")?.replace(/[™®]/g, "");
   if (!name) throw new Error("the record has no model");
   return {
     name,
     code_name: name,
+    series: msiSeries(name, product),
     url: record.text("url"),
     image_url: record.text("img"),
   };

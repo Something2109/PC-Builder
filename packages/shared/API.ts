@@ -71,6 +71,8 @@ export type SearchOptions = {
   /** The limits of the cheapest price in stock, in đồng. */
   price_min?: number;
   price_max?: number;
+  /** Group RAM parts that share a variant group into one row. */
+  group?: boolean;
 };
 
 /**

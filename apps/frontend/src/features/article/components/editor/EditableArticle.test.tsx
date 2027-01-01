@@ -1,18 +1,20 @@
 import { Article, ArticleStatus, ContentName } from "@pc-builder/shared/article";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { EditableArticle } from "./EditableArticle";
 
 const back = vi.hoisted(() => vi.fn());
 vi.mock("next/navigation", () => ({ useRouter: () => ({ back }) }));
+vi.mock("@/lib/axios", () => ({ default: { get: vi.fn(async () => ({ data: [] })) } }));
 
 vi.mock("@/features/auth/hooks/useAuth", () => ({ useAuth: () => ({ id: "u1" }) }));
 
 const article: Article = {
   ...{ id: "67ace10589ccd1654816748e", slug: "a-guide", title: "A guide", standfirst: "First" },
-  ...{ author: "admin", topic: ["guide"], part: ["ram", "psu"], views: 0, content: [] },
+  ...{ author: "admin", topic: ["guide"], part: ["ram", "psu"], tag: [], views: 0, content: [] },
   ...{ status: ArticleStatus.Published, createdAt: new Date() },
 };
 
@@ -56,16 +58,27 @@ it.each([
 
 it("adds and removes a product, and keeps the others", async () => {
   const onSubmit = draw();
-  const products = screen.getByRole("group", { name: "Part Category" });
-  const button = (name: RegExp) =>
-    [...products.querySelectorAll("button")].find((element) => name.test(element.textContent!))!;
+  const products = within(screen.getByRole("group", { name: "Part Category" }));
 
-  fireEvent.click(button(/^CPU$/));
-  fireEvent.click(button(/^RAM$/));
+  fireEvent.click(products.getByRole("button", { name: /^CPU$/ }));
+  fireEvent.click(products.getByRole("button", { name: /^RAM$/ }));
   await save();
 
   await waitFor(() =>
     expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ part: ["psu", "cpu"] }))
+  );
+});
+
+it("adds a normalized tag on Enter without submitting the article", async () => {
+  const user = userEvent.setup();
+  const onSubmit = draw();
+
+  await user.type(screen.getByRole("combobox", { name: "Tag" }), "  RAM   DDR5  {Enter}");
+  expect(onSubmit).not.toHaveBeenCalled();
+
+  await save();
+  await waitFor(() =>
+    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ tag: ["ram ddr5"] }))
   );
 });
 

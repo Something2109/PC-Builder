@@ -41,7 +41,10 @@ function LinkedName({ of, value }: { of: keyof NameLinks; value?: Reference }) {
 }
 
 const Components: InfoComponentObject<
-  Omit<Part.Detail, "id" | "part" | "name" | "slug" | "url" | "image_url" | Infos>
+  Omit<
+    Part.Detail,
+    "id" | "part" | "name" | "slug" | "url" | "image_url" | "variants" | "variant_group" | Infos
+  >
 > = {
   code_name: ({ defaultValue: value }) => value,
   brand: ({ defaultValue: value }) => <LinkedName of="brand" value={value} />,

@@ -50,8 +50,8 @@ function Component({
                   Case.HardDriveFormFactor.options.length + 1
                 );
 
-                const options = Case.HardDriveFormFactor.options.filter((val) =>
-                  placeItems.some(({ form_factor }) => val === form_factor)
+                const options = Case.HardDriveFormFactor.options.filter(
+                  (val) => !placeItems.some(({ form_factor }) => val === form_factor)
                 );
 
                 return (

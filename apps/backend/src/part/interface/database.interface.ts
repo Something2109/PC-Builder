@@ -86,4 +86,11 @@ export interface DatabaseCRUDInterface {
    * @returns A promise resolving to the deleted part details or null if not found.
    */
   delete(id: string): Promise<StoredPart | null>;
+
+  /**
+   * Retrieves all variants belonging to a RAM variant group, sorted by code name.
+   * @param brandId - The brand id of the group (or null).
+   * @param variantGroup - The shared variant group name.
+   */
+  variants?(brandId: number | null, variantGroup: string): Promise<Part.PartVariant[]>;
 }

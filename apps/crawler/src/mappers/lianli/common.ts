@@ -1,5 +1,30 @@
 import { RecordReader } from "../core/reader";
+import { LineRule, productLine } from "../core/series";
 import { PartDraft } from "../core/types";
+
+const LINES: readonly LineRule[] = [
+  [/\bO11D?\b/i, "O11"],
+  [/\bLANCOOL\b/i, "LANCOOL"],
+  [/\bVector\b/i, "Vector"],
+  [/\bUNI\s+FAN\b/i, "UNI FAN"],
+  [/\bHydroShift\b/i, "HydroShift"],
+  [/\b(?:GA\s+II|Galahad)\b/i, "Galahad"],
+  [/\b(?:EDGE(?=\b|\d)|EG(?=\d))/i, "EDGE"],
+  [/^SP(?=\d)/i, "SP"],
+  [/^SX(?=\d)/i, "SX"],
+  [/^RS(?=\d)/i, "RS"],
+  [/^RB\s/i, "RB"],
+  [/^A3[-\s]/i, "A3"],
+  [/^A4[-\s]/i, "A4"],
+  [/^B4[-\s]/i, "B4"],
+  [/^Q58\b/i, "Q58"],
+  [/^ODYSSEY\b/i, "ODYSSEY"],
+  [/^SUP01\b/i, "SUP01"],
+  [/^V3000\b/i, "V3000"],
+];
+
+/** The broad product line of a Lian Li model name (without the brand prefix). */
+export const lianliSeries = (model: string) => productLine(model, LINES);
 
 /** The colors of the products, with the last letters of their models and the typos of the pages. */
 const COLORS = [
@@ -66,15 +91,19 @@ export function variants(
     const own = colorsOf(code);
     const byLetter = listed.filter(({ letter }) => listed.length > 1 && letter.test(code));
     const colors = [own, byLetter, listed].find((list) => list.length > 0) ?? [undefined];
-    return colors.map((color) => ({
-      ...draft,
-      name: ["Lian Li", name, !color?.pattern.test(name) && color?.name, suffix]
+    return colors.map((color) => {
+      const finalName = [name, !color?.pattern.test(name) && color?.name, suffix]
         .filter(Boolean)
-        .join(" "),
-      code_name: codeName(code, color),
-      url: record.text("url"),
-      image_url: record.text("img"),
-    }));
+        .join(" ");
+      return {
+        ...draft,
+        name: `Lian Li ${finalName}`,
+        code_name: codeName(code, color),
+        series: lianliSeries(finalName),
+        url: record.text("url"),
+        image_url: record.text("img"),
+      };
+    });
   });
 }
 

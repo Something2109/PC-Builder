@@ -8,7 +8,7 @@ import MapperResultPanel from "./display/MapperResultPanel";
 import MapperInputPanel from "./input/MapperInputPanel";
 
 export default function MapperTest() {
-  const { testMappingAsync, loading, result, error, lastMappedJson } = useTestMapping();
+  const { testMapping, loading, result, error, lastMappedJson } = useTestMapping();
 
   return (
     <div className="flex flex-col gap-6 w-full max-w-7xl mx-auto p-4 md:p-6 text-text bg-card rounded-3xl shadow-soft">
@@ -33,7 +33,7 @@ export default function MapperTest() {
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left: Input Panel (cols 5) */}
-        <MapperInputPanel onSubmit={testMappingAsync} loading={loading} error={error} />
+        <MapperInputPanel onSubmit={testMapping} loading={loading} error={error} />
 
         {/* Right: Output Panel (cols 7) */}
         <MapperResultPanel loading={loading} result={result} lastMappedJson={lastMappedJson} />

@@ -1,4 +1,4 @@
-import Part, { Products, Infos, generateUniqueSlug } from "@pc-builder/shared/part";
+import Part, { Products, Infos, generateUniqueSlug, variantGroup } from "@pc-builder/shared/part";
 import { Includeable, Op, SaveOptions } from "sequelize";
 import {
   AllowNull,
@@ -12,7 +12,6 @@ import {
   PrimaryKey,
   Scopes,
   Table,
-  Unique,
   ForeignKey,
   BelongsTo,
   BeforeSave,
@@ -100,10 +99,6 @@ import SeriesModel from "./Series.entity";
   modelName: Tables.PART,
   indexes: [
     {
-      name: "part_idx",
-      fields: ["part"],
-    },
-    {
       name: "brand_idx",
       fields: ["brand_id"],
     },
@@ -112,16 +107,26 @@ import SeriesModel from "./Series.entity";
       fields: ["series_id"],
     },
     {
-      name: "part_brand_idx",
-      fields: ["part", "brand_id"],
-    },
-    {
       name: "part_series_idx",
       fields: ["part", "series_id"],
     },
     {
       name: "slug_idx",
+      unique: true,
       fields: ["slug"],
+    },
+    {
+      name: "code_name_idx",
+      fields: ["code_name"],
+    },
+    {
+      name: "brand_code_name_idx",
+      unique: true,
+      fields: ["brand_id", "code_name"],
+    },
+    {
+      name: "part_variant_group_idx",
+      fields: ["part", "brand_id", "variant_group"],
     },
   ],
 })
@@ -141,13 +146,15 @@ export default class PartInformation extends Model implements Part.Model {
   @Column(DataType.STRING)
   declare name: string;
 
-  @Unique
   @Column(DataType.STRING)
   declare code_name: string;
 
   @AllowNull(false)
   @Column(DataType.STRING)
   declare slug: string;
+
+  @Column(DataType.STRING)
+  declare variant_group: string | null;
 
   @ForeignKey(() => BrandModel)
   @AllowNull(true)
@@ -249,6 +256,46 @@ export default class PartInformation extends Model implements Part.Model {
       });
       return other !== null;
     });
+    // Sequelize has already chosen the columns to write when it validates
+    const fields = options?.fields as string[] | undefined;
+    if (fields && !fields.includes("slug")) fields.push("slug");
+  }
+
+  @BeforeValidate
+  static async updateVariantGroupHook(instance: PartInformation, options?: SaveOptions) {
+    const brandChanged = instance._tempBrand !== undefined || instance.changed("brandId");
+    const isUnchanged =
+      !instance.isNewRecord &&
+      !instance.changed("name") &&
+      !instance.changed("code_name") &&
+      !instance.changed("part") &&
+      !brandChanged;
+    if (isUnchanged) return;
+
+    let brandName: string | null;
+    if (instance._tempBrand !== undefined) {
+      brandName = instance._tempBrand || null;
+    } else if (!instance.changed("brandId") && instance.brandRelation) {
+      brandName = instance.brandRelation.name;
+    } else if (instance.brandId && instance.part === Products.RAM) {
+      const brand = await BrandModel.findByPk(instance.brandId, {
+        attributes: ["name"],
+        transaction: options?.transaction,
+      });
+      brandName = brand?.name ?? null;
+    } else {
+      brandName = null;
+    }
+
+    instance.variant_group = variantGroup(
+      instance.part,
+      brandName,
+      instance.name,
+      instance.code_name
+    );
+    // Sequelize has already chosen the columns to write when it validates
+    const fields = options?.fields as string[] | undefined;
+    if (fields && !fields.includes("variant_group")) fields.push("variant_group");
   }
 
   @Column(DataType.DATE)

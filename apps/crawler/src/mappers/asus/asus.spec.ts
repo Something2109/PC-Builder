@@ -293,7 +293,7 @@ describe("other cells", () => {
   });
 });
 
-describe("ASUS records", () => {
+describe("Asus records", () => {
   it("maps a board of www.asus.com, where the items are glued", () => {
     const { parts, issues } = map("parts/odinapiasus/mainboard.json", {
       url: "https://www.asus.com/motherboards-components/motherboards/csm/prime-a520m-a-ii-csm/",
@@ -320,9 +320,10 @@ describe("ASUS records", () => {
     expect(parts).toEqual([
       {
         part: "mainboard",
-        name: "PRIME A520M-A II/CSM",
+        name: "Asus PRIME A520M-A II/CSM",
         code_name: "PRIME A520M-A II/CSM",
-        brand: "ASUS",
+        series: "Prime",
+        brand: "Asus",
         url: "https://www.asus.com/motherboards-components/motherboards/csm/prime-a520m-a-ii-csm/",
         image_url: "https://dlcdnwebimgs.asus.com/gain/d8be9585-c151-49e6-8474-0d095b3620e8//w184",
         mainboard_spec: { form_factor: "microATX", chipset: "A520" },
@@ -390,9 +391,10 @@ describe("ASUS records", () => {
     expect(parts).toEqual([
       {
         part: "mainboard",
-        name: "ROG STRIX B760-I GAMING WIFI",
+        name: "Asus ROG STRIX B760-I GAMING WIFI",
         code_name: "ROG STRIX B760-I GAMING WIFI",
-        brand: "ASUS",
+        series: "ROG Strix",
+        brand: "Asus",
         url: "https://rog.asus.com/motherboards/rog-strix/rog-strix-b760-i-gaming-wifi-model/",
         image_url: "https://dlcdnwebimgs.asus.com/gain/CAF5FE95-1189-422C-962D-808CBD52EE1B/w250",
         mainboard_spec: {
@@ -463,9 +465,10 @@ describe("ASUS records", () => {
     expect(parts).toEqual([
       {
         part: "mainboard",
-        name: "PRIME H410M-K",
+        name: "Asus PRIME H410M-K",
         code_name: "PRIME H410M-K",
-        brand: "ASUS",
+        series: "Prime",
+        brand: "Asus",
         url: "https://www.asus.com/motherboards-components/motherboards/prime/prime-h410m-k/",
         image_url:
           "https://www.asus.com/media/global/gallery/hqixsn6ibdqbuesp_setting_xxx_0_90_end_184.png",
@@ -535,9 +538,10 @@ describe("ASUS records", () => {
     expect(parts).toEqual([
       {
         part: "mainboard",
-        name: "ROG STRIX H470-I GAMING",
+        name: "Asus ROG STRIX H470-I GAMING",
         code_name: "ROG STRIX H470-I GAMING",
-        brand: "ASUS",
+        series: "ROG Strix",
+        brand: "Asus",
         url: "https://rog.asus.com/motherboards/rog-strix/rog-strix-h470-i-gaming-model/",
         image_url: "https://dlcdnwebimgs.asus.com/gain/069CFAB0-8786-432B-AEE1-BB03919BEBEC/w250",
         mainboard_spec: {
@@ -604,9 +608,10 @@ describe("ASUS records", () => {
     expect(parts).toEqual([
       {
         part: "graphic_card",
-        name: "ROG Strix GeForce RTX 4080 SUPER 16GB GDDR6X OC Edition",
+        name: "Asus ROG Strix GeForce RTX 4080 SUPER 16GB GDDR6X OC Edition ROG-STRIX-RTX4080S-O16G-GAMING",
         code_name: "ROG-STRIX-RTX4080S-O16G-GAMING",
-        brand: "ASUS",
+        series: "ROG Strix",
+        brand: "Asus",
         url: "https://rog.asus.com/graphics-cards/graphics-cards/rog-strix/rog-strix-rtx4080s-o16g-gaming/",
         image_url: "https://dlcdnwebimgs.asus.com/gain/CD41F925-4CD0-4D43-8722-0BBA1953E46D/w250",
         gpu_performance: { boost_frequency: 2.67 },
@@ -651,9 +656,10 @@ describe("ASUS records", () => {
     expect(parts).toEqual([
       {
         part: "graphic_card",
-        name: "DUAL-RTX2070-8G-EVO",
+        name: "Asus DUAL-RTX2070-8G-EVO",
         code_name: "DUAL-RTX2070-8G-EVO",
-        brand: "ASUS",
+        series: "Dual",
+        brand: "Asus",
         url: "https://www.asus.com/motherboards-components/graphics-cards/dual/dual-rtx2070-8g-evo/",
         image_url:
           "https://www.asus.com/media/global/gallery/Am2WN5dGuv9WXOnz_setting_xxx_0_90_end_184.png",
@@ -694,9 +700,10 @@ describe("ASUS records", () => {
     expect(parts).toEqual([
       {
         part: "aio",
-        name: "Prime LC 360 ARGB LCD",
+        name: "Asus Prime LC 360 ARGB LCD",
         code_name: "Prime LC 360 ARGB LCD",
-        brand: "ASUS",
+        series: "Prime",
+        brand: "Asus",
         url: "https://www.asus.com/motherboards-components/cooling/prime/prime-lc-360-argb-lcd/",
         image_url: "https://dlcdnwebimgs.asus.com/gain/b2b470ef-2e70-4d1d-994d-654d350a6ba8//w184",
         fan_spec: {
@@ -751,9 +758,10 @@ describe("ASUS records", () => {
     expect(parts).toEqual([
       {
         part: "aio",
-        name: "TUF GAMING LC 120 ARGB",
+        name: "Asus TUF GAMING LC 120 ARGB",
         code_name: "TUF GAMING LC 120 ARGB",
-        brand: "ASUS",
+        series: "TUF Gaming",
+        brand: "Asus",
         url: "https://www.asus.com/motherboards-components/cooling/tuf-gaming/tuf-gaming-lc-120-argb/",
         image_url: "https://dlcdnwebimgs.asus.com/gain/ecddec1f-6622-4d25-8c2c-ec31a484dd6a//w184",
         fan_spec: {
@@ -812,9 +820,10 @@ describe("ASUS records", () => {
     expect(parts).toEqual([
       {
         part: "fan",
-        name: "TUF Gaming TF120 ARGB Fan - Triple Fan Kit with ARGB Controller",
+        name: "Asus TUF Gaming TF120 ARGB Fan - Triple Fan Kit with ARGB Controller",
         code_name: "TUF Gaming TF120 ARGB Fan - Triple Fan Kit with ARGB Controller",
-        brand: "ASUS",
+        series: "TUF Gaming",
+        brand: "Asus",
         url: "https://www.asus.com/motherboards-components/cooling/tuf-gaming/tuf-gaming-tf120-argb-fan-triple-fan-kit-with-argb-controller/",
         image_url: "https://dlcdnwebimgs.asus.com/gain/e1ffea15-1cc7-469c-915b-293acf686cb2//w184",
         fan_spec: {
@@ -852,9 +861,10 @@ describe("ASUS records", () => {
     expect(parts).toEqual([
       {
         part: "psu",
-        name: "ROG-THOR-1200P2-GAMING",
+        name: "Asus ROG-THOR-1200P2-GAMING",
         code_name: "ROG-THOR-1200P2-GAMING",
-        brand: "ASUS",
+        series: "ROG Thor",
+        brand: "Asus",
         url: "https://rog.asus.com/power-supply-units/rog-thor/rog-thor-1200p2-gaming-model/",
         image_url: "https://dlcdnwebimgs.asus.com/gain/9EF5DAC6-BCC2-4874-A205-C624C3EFC50A/w250",
         psu_spec: {
@@ -895,9 +905,10 @@ describe("ASUS records", () => {
     expect(parts).toEqual([
       {
         part: "psu",
-        name: "ROG-THOR-850P",
+        name: "Asus ROG-THOR-850P",
         code_name: "ROG-THOR-850P",
-        brand: "ASUS",
+        series: "ROG Thor",
+        brand: "Asus",
         url: "https://rog.asus.com/power-supply-units/rog-thor/rog-thor-850p-model/",
         image_url: "https://dlcdnwebimgs.asus.com/gain/1630FF2A-79C8-44BE-9083-FB857ABD9AE7/w250",
         psu_spec: {
@@ -945,9 +956,10 @@ describe("ASUS records", () => {
     expect(parts).toEqual([
       {
         part: "case",
-        name: "TUF Gaming GT302 ARGB",
+        name: "Asus TUF Gaming GT302 ARGB",
         code_name: "TUF Gaming GT302 ARGB",
-        brand: "ASUS",
+        series: "TUF Gaming",
+        brand: "Asus",
         url: "https://www.asus.com/motherboards-components/cases/tuf-gaming/tuf-gaming-gt302-argb/",
         image_url: "https://dlcdnwebimgs.asus.com/gain/565d96c7-8720-4d65-aedd-c10d53f3276f//w184",
         case_spec: {
@@ -999,7 +1011,7 @@ describe("ASUS records", () => {
   });
 });
 
-describe("ASUS shuffled slots", () => {
+describe("Asus shuffled slots", () => {
   const read = (text: string) => {
     const issue = jest.fn();
     return { rows: shuffledSlots(splitItems(text), { issue }), issues: issue.mock.calls.length };

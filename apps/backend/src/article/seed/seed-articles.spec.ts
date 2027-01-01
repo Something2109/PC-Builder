@@ -1,6 +1,14 @@
 import type { ArticleService } from "../services/article.service";
 
-import { ArticleDtoSchema, ArticleStatus, Content, slugify } from "@pc-builder/shared/article";
+import {
+  ArticleDtoSchema,
+  ArticleStatus,
+  Content,
+  MAX_TAG_LENGTH,
+  MAX_TAGS,
+  normalizeTag,
+  slugify,
+} from "@pc-builder/shared/article";
 import { Products } from "@pc-builder/shared/part";
 
 import { describeOnMySQL, openTestDatabase } from "@/models/testing";
@@ -19,12 +27,20 @@ describe("The articles to seed", () => {
   it.each(SEED_ARTICLES.map((article) => [article.title, article] as const))(
     "%s: is a whole article of a page of the site",
     (_title, article) => {
-      const { content, topic, part } = ArticleDtoSchema.parse(article);
+      const { content, topic, part, tag } = ArticleDtoSchema.parse(article);
 
       // The pages of the frontend: /introduction and /guide
       expect(["introduction", "guide"]).toEqual(expect.arrayContaining(topic));
       expect(topic).toHaveLength(1);
       expect(Object.values(Products)).toEqual(expect.arrayContaining(part));
+      expect(tag.length).toBeGreaterThan(0);
+      expect(tag.length).toBeLessThanOrEqual(MAX_TAGS);
+      expect(article.tag).toEqual(tag);
+      expect(new Set(tag).size).toBe(tag.length);
+      for (const value of tag) {
+        expect(value).toBe(normalizeTag(value));
+        expect(value.length).toBeLessThanOrEqual(MAX_TAG_LENGTH);
+      }
       expect(content.length).toBeGreaterThan(2);
       for (const text of texts(content)) expect(text.trim()).not.toBe("");
     }
@@ -71,8 +87,8 @@ describeOnMySQL("seedArticles", () => {
     expect(listed.map(({ title }) => title).sort()).toEqual([...all].sort());
 
     const [{ id, slug }] = listed;
-    const { title, standfirst, topic, part, content } = (await service.getByIdOrSlug(slug))!;
-    const changed = { standfirst: `${standfirst}!`, topic, part, content };
+    const { title, standfirst, topic, part, tag, content } = (await service.getByIdOrSlug(slug))!;
+    const changed = { standfirst: `${standfirst}!`, topic, part, tag, content };
     await service.update(id, { title, ...changed, status: ArticleStatus.Draft });
 
     expect(await seedArticles(model, true)).toEqual({ added: [], kept: all });
@@ -80,6 +96,7 @@ describeOnMySQL("seedArticles", () => {
     expect(await service.getByIdOrSlug(id, true)).toMatchObject({
       standfirst: changed.standfirst,
       status: ArticleStatus.Draft,
+      tag,
     });
   });
 });

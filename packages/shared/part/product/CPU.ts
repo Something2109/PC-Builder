@@ -20,6 +20,7 @@ export type Summary = z.infer<typeof Summary>;
 
 export const Filter = z
   .object({
+    family: FilterOptions(Primitive.String),
     socket: FilterOptions(Primitive.String),
     total_cores: NumberFilterOptions,
     total_threads: NumberFilterOptions,
@@ -35,6 +36,7 @@ export type Filter = z.infer<typeof Filter>;
 export type Attribute = keyof Required<Summary & Filter>;
 
 export const AttributeLabels: { [key in Attribute]: string } = {
+  family: "Family",
   socket: "Socket",
   total_cores: "Total Cores",
   total_threads: "Total Threads",

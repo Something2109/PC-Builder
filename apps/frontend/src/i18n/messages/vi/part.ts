@@ -13,6 +13,10 @@ const part: TextsOf<typeof en> = {
   yes: "Có",
   no: "Không",
 
+  variantCount: "{count} mã",
+  variants: "Các mã sản phẩm",
+  currentVariant: "Đang xem",
+
   sortBy: "Sắp xếp",
   sortNameUp: "Tên (A–Z)",
   sortNameDown: "Tên (Z–A)",
@@ -40,6 +44,7 @@ const part: TextsOf<typeof en> = {
 
   selectBrand: "Chọn hãng",
   selectSeries: "Chọn dòng",
+  selectFamily: "Chọn họ sản phẩm",
   selectSocket: "Chọn socket",
   selectInterface: "Chọn chuẩn giao tiếp",
   selectMaterial: "Chọn chất liệu",

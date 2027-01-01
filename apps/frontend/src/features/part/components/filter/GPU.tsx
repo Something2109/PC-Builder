@@ -7,6 +7,16 @@ import { GenericFilterBar, FilterMapping } from "../utils/Filter";
 import ScrollSelect from "./ScrollSelect";
 
 const Components: FilterMapping<GPU.Filter> = {
+  family: ({ defaultValue, product, context }) => (
+    <ScrollSelect
+      name="family"
+      attribute="family"
+      product={product}
+      context={context}
+      defaultValue={defaultValue as string[]}
+      placeholder="selectFamily"
+    />
+  ),
   base_frequency: ({ defaultValue, ...props }) => (
     <UnitMinMaxRangeInput
       Unit={FrequencyUnits}

@@ -1,3 +1,4 @@
+import { partNumber } from "../part/name";
 import { Name as Products } from "../part/product";
 
 /** A part of the catalog, as the matcher needs it. */
@@ -323,7 +324,12 @@ export class PartMatcher<P extends CatalogPart = CatalogPart> {
 
   private toEntry(part: P): Entry<P> {
     const brand = part.brand ? brandKey(part.brand) : "";
-    const { text, revision } = takeRevision(part.name);
+    // The name ends with the part number, which shops mostly leave out: the code tells it apart
+    const number = partNumber(part.code_name, part.brand, this.product);
+    const ending = number ? ` ${number}` : "";
+    const named =
+      ending && part.name.endsWith(ending) ? part.name.slice(0, -ending.length) : part.name;
+    const { text, revision } = takeRevision(named);
     const code = (part.code_name ?? "").replace(/-MODEL$/, "").replace(/-REV-\w+$/i, "");
 
     const toNeeded = (name: string) => [

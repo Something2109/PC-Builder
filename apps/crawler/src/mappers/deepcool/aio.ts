@@ -24,6 +24,8 @@ const AIO: MapperSource = {
 
     const fan = fanSpec(record, context);
     const count = Number(form) / Number(fan.form_factor);
+    // `360×120×25 mm` is the frame of all the fans, not the length of one
+    if (fan.length && fan.width && fan.length >= 2 * fan.width) delete fan.length;
     // `2.4 W(PUMP)/ 2.1 W(FAN×2)`: the parts with a light
     const rgb = light(record);
     const lights = read(record, "LED Power Consumption") ?? "";

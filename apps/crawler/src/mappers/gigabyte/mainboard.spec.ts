@@ -96,7 +96,7 @@ describe("Gigabyte mainboard layouts", () => {
     expect(parts).toEqual([
       {
         part: "mainboard",
-        name: "B650M DS3H (rev. 1.3)",
+        name: "Gigabyte B650M DS3H (rev. 1.3)",
         code_name: "B650M DS3H (rev. 1.3)",
         brand: "Gigabyte",
         url: "https://www.gigabyte.com/Motherboard/B650M-DS3H-rev-13",
@@ -210,7 +210,7 @@ describe("Gigabyte mainboard layouts", () => {
     expect(parts).toEqual([
       {
         part: "mainboard",
-        name: "GA-F2A75M-HD2 (rev. 3.0)",
+        name: "Gigabyte GA-F2A75M-HD2 (rev. 3.0)",
         code_name: "GA-F2A75M-HD2 (rev. 3.0)",
         brand: "Gigabyte",
         url: "https://www.gigabyte.com/Motherboard/GA-F2A75M-HD2-rev-30",
@@ -305,7 +305,7 @@ describe("Gigabyte mainboard layouts", () => {
     expect(parts).toEqual([
       {
         part: "mainboard",
-        name: "GA-8I945PL-G (rev. 1.x)",
+        name: "Gigabyte GA-8I945PL-G (rev. 1.x)",
         code_name: "GA-8I945PL-G (rev. 1.x)",
         brand: "Gigabyte",
         url: "https://www.gigabyte.com/Motherboard/GA-8I945PL-G-rev-1x",
@@ -421,7 +421,7 @@ describe("Gigabyte mainboard layouts", () => {
     expect(parts).toEqual([
       {
         part: "mainboard",
-        name: "GA-SBCAP3455 (rev. 2.0)",
+        name: "Gigabyte GA-SBCAP3455 (rev. 2.0)",
         code_name: "GA-SBCAP3455 (rev. 2.0)",
         brand: "Gigabyte",
         url: "https://www.gigabyte.com/Motherboard/GA-SBCAP3455-rev-20",
@@ -459,14 +459,18 @@ function mapCells(cells: Record<string, string>) {
 
 describe("Gigabyte mainboard names", () => {
   it.each([
-    ["Z790 AORUS XTREME X ICE", "Z790 AORUS XTREME X ICE", "Z790 AORUS XTREME X ICE"],
+    ["Z790 AORUS XTREME X ICE", "Gigabyte Z790 AORUS XTREME X ICE", "Z790 AORUS XTREME X ICE"],
     [
       "B760M GAMING PLUS WIFI DDR4",
-      "B760M GAMING PLUS WIFI DDR4",
+      "Gigabyte B760M GAMING PLUS WIFI DDR4",
       "GIGABYTE B760M GAMING PLUS WIFI DDR4",
     ],
-    ["B550 UD AC (rev. 1.0/1.1)", "B550 UD AC (rev. 1.0/1.1)", "B550 UD AC (rev. 1.0/1.1)"],
-    ["Z790 UD AX 1.0/1.1", "Z790 UD AX (rev. 1.0/1.1)", "Z790 UD AX (rev. 1.0/1.1)"],
+    [
+      "B550 UD AC (rev. 1.0/1.1)",
+      "Gigabyte B550 UD AC (rev. 1.0/1.1)",
+      "B550 UD AC (rev. 1.0/1.1)",
+    ],
+    ["Z790 UD AX 1.0/1.1", "Gigabyte Z790 UD AX (rev. 1.0/1.1)", "Z790 UD AX (rev. 1.0/1.1)"],
   ])("keeps the revision of %s", (Model, name, code_name) => {
     expect(mapCells({ Model }).part).toMatchObject({ name, code_name });
   });
@@ -476,7 +480,7 @@ describe("Gigabyte mainboard names", () => {
       parts: [{ part: "accessory", accessory_spec: { type: "Wi-Fi Card", interface: "PCIe x1" } }],
       unread: [],
     });
-    expect(mapBoard({ Model: "GC-USB 3.1" }).parts[0].name).toBe("GC-USB 3.1");
+    expect(mapBoard({ Model: "GC-USB 3.1" }).parts[0].name).toBe("Gigabyte GC-USB 3.1");
     const server = { Model: "S12-P04S (rev. 1.0)", CPU: "LGA 3647", "Power Supply": "1200W" };
     expect(mapBoard(server).skipped).toBe(true);
   });

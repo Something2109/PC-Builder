@@ -1,14 +1,26 @@
 import { ConflictException, Injectable } from "@nestjs/common";
 import Part, { Infos, Products } from "@pc-builder/shared/part";
-import { Includeable, Model, ModelStatic, Transaction } from "sequelize";
+import { Includeable, Model, ModelStatic, QueryTypes, Transaction } from "sequelize";
 import { Sequelize } from "sequelize-typescript";
 import { CdnService } from "src/cdn/cdn.service";
 import { z } from "zod";
 
-import { ModelScopes } from "@/models/interface";
+import { ModelScopes, Tables } from "@/models/interface";
 import { PartInformation } from "@/models/parts";
 
 import { DatabaseCRUDInterface, StoredPart } from "../interface/database.interface";
+import { CHEAPEST_PRICE } from "./SequelizeList.service";
+
+function parseLatency(raw: string | number[] | null): number[] | null {
+  if (raw === null || raw === undefined) return null;
+  if (Array.isArray(raw)) return raw;
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.map(Number) : null;
+  } catch {
+    return null;
+  }
+}
 
 @Injectable()
 class SequelizeCRUDService implements DatabaseCRUDInterface {
@@ -67,6 +79,46 @@ class SequelizeCRUDService implements DatabaseCRUDInterface {
     return instance?.toJSON() ?? null;
   }
 
+  async variants(brandId: number | null, variantGroup: string): Promise<Part.PartVariant[]> {
+    const brandClause =
+      brandId === null
+        ? `\`${Tables.PART}\`.\`brand_id\` IS NULL`
+        : `\`${Tables.PART}\`.\`brand_id\` = :brandId`;
+
+    const rows = await this.sequelize.query<{
+      id: string;
+      slug: string;
+      code_name: string;
+      latency: string | number[] | null;
+      voltage: number | string | null;
+      price: number | string | null;
+    }>(
+      `SELECT \`${Tables.PART}\`.\`id\`, \`${Tables.PART}\`.\`slug\`, ` +
+        `\`${Tables.PART}\`.\`code_name\`, \`${Infos.RAM_SPEC}\`.\`latency\`, ` +
+        `\`${Infos.RAM_SPEC}\`.\`voltage\`, ${CHEAPEST_PRICE} AS \`price\` ` +
+        `FROM \`${Tables.PART}\` ` +
+        `LEFT JOIN \`${Infos.RAM_SPEC}\` ` +
+        `ON \`${Infos.RAM_SPEC}\`.\`id\` = \`${Tables.PART}\`.\`id\` ` +
+        `WHERE \`${Tables.PART}\`.\`part\` = :part ` +
+        `AND ${brandClause} ` +
+        `AND \`${Tables.PART}\`.\`variant_group\` = :variantGroup ` +
+        `ORDER BY \`${Tables.PART}\`.\`code_name\` ASC, \`${Tables.PART}\`.\`id\` ASC`,
+      {
+        type: QueryTypes.SELECT,
+        replacements: { part: Products.RAM, brandId, variantGroup },
+      }
+    );
+
+    return rows.map((row) => ({
+      id: row.id,
+      slug: row.slug,
+      code_name: row.code_name,
+      latency: parseLatency(row.latency),
+      voltage: row.voltage === null || row.voltage === undefined ? null : Number(row.voltage),
+      price: row.price === null || row.price === undefined ? null : Number(row.price),
+    }));
+  }
+
   async set(
     idOrSlug: string,
     { part, ...data }: Part.DTO,
@@ -84,7 +136,12 @@ class SequelizeCRUDService implements DatabaseCRUDInterface {
 
       if (!instance) return null;
 
-      await this.validateCodename(data.code_name, instance.id, transaction);
+      await this.validateCodename(
+        data.code_name ?? instance.code_name,
+        data.brand ?? instance.brand,
+        instance.id,
+        transaction
+      );
 
       instance.set(data);
       if (!instance.part) instance.part = part as Products;
@@ -104,7 +161,7 @@ class SequelizeCRUDService implements DatabaseCRUDInterface {
 
   async create(data: Part.DTO, infos?: Infos[]): Promise<StoredPart> {
     return (await this.sequelize.transaction(async (transaction) => {
-      await this.validateCodename(data.code_name, undefined, transaction);
+      await this.validateCodename(data.code_name, data.brand, undefined, transaction);
 
       let instance = PartInformation.build(data);
 
@@ -180,19 +237,23 @@ class SequelizeCRUDService implements DatabaseCRUDInterface {
   }
 
   /**
-   * Validate if the code name of the model has existed or not
+   * Validate that no part of the brand uses the code name yet. Two brands can use the same one.
    * @param code_name
+   * @param brand The brand name of the part.
    * @param id The optional id of the part being updated (excluded from the check).
-   * @throws ConflictException if another part already uses the code name.
+   * @throws ConflictException if another part of the brand already uses the code name.
    */
-  protected async validateCodename(code_name: string, id?: string, transaction?: Transaction) {
+  protected async validateCodename(
+    code_name: string,
+    brand?: string | null,
+    id?: string,
+    transaction?: Transaction
+  ) {
     if (!code_name) return;
 
-    const instance = await this.PartModel.findOne({
-      where: { code_name },
-      transaction,
-    });
-    if (instance && instance.id !== id)
+    const same = await this.PartModel.findAll({ where: { code_name }, transaction });
+    const key = (name?: string | null) => (name ?? "").toLowerCase();
+    if (same.some((other) => other.id !== id && key(other.brand) === key(brand)))
       throw new ConflictException(`Part already exists with the code name: ${code_name}`);
   }
 

@@ -8,3 +8,5 @@ export { useActiveOption } from "./useActiveOption";
 export { default as DropdownWrapper } from "./DropdownWrapper";
 export { default as SearchSelect } from "./SearchSelect";
 export type { SearchSelectProps, SearchSelectOption } from "./SearchSelect";
+export { MultiSelect } from "./MultiSelect";
+export type { MultiSelectProps, MultiSelectOption } from "./MultiSelect";

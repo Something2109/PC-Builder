@@ -18,6 +18,7 @@ vi.mock("@/features/article/components/ArticleIndex", () => ({
       <h1>{title}</h1>
       <p>{description}</p>
       <p>{empty.title}</p>
+      {empty.actionHref && <a href={empty.actionHref}>{empty.actionLabel}</a>}
     </>
   )),
 }));
@@ -31,7 +32,9 @@ beforeEach(() => {
   });
 });
 
-const propsOf = (query: Record<string, string>) => ({ searchParams: Promise.resolve(query) });
+const propsOf = (query: Record<string, string | string[]>) => ({
+  searchParams: Promise.resolve(query),
+});
 
 describe("ArticleIndexPage", () => {
   it("says what is searched, and leads back to all of the articles", async () => {
@@ -56,6 +59,24 @@ describe("ArticleIndexPage", () => {
     expect(await generateMetadata(propsOf({ q: "cpu" }))).toMatchObject({
       ...{ title: "Articles for “cpu”", robots: { index: false } },
     });
+    expect(await generateMetadata(propsOf({ tag: "airflow" }))).toMatchObject({
+      robots: { index: false },
+    });
     expect(await generateMetadata(propsOf({}))).not.toHaveProperty("robots");
+  });
+
+  it("filters by normalized repeated topic and tag values and offers clearing when empty", async () => {
+    render(
+      await ArticleIndexPage(propsOf({ topic: ["guide", "guide"], tag: ["  RAM  ", "a%b", ""] }))
+    );
+
+    expect(getArticleLists).toHaveBeenCalledWith(
+      "/article",
+      { topic: ["guide", "guide"], tag: ["  RAM  ", "a%b", ""] },
+      { topic: ["guide"], tag: ["ram", "a%b"] }
+    );
+    expect(screen.getByText("No articles match these filters")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Clear filters" })).toHaveAttribute("href", "/article");
+    expect(screen.getByRole("link", { name: "All articles" })).toHaveAttribute("href", "/article");
   });
 });

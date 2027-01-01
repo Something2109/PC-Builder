@@ -75,8 +75,10 @@ const RAM: MapperSource = {
     if (/RGB/.test(model ?? "") !== /RGB/.test(title)) {
       context.issue("name", "the model does not match the page", model);
     }
-    if (/RDIMM/.test(title)) {
-      context.issue("ram_spec.form_factor", "registered module saved as DIMM", title);
+    // A registered module does not fit the boards which take a DIMM
+    const registered = /RDIMM/.test(title);
+    if (registered) {
+      context.issue("ram_spec.form_factor", "no value for a registered module", title);
     }
 
     const speedText = record.text("Speeds", "Speed", "Frequencies");
@@ -89,8 +91,11 @@ const RAM: MapperSource = {
       speed,
       latency: latency ? [latency] : undefined,
       voltage: single("voltage", numbers(voltageText), voltageText, context),
-      form_factor:
-        ramFormFactor(record.text("Form Factor")) ?? ramFormFactor(title) ?? LENGTHS[moduleLength],
+      form_factor: registered
+        ? undefined
+        : (ramFormFactor(record.text("Form Factor")) ??
+          ramFormFactor(title) ??
+          LENGTHS[moduleLength]),
       interface: memoryType(title),
     };
 

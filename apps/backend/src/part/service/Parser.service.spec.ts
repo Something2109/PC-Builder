@@ -37,6 +37,16 @@ describe("ParseService", () => {
       }
     });
 
+    it("parses group=true only when explicitly enabled", () => {
+      expect(parser.options({ group: "true" }, Products.RAM).group).toBe(true);
+      expect(parser.options({ group: [" TRUE ", "false"] }, Products.RAM).group).toBe(true);
+
+      for (const group of ["false", "1", "0", "", "yes"]) {
+        expect(parser.options({ group }, Products.RAM)).not.toHaveProperty("group");
+      }
+      expect(parser.options({}, Products.RAM)).not.toHaveProperty("group");
+    });
+
     it("forces the product of the route", () => {
       expect(parser.options({ part: "gpu" }, Products.CPU).part).toEqual({ part: [Products.CPU] });
     });
@@ -141,6 +151,35 @@ describe("ParseService", () => {
       );
 
       expect(summary).not.toHaveProperty("socket");
+      expect(summary).not.toHaveProperty("variants");
+      expect(summary).not.toHaveProperty("price");
+    });
+
+    it("keeps group variants count and price (including null) when present", () => {
+      const withPrice = parser.summary(
+        {
+          id: "ram-1",
+          name: "G.Skill Trident Z5 32GB DDR5-6000 CL36",
+          part: Products.RAM,
+          variants: 3,
+          price: 2500000,
+          [Infos.RAM_SPEC]: { speed: 6000, capacity: 32 },
+        } as never,
+        Products.RAM
+      );
+      expect(withPrice).toMatchObject({ variants: 3, price: 2500000, speed: 6000, capacity: 32 });
+
+      const withoutPrice = parser.summary(
+        {
+          id: "ram-2",
+          name: "G.Skill Ripjaws S5 32GB DDR5-5600 CL28",
+          part: Products.RAM,
+          variants: 1,
+          price: null,
+        } as never,
+        Products.RAM
+      );
+      expect(withoutPrice).toMatchObject({ variants: 1, price: null });
     });
   });
 

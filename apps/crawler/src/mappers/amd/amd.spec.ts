@@ -33,7 +33,7 @@ describe("AMD processors", () => {
       {
         part: "cpu",
         brand: "AMD",
-        name: "RX-421ND",
+        name: "AMD RX-421ND RE421NAAY43KA",
         code_name: "RE421NAAY43KA",
         series: "R-Series",
         cpu_spec: { family: "Embedded R-Series", socket: "FP4", total_cores: 4 },
@@ -57,7 +57,7 @@ describe("AMD processors", () => {
 
   it("maps a desktop processor", () => {
     const { parts, issues, unread } = cpu({
-      Name: "AMD Ryzen 7 5700X3D",
+      Name: "AMD Ryzen 7 5700X3D 100-000001503",
       Family: "Ryzen",
       Series: "Ryzen 5000 Series",
       "Form Factor": "Desktops , Boxed Processor",
@@ -84,7 +84,7 @@ describe("AMD processors", () => {
       {
         part: "cpu",
         brand: "AMD",
-        name: "AMD Ryzen 7 5700X3D",
+        name: "AMD Ryzen 7 5700X3D 100-000001503",
         code_name: "100-000001503",
         series: "Ryzen 5000 Series",
         launch_date: new Date("2024-01-08"),
@@ -106,7 +106,7 @@ describe("AMD processors", () => {
 
   it("maps a server processor given with two memory configurations", () => {
     const { parts, issues, unread } = cpu({
-      Name: "AMD EPYC 7261",
+      Name: "AMD EPYC 7261 PS7261BEV8RAF",
       Series: "EPYC 7001 Series",
       "Socket Count": "1P / 2P",
       "# of CPU Cores": 8,
@@ -128,7 +128,7 @@ describe("AMD processors", () => {
       {
         part: "cpu",
         brand: "AMD",
-        name: "AMD EPYC 7261",
+        name: "AMD EPYC 7261 PS7261BEV8RAF",
         code_name: "PS7261BEV8RAF",
         series: "EPYC 7001 Series",
         cpu_spec: { family: "EPYC", socket: "SP3", total_cores: 8, total_threads: 16 },
@@ -271,14 +271,35 @@ describe("AMD processors", () => {
     const lithography = (text: string) =>
       read({ "Processor Technology for CPU Cores": text }).cpu_spec?.lithography;
 
-    expect(series("A10-Series APU for Laptops")).toBe("A10-Series");
-    expect(series("Business Class - Quad-Core A10-Series APU for Desktops")).toBe("A10-Series");
-    expect(series("PRO A-Series A10 APU for Desktops")).toBe("PRO A10-Series");
+    expect(series("A10-Series APU for Laptops")).toBe("A-Series");
+    expect(series("Business Class - Quad-Core A10-Series APU for Desktops")).toBe("A-Series");
+    expect(series("PRO A-Series A10 APU for Desktops")).toBe("A-Series");
+    expect(series("A4-Series APU for Desktops")).toBe("A-Series");
+    expect(series("PRO A-Series A12 APU for Laptops")).toBe("A-Series");
+    expect(series("Ryzen 5000 Series")).toBe("Ryzen 5000 Series");
+    expect(series("Ryzen PRO 5000 Series")).toBe("Ryzen 5000 Series");
+    expect(series("Ryzen Threadripper 3000 Series")).toBe("Ryzen 3000 Series");
+    expect(series("Ryzen Threadripper PRO 7000 WX-Series")).toBe("Ryzen 7000 Series");
+    expect(series("EPYC 7003 Series")).toBe("EPYC 7003 Series");
+    expect(series("EPYC 9004 Series")).toBe("EPYC 9004 Series");
+    expect(series("EPYC Embedded 7003 Series")).toBe("EPYC 7003 Series");
+    expect(series("EPYC Embedded 9004 Series")).toBe("EPYC 9004 Series");
+    expect(series("Athlon 3000 Series")).toBe("Athlon 3000 Series");
+    expect(series("Athlon PRO 3000 Series")).toBe("Athlon 3000 Series");
+    expect(series("Athlon X4")).toBe("Athlon");
+    expect(series("Athlon II X4")).toBe("Athlon");
+    expect(series("FX 8-Core Black Edition")).toBe("FX-Series");
+    expect(series("FX 6-Core Black")).toBe("FX-Series");
+    expect(series("FX-Series")).toBe("FX-Series");
+    expect(series("Opteron 6300 Series")).toBe("Opteron");
+    expect(series("Business Class - AMD Phenom X4 Quad-Core")).toBe("Phenom");
+    expect(series("Phenom II X4")).toBe("Phenom");
+    expect(series("Sempron 100 Series")).toBe("Sempron");
+    expect(series("Ryzen Embedded V2000 Series")).toBe("Ryzen Embedded V2000 Series");
+    expect(series("Ryzen AI 300 Series")).toBe("Ryzen AI 300 Series");
+    expect(series("Ryzen Z1")).toBe("Ryzen Z1 Series");
     expect(series("2nd Generation G-Series SOC")).toBe("2nd Generation G-Series");
-    expect(series("Business Class - AMD Phenom X4 Quad-Core")).toBe("Phenom X4");
-    expect(series("Ryzen Threadripper PRO 7000 WX-Series")).toBe(
-      "Ryzen Threadripper PRO 7000 WX-Series"
-    );
+    expect(series("R-Series SOC")).toBe("R-Series");
 
     expect(["R7", "Radeon R7 Series", "AMD Radeon R7 Graphics"].map(graphics)).toEqual(
       Array(3).fill("Radeon R7")

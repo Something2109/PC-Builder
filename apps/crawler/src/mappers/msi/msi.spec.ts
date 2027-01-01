@@ -46,8 +46,9 @@ describe("MSI coolers", () => {
     expect(parts).toEqual([
       {
         part: "aio",
-        name: "MEG CORELIQUID S280",
+        name: "MSI MEG CORELIQUID S280",
         code_name: "MEG CORELIQUID S280",
+        series: "MEG",
         brand: "MSI",
         fan_spec: {
           form_factor: "140",
@@ -73,7 +74,14 @@ describe("MSI coolers", () => {
           { socket: "AM5" },
           { socket: "AM4" },
         ],
-        pump_spec: { wattage: 4, power_connector: "SATA", control_connector: "4 pin" },
+        pump_spec: {
+          wattage: 4,
+          width: 95,
+          length: 95,
+          height: 83.53,
+          power_connector: "SATA",
+          control_connector: "4 pin",
+        },
         radiator_spec: {
           form_factor: "280",
           width: 143,
@@ -117,8 +125,9 @@ describe("MSI coolers", () => {
     expect(parts).toEqual([
       {
         part: "aio",
-        name: "MAG CORELIQUID I360",
+        name: "MSI MAG CORELIQUID I360",
         code_name: "MAG CORELIQUID I360",
+        series: "MAG",
         brand: "MSI",
         fan_spec: {
           form_factor: "120",
@@ -140,7 +149,13 @@ describe("MSI coolers", () => {
           { socket: "AM5" },
           { socket: "AM4" },
         ],
-        pump_spec: { wattage: 6, control_connector: "4 pin" },
+        pump_spec: {
+          wattage: 6,
+          width: 69.1,
+          length: 74,
+          height: 62.45,
+          control_connector: "4 pin",
+        },
         radiator_spec: {
           form_factor: "360",
           width: 120,
@@ -151,8 +166,9 @@ describe("MSI coolers", () => {
       },
       {
         part: "aio",
-        name: "MAG CORELIQUID I360 WHITE",
+        name: "MSI MAG CORELIQUID I360 White",
         code_name: "MAG CORELIQUID I360 WHITE",
+        series: "MAG",
         brand: "MSI",
         fan_spec: {
           form_factor: "120",
@@ -174,7 +190,13 @@ describe("MSI coolers", () => {
           { socket: "AM5" },
           { socket: "AM4" },
         ],
-        pump_spec: { wattage: 6, control_connector: "4 pin" },
+        pump_spec: {
+          wattage: 6,
+          width: 69.1,
+          length: 74,
+          height: 62.45,
+          control_connector: "4 pin",
+        },
         radiator_spec: {
           form_factor: "360",
           width: 120,
@@ -218,8 +240,9 @@ describe("MSI cases", () => {
     expect(parts).toEqual([
       {
         part: "case",
-        name: "MAG FORGE M100R",
+        name: "MSI MAG FORGE M100R",
         code_name: "MAG FORGE M100R",
+        series: "MAG",
         brand: "MSI",
         case_spec: {
           form_factor: "Micro-Tower",
@@ -258,8 +281,9 @@ describe("MSI cases", () => {
       },
       {
         part: "case",
-        name: "MAG FORGE M100R WHITE",
+        name: "MSI MAG FORGE M100R White",
         code_name: "MAG FORGE M100R WHITE",
+        series: "MAG",
         brand: "MSI",
         case_spec: {
           form_factor: "Micro-Tower",
@@ -326,8 +350,9 @@ describe("MSI cases", () => {
     expect(parts).toEqual([
       {
         part: "case",
-        name: "MPG QUIETUDE 100S",
+        name: "MSI MPG QUIETUDE 100S",
         code_name: "MPG QUIETUDE 100S",
+        series: "MPG",
         brand: "MSI",
         case_spec: {
           form_factor: "Mid-Tower",
@@ -418,8 +443,9 @@ describe("MSI graphic cards", () => {
     expect(parts).toEqual([
       {
         part: "graphic_card",
-        name: "GeForce RTX 3090 Ti SUPRIM SE 24G",
+        name: "MSI GeForce RTX 3090 Ti SUPRIM SE 24G",
         code_name: "GeForce RTX 3090 Ti SUPRIM SE 24G",
+        series: "SUPRIM",
         brand: "MSI",
         gpu_performance: { boost_frequency: 1.875, tdp: 450 },
         gpu_memory: { type: "GDDR6X", speed: 21000, capacity: 24, bus_width: 384 },
@@ -464,8 +490,9 @@ describe("MSI graphic cards", () => {
     expect(parts).toEqual([
       {
         part: "graphic_card",
-        name: "GeForce RTX 3060 Ti GAMING 8G LHR",
+        name: "MSI GeForce RTX 3060 Ti GAMING 8G LHR",
         code_name: "GeForce RTX 3060 Ti GAMING 8G LHR",
+        series: "GAMING",
         brand: "MSI",
         gpu_performance: { boost_frequency: 1.71, tdp: 220 },
         gpu_memory: { type: "GDDR6", speed: 14000, capacity: 8, bus_width: 256 },
@@ -505,7 +532,7 @@ describe("MSI graphic cards", () => {
     expect(parts).toEqual([
       {
         part: "graphic_card",
-        name: "N730K-2GD3/LP",
+        name: "MSI N730K-2GD3/LP",
         code_name: "N730K-2GD3/LP",
         brand: "MSI",
         gpu_performance: { boost_frequency: 0.902, tdp: 23 },
@@ -547,8 +574,9 @@ describe("MSI power supplies", () => {
     expect(parts).toEqual([
       {
         part: "psu",
-        name: "MEG Ai1000P PCIE5",
+        name: "MSI MEG Ai1000P PCIE5",
         code_name: "MEG Ai1000P PCIE5",
+        series: "MEG",
         brand: "MSI",
         psu_spec: {
           wattage: 1000,
@@ -556,6 +584,7 @@ describe("MSI power supplies", () => {
           width: 150,
           length: 160,
           height: 86,
+          form_factor: "ATX PS/2",
           modular: "Full-Modular",
         },
         psu_connector: [
@@ -583,8 +612,9 @@ describe("MSI disks", () => {
     expect(parts).toEqual([
       {
         part: "ssd",
-        name: "SPATIUM M570 PRO PCIe 5.0 NVMe M.2 FROZR",
+        name: "MSI SPATIUM M570 PRO PCIe 5.0 NVMe M.2 FROZR",
         code_name: "SPATIUM M570 PRO PCIe 5.0 NVMe M.2 FROZR",
+        series: "SPATIUM",
         brand: "MSI",
         ssd_spec: { interface: "M.2 PCIe" },
       },
@@ -593,13 +623,13 @@ describe("MSI disks", () => {
     expect(unread).toEqual([]);
   });
 
-  it("does not invent a PCIe version", () => {
+  it("does not invent a PCIe version or series", () => {
     const { parts, issues, unread } = ssd({ Model: "\n    M390 NVMe M.2        " });
 
     expect(parts).toEqual([
       {
         part: "ssd",
-        name: "M390 NVMe M.2",
+        name: "MSI M390 NVMe M.2",
         code_name: "M390 NVMe M.2",
         brand: "MSI",
         ssd_spec: { interface: "M.2 PCIe" },
@@ -634,8 +664,9 @@ describe("MSI mainboards", () => {
     expect(parts).toEqual([
       {
         part: "mainboard",
-        name: "MPG B650 CARBON WIFI",
+        name: "MSI MPG B650 CARBON WIFI",
         code_name: "MPG B650 CARBON WIFI",
+        series: "MPG",
         brand: "MSI",
         mainboard_spec: {
           form_factor: "ATX",
@@ -715,8 +746,9 @@ describe("MSI mainboards", () => {
     expect(parts).toEqual([
       {
         part: "mainboard",
-        name: "PRO Z690-P WIFI",
+        name: "MSI PRO Z690-P WIFI",
         code_name: "PRO Z690-P WIFI",
+        series: "PRO",
         brand: "MSI",
         mainboard_spec: {
           form_factor: "ATX",
@@ -787,8 +819,9 @@ describe("MSI mainboards", () => {
     expect(parts).toEqual([
       {
         part: "mainboard",
-        name: "MPG X570S EDGE MAX WIFI",
+        name: "MSI MPG X570S EDGE MAX WIFI",
         code_name: "MPG X570S EDGE MAX WIFI",
+        series: "MPG",
         brand: "MSI",
         mainboard_spec: {
           form_factor: "ATX",
@@ -862,8 +895,9 @@ describe("MSI mainboards", () => {
     expect(parts).toEqual([
       {
         part: "mainboard",
-        name: "MEG X570S UNIFY-X MAX",
+        name: "MSI MEG X570S UNIFY-X MAX",
         code_name: "MEG X570S UNIFY-X MAX",
+        series: "MEG",
         brand: "MSI",
         mainboard_spec: {
           form_factor: "ATX",
@@ -923,8 +957,9 @@ describe("MSI mainboards", () => {
     expect(parts).toEqual([
       {
         part: "mainboard",
-        name: "MEG X670E GODLIKE",
+        name: "MSI MEG X670E GODLIKE",
         code_name: "MEG X670E GODLIKE",
+        series: "MEG",
         brand: "MSI",
       },
     ]);

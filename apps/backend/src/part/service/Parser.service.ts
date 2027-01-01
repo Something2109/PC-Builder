@@ -14,6 +14,10 @@ class ParseService implements ParseServiceInterface {
 
     Part.BasicSummaryAttributes.forEach((key) => (summary[key] = data[key]));
 
+    const grouped = data as Part.Model & { variants?: number; price?: number | null };
+    if (grouped.variants !== undefined) summary.variants = grouped.variants;
+    if (grouped.price !== undefined) summary.price = grouped.price;
+
     if (part) {
       Product.Summary[part].keyof().options.forEach((key) => {
         const [info, attr] = Mapping.ProductToInfo[part][key];
@@ -69,6 +73,11 @@ class ParseService implements ParseServiceInterface {
       const text = Array.isArray(params[key]) ? params[key][0] : params[key];
       const price = Number(text);
       if (text?.trim() && Number.isFinite(price) && price >= 0) pageOptions[key] = price;
+    }
+
+    const groupParam = Array.isArray(params.group) ? params.group[0] : params.group;
+    if (typeof groupParam === "string" && groupParam.trim().toLowerCase() === "true") {
+      pageOptions.group = true;
     }
 
     const filter = this.buildFilterOptions(params, part);
