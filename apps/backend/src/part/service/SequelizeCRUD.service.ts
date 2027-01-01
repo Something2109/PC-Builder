@@ -136,7 +136,12 @@ class SequelizeCRUDService implements DatabaseCRUDInterface {
 
       if (!instance) return null;
 
-      await this.validateCodename(data.code_name, instance.id, transaction);
+      await this.validateCodename(
+        data.code_name ?? instance.code_name,
+        data.brand ?? instance.brand,
+        instance.id,
+        transaction
+      );
 
       instance.set(data);
       if (!instance.part) instance.part = part as Products;
@@ -156,7 +161,7 @@ class SequelizeCRUDService implements DatabaseCRUDInterface {
 
   async create(data: Part.DTO, infos?: Infos[]): Promise<StoredPart> {
     return (await this.sequelize.transaction(async (transaction) => {
-      await this.validateCodename(data.code_name, undefined, transaction);
+      await this.validateCodename(data.code_name, data.brand, undefined, transaction);
 
       let instance = PartInformation.build(data);
 
@@ -232,19 +237,23 @@ class SequelizeCRUDService implements DatabaseCRUDInterface {
   }
 
   /**
-   * Validate if the code name of the model has existed or not
+   * Validate that no part of the brand uses the code name yet. Two brands can use the same one.
    * @param code_name
+   * @param brand The brand name of the part.
    * @param id The optional id of the part being updated (excluded from the check).
-   * @throws ConflictException if another part already uses the code name.
+   * @throws ConflictException if another part of the brand already uses the code name.
    */
-  protected async validateCodename(code_name: string, id?: string, transaction?: Transaction) {
+  protected async validateCodename(
+    code_name: string,
+    brand?: string | null,
+    id?: string,
+    transaction?: Transaction
+  ) {
     if (!code_name) return;
 
-    const instance = await this.PartModel.findOne({
-      where: { code_name },
-      transaction,
-    });
-    if (instance && instance.id !== id)
+    const same = await this.PartModel.findAll({ where: { code_name }, transaction });
+    const key = (name?: string | null) => (name ?? "").toLowerCase();
+    if (same.some((other) => other.id !== id && key(other.brand) === key(brand)))
       throw new ConflictException(`Part already exists with the code name: ${code_name}`);
   }
 

@@ -41,7 +41,7 @@ const add = <V>(map: Map<string, V[]>, key: string, value: V) =>
 export type Duplicate<T> = {
   of: T;
   reason: "code name" | "name" | "url";
-  /** The stored part is another product, but the code name can only be used once. */
+  /** The stored part is another product, but its brand can use the code name only once. */
   isOther?: true;
 };
 
@@ -100,11 +100,9 @@ export class DuplicateFinder<T extends Identity> {
 
   find(part: Identity): Duplicate<T> | undefined {
     const code = compact(part.code_name);
-    // The database refuses the very same code name, whatever the brand
+    // The database refuses the very same code name twice in one brand
     const exact = part.code_name?.toLowerCase();
-    const sameCode = (this.codes.get(code) ?? []).filter(
-      (stored) => sameBrand(stored, part) || stored.code_name?.toLowerCase() === exact
-    );
+    const sameCode = (this.codes.get(code) ?? []).filter((stored) => sameBrand(stored, part));
     const own = sameCode.find((stored) => this.canBe(stored, part));
     if (code && own) return { of: own, reason: "code name" };
 

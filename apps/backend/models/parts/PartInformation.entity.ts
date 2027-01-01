@@ -12,7 +12,6 @@ import {
   PrimaryKey,
   Scopes,
   Table,
-  Unique,
   ForeignKey,
   BelongsTo,
   BeforeSave,
@@ -100,10 +99,6 @@ import SeriesModel from "./Series.entity";
   modelName: Tables.PART,
   indexes: [
     {
-      name: "part_idx",
-      fields: ["part"],
-    },
-    {
       name: "brand_idx",
       fields: ["brand_id"],
     },
@@ -112,16 +107,22 @@ import SeriesModel from "./Series.entity";
       fields: ["series_id"],
     },
     {
-      name: "part_brand_idx",
-      fields: ["part", "brand_id"],
-    },
-    {
       name: "part_series_idx",
       fields: ["part", "series_id"],
     },
     {
       name: "slug_idx",
+      unique: true,
       fields: ["slug"],
+    },
+    {
+      name: "code_name_idx",
+      fields: ["code_name"],
+    },
+    {
+      name: "brand_code_name_idx",
+      unique: true,
+      fields: ["brand_id", "code_name"],
     },
     {
       name: "part_variant_group_idx",
@@ -145,7 +146,6 @@ export default class PartInformation extends Model implements Part.Model {
   @Column(DataType.STRING)
   declare name: string;
 
-  @Unique
   @Column(DataType.STRING)
   declare code_name: string;
 

@@ -23,6 +23,7 @@ import PartInformation from "./PartInformation.entity";
   modelName: "series",
   tableName: "series",
   timestamps: false,
+  indexes: [{ name: "series_brand_name_idx", unique: true, fields: ["brand_id", "name"] }],
 })
 export default class SeriesModel extends Model {
   @PrimaryKey

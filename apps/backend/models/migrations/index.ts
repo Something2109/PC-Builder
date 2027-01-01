@@ -17,6 +17,7 @@ import * as RawPart from "./0013-raw-part";
 import * as Article from "./0014-article";
 import * as ArticleTag from "./0015-article-tag";
 import * as PartVariantGroup from "./0016-part-variant-group";
+import * as UniqueKeys from "./0017-unique-keys";
 
 /**
  * Every migration, in order.
@@ -44,6 +45,7 @@ const Migrations: RunnableMigration<QueryInterface>[] = [
   { name: "0014-article", up: Article.up, down: Article.down },
   { name: "0015-article-tag", up: ArticleTag.up, down: ArticleTag.down },
   { name: "0016-part-variant-group", up: PartVariantGroup.up, down: PartVariantGroup.down },
+  { name: "0017-unique-keys", up: UniqueKeys.up, down: UniqueKeys.down },
 ];
 
 export default Migrations;
