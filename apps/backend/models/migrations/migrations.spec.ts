@@ -83,6 +83,32 @@ describe("Migrations", () => {
     ]);
   });
 
+  it("0016 adds variant_group, backfills RAM rows, indexes it, and takes it away", async () => {
+    const { name, up, down } = Migrations.find(({ name }) => name.startsWith("0016-"))!;
+    const query = jest.fn();
+    const context = { sequelize: { query } } as unknown as QueryInterface;
+
+    await up({ name, context });
+    await down!({ name, context });
+
+    expect(query.mock.calls).toEqual([
+      ["ALTER TABLE `part_information` ADD COLUMN `variant_group` VARCHAR(255)"],
+      [expect.stringContaining("UPDATE `part_information` SET `variant_group` = NULLIF(")],
+      [
+        "ALTER TABLE `part_information` ADD INDEX `part_variant_group_idx` " +
+          "(`part`, `brand_id`, `variant_group`)",
+      ],
+      ["ALTER TABLE `part_information` DROP INDEX `part_variant_group_idx`"],
+      ["ALTER TABLE `part_information` DROP COLUMN `variant_group`"],
+    ]);
+    const updateSql = query.mock.calls[1][0] as string;
+    expect(updateSql).toContain("`part` = 'ram'");
+    expect(updateSql).toContain("`code_name` NOT LIKE '% %'");
+    expect(updateSql).toContain(
+      "RIGHT(`name`, CHAR_LENGTH(`code_name`) + 1) = CONCAT(' ', `code_name`)"
+    );
+  });
+
   describe("0001-baseline", () => {
     it("only creates the missing tables, with their indexes", async () => {
       const existing = new Set(BaselineSchema.map(({ table }) => table));

@@ -202,4 +202,131 @@ describe("SequelizeListService queries", () => {
     const brand = queries.find((sql) => sql.includes("GROUP BY `brandRelation`.`id`"))!;
     expect(brand).toMatch(/`part_information`\.`brand_id` IN \(SELECT `id` FROM `brands`/);
   });
+
+  describe("grouped RAM list", () => {
+    it("groups RAM by (brand_id, variant_group) and filters before grouping", async () => {
+      await list(Products.RAM, {
+        group: true,
+        q: "trident:6000",
+        price_min: 1000000,
+        price_max: 5000000,
+        [Infos.RAM_SPEC]: { capacity: [32, 64] },
+      });
+
+      const countSql = queries.find((sql) => sql.startsWith("SELECT COUNT(*) AS `total`"))!;
+      const groupSql = queries.find((sql) => sql.startsWith("WITH `filtered` AS"))!;
+      expect(countSql).toBeDefined();
+      expect(groupSql).toBeDefined();
+
+      // Filters, search, and price range apply before grouping in both queries.
+      for (const sql of [countSql, groupSql]) {
+        expect(sql).toContain("`part_information`.`part` IN ('ram')");
+        expect(sql).toContain("LIKE '%trident:6000%'");
+        expect(sql).toContain("`ram_spec`.`capacity` BETWEEN 32 AND 64");
+        expect(sql).toMatch(/SELECT MIN\(`price`\).*>= 1000000/);
+        expect(sql).toMatch(/SELECT MIN\(`price`\).*<= 5000000/);
+      }
+
+      expect(countSql).toContain(
+        "GROUP BY CASE WHEN `part_information`.`variant_group` IS NULL " +
+          "THEN `part_information`.`id` END, " +
+          "`part_information`.`brand_id`, `part_information`.`variant_group`"
+      );
+      expect(groupSql).toContain("COALESCE(`variant_group`, `name`) AS `display_name`");
+      expect(groupSql).toContain("COUNT(*) OVER (PARTITION BY CASE WHEN `variant_group` IS NULL");
+      expect(groupSql).toContain("MIN(`unit_price`) OVER (PARTITION BY CASE WHEN `variant_group`");
+      expect(groupSql).toContain("ORDER BY `name` ASC, `id` ASC) AS `row_num`");
+      expect(groupSql).toContain("WHERE `ranked`.`row_num` = 1");
+      expect(groupSql).toContain("ORDER BY `ranked`.`display_name` ASC, `ranked`.`id` ASC");
+      expect(groupSql).toContain("LIMIT 50 OFFSET 0");
+    });
+
+    it("sorts grouped rows by lowest group price with nulls last in both directions", async () => {
+      for (const sort_order of ["asc", "desc"]) {
+        queries.length = 0;
+        await list(Products.RAM, { group: true, sort_key: "price", sort_order });
+
+        const groupSql = queries.find((sql) => sql.startsWith("WITH `filtered` AS"))!;
+        expect(groupSql).toContain(
+          "ORDER BY `ranked`.`group_price` IS NULL ASC, " +
+            `\`ranked\`.\`group_price\` ${sort_order.toUpperCase()}, ` +
+            "`ranked`.`display_name` ASC, `ranked`.`id` ASC"
+        );
+      }
+    });
+
+    it("sorts grouped rows by brand name when requested", async () => {
+      await list(Products.RAM, { group: true, sort_key: "brand", sort_order: "desc" });
+
+      const groupSql = queries.find((sql) => sql.startsWith("WITH `filtered` AS"))!;
+      expect(groupSql).toContain(
+        "ORDER BY `brandRelation`.`name` DESC, `ranked`.`display_name` ASC, `ranked`.`id` ASC"
+      );
+    });
+
+    it("hydrates winners in grouped order with name, variants, and price", async () => {
+      const { PartInformation } = require("@/models/parts");
+      const querySpy = jest
+        .spyOn(Sequelize.prototype, "query")
+        .mockImplementationOnce(async () => [{ total: "2" }] as any)
+        .mockImplementationOnce(
+          async () =>
+            [
+              { id: "ram-2", name: "Group B", variants: "3", price: "2000000" },
+              { id: "ram-1", name: "Solo A", variants: "1", price: null },
+            ] as any
+        );
+      const findAllSpy = jest.spyOn(PartInformation, "findAll").mockResolvedValue([
+        {
+          id: "ram-1",
+          toJSON: () => ({ id: "ram-1", name: "Solo A", slug: "solo-a", part: Products.RAM }),
+        },
+        {
+          id: "ram-2",
+          toJSON: () => ({
+            id: "ram-2",
+            name: "Group B F5-6000",
+            slug: "group-b-f5-6000",
+            part: Products.RAM,
+          }),
+        },
+      ]);
+
+      try {
+        const result = await list(Products.RAM, { group: true });
+
+        expect(result).toEqual({
+          total: 2,
+          list: [
+            {
+              id: "ram-2",
+              name: "Group B",
+              slug: "group-b-f5-6000",
+              part: Products.RAM,
+              variants: 3,
+              price: 2000000,
+            },
+            {
+              id: "ram-1",
+              name: "Solo A",
+              slug: "solo-a",
+              part: Products.RAM,
+              variants: 1,
+              price: null,
+            },
+          ],
+        });
+      } finally {
+        querySpy.mockRestore();
+        findAllSpy.mockRestore();
+      }
+    });
+
+    it("does not group non-RAM lists even when group=true", async () => {
+      await list(Products.CPU, { group: true });
+
+      expect(queries.some((sql) => sql.startsWith("WITH `filtered` AS"))).toBe(false);
+      expect(queries.join()).not.toContain("retail_product");
+    });
+  });
 });

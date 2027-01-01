@@ -97,3 +97,26 @@ export function standardName(
     );
   return withPartNumber(colored, partNumber(code, cleanBrand, part));
 }
+
+/**
+ * The shared group name of a RAM kit whose name ends with its manufacturer part number, or null.
+ * Only RAM uses variant grouping; the group name is the name without the ending ` <partNumber>`.
+ */
+export function variantGroup(
+  part?: string | null,
+  brand?: string | null,
+  name?: string | null,
+  code_name?: string | null
+): string | null {
+  if (part !== "ram") return null;
+  const code = partNumber(code_name, collapse(brand ?? ""), part);
+  if (!code) return null;
+
+  const cleanName = collapse(name ?? "");
+  const suffix = ` ${code}`;
+  if (cleanName.length <= suffix.length) return null;
+  if (cleanName.slice(-suffix.length).toLowerCase() !== suffix.toLowerCase()) return null;
+
+  const group = cleanName.slice(0, -suffix.length).trim();
+  return group || null;
+}

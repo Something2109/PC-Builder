@@ -13,6 +13,10 @@ const part: TextsOf<typeof en> = {
   yes: "Có",
   no: "Không",
 
+  variantCount: "{count} mã",
+  variants: "Các mã sản phẩm",
+  currentVariant: "Đang xem",
+
   sortBy: "Sắp xếp",
   sortNameUp: "Tên (A–Z)",
   sortNameDown: "Tên (Z–A)",

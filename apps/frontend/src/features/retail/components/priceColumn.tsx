@@ -46,7 +46,18 @@ export function usePriceColumn(state: OffersState): ColumnDef<Part.Summary> {
   return {
     id: "price",
     header: () => t("price"),
-    cell: ({ row }) => <PartPrice partId={row.original.id} state={state} />,
+    cell: ({ row }) => {
+      const { id, variants, price } = row.original;
+      // A grouped row costs what its cheapest code costs, not what its first one does.
+      if (!variants || variants < 2) return <PartPrice partId={id} state={state} />;
+      return (
+        <span
+          className={price ? "font-semibold whitespace-nowrap" : "whitespace-nowrap text-text/65"}
+        >
+          {price ? formatPrice(price) : t("noPrice")}
+        </span>
+      );
+    },
     meta: { className: PRICE_COLUMN_CLASS },
   };
 }

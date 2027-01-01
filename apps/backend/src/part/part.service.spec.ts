@@ -33,6 +33,7 @@ describe("PartService", () => {
       get: jest.fn(),
       set: jest.fn(),
       delete: jest.fn(),
+      variants: jest.fn(),
     };
 
     brandService = { refer: jest.fn().mockResolvedValue(nameless) };
@@ -187,6 +188,105 @@ describe("PartService", () => {
       const result = await service.get("unknown-id", Products.CPU);
 
       expect(result).toBeNull();
+    });
+
+    it("adds variant_group and variants for RAM when the group has 2+ parts", async () => {
+      const group = "G.Skill Trident Z5 RGB 32GB DDR5-6000 CL36";
+      const stored = {
+        id: "ram-1",
+        part: Products.RAM,
+        name: `${group} F5-6000A`,
+        brandId: 2,
+        seriesId: null,
+        variant_group: group,
+      };
+      const variants = [
+        {
+          id: "ram-1",
+          slug: "ram-1",
+          code_name: "F5-6000A",
+          latency: [36, 36, 36, 96],
+          voltage: 1.35,
+          price: 2500000,
+        },
+        {
+          id: "ram-2",
+          slug: "ram-2",
+          code_name: "F5-6000B",
+          latency: [36, 38, 38, 96],
+          voltage: 1.4,
+          price: null,
+        },
+      ];
+      crudService.get.mockResolvedValue(stored);
+      crudService.variants.mockResolvedValue(variants);
+
+      const result = await service.get("ram-1", Products.RAM);
+
+      expect(crudService.variants).toHaveBeenCalledWith(2, group);
+      expect(result).toEqual({
+        id: "ram-1",
+        part: Products.RAM,
+        name: `${group} F5-6000A`,
+        ...nameless,
+        variant_group: group,
+        variants,
+      });
+    });
+
+    it("omits variant_group and variants when the RAM group has fewer than 2 parts", async () => {
+      const group = "G.Skill Trident Z5 RGB 32GB DDR5-6000 CL36";
+      crudService.get.mockResolvedValue({
+        id: "ram-1",
+        part: Products.RAM,
+        name: `${group} F5-6000A`,
+        brandId: 2,
+        seriesId: null,
+        variant_group: group,
+      });
+      crudService.variants.mockResolvedValue([
+        {
+          id: "ram-1",
+          slug: "ram-1",
+          code_name: "F5-6000A",
+          latency: null,
+          voltage: null,
+          price: null,
+        },
+      ]);
+
+      const result = await service.get("ram-1", Products.RAM);
+
+      expect(result).not.toHaveProperty("variant_group");
+      expect(result).not.toHaveProperty("variants");
+    });
+
+    it("does not query variants for null-group RAM or non-RAM parts", async () => {
+      crudService.get.mockResolvedValueOnce({
+        id: "ram-solo",
+        part: Products.RAM,
+        name: "Corsair Vengeance 32GB",
+        brandId: 3,
+        seriesId: null,
+        variant_group: null,
+      });
+      const ram = await service.get("ram-solo", Products.RAM);
+      expect(ram).not.toHaveProperty("variant_group");
+      expect(ram).not.toHaveProperty("variants");
+
+      crudService.get.mockResolvedValueOnce({
+        id: "cpu-1",
+        part: Products.CPU,
+        name: "Ryzen 5",
+        brandId: 1,
+        seriesId: null,
+        variant_group: "should-not-query",
+      });
+      const cpu = await service.get("cpu-1", Products.CPU);
+      expect(cpu).not.toHaveProperty("variant_group");
+      expect(cpu).not.toHaveProperty("variants");
+
+      expect(crudService.variants).not.toHaveBeenCalled();
     });
   });
 

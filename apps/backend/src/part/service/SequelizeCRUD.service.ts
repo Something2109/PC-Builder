@@ -1,14 +1,26 @@
 import { ConflictException, Injectable } from "@nestjs/common";
 import Part, { Infos, Products } from "@pc-builder/shared/part";
-import { Includeable, Model, ModelStatic, Transaction } from "sequelize";
+import { Includeable, Model, ModelStatic, QueryTypes, Transaction } from "sequelize";
 import { Sequelize } from "sequelize-typescript";
 import { CdnService } from "src/cdn/cdn.service";
 import { z } from "zod";
 
-import { ModelScopes } from "@/models/interface";
+import { ModelScopes, Tables } from "@/models/interface";
 import { PartInformation } from "@/models/parts";
 
 import { DatabaseCRUDInterface, StoredPart } from "../interface/database.interface";
+import { CHEAPEST_PRICE } from "./SequelizeList.service";
+
+function parseLatency(raw: string | number[] | null): number[] | null {
+  if (raw === null || raw === undefined) return null;
+  if (Array.isArray(raw)) return raw;
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.map(Number) : null;
+  } catch {
+    return null;
+  }
+}
 
 @Injectable()
 class SequelizeCRUDService implements DatabaseCRUDInterface {
@@ -65,6 +77,46 @@ class SequelizeCRUDService implements DatabaseCRUDInterface {
     }
 
     return instance?.toJSON() ?? null;
+  }
+
+  async variants(brandId: number | null, variantGroup: string): Promise<Part.PartVariant[]> {
+    const brandClause =
+      brandId === null
+        ? `\`${Tables.PART}\`.\`brand_id\` IS NULL`
+        : `\`${Tables.PART}\`.\`brand_id\` = :brandId`;
+
+    const rows = await this.sequelize.query<{
+      id: string;
+      slug: string;
+      code_name: string;
+      latency: string | number[] | null;
+      voltage: number | string | null;
+      price: number | string | null;
+    }>(
+      `SELECT \`${Tables.PART}\`.\`id\`, \`${Tables.PART}\`.\`slug\`, ` +
+        `\`${Tables.PART}\`.\`code_name\`, \`${Infos.RAM_SPEC}\`.\`latency\`, ` +
+        `\`${Infos.RAM_SPEC}\`.\`voltage\`, ${CHEAPEST_PRICE} AS \`price\` ` +
+        `FROM \`${Tables.PART}\` ` +
+        `LEFT JOIN \`${Infos.RAM_SPEC}\` ` +
+        `ON \`${Infos.RAM_SPEC}\`.\`id\` = \`${Tables.PART}\`.\`id\` ` +
+        `WHERE \`${Tables.PART}\`.\`part\` = :part ` +
+        `AND ${brandClause} ` +
+        `AND \`${Tables.PART}\`.\`variant_group\` = :variantGroup ` +
+        `ORDER BY \`${Tables.PART}\`.\`code_name\` ASC, \`${Tables.PART}\`.\`id\` ASC`,
+      {
+        type: QueryTypes.SELECT,
+        replacements: { part: Products.RAM, brandId, variantGroup },
+      }
+    );
+
+    return rows.map((row) => ({
+      id: row.id,
+      slug: row.slug,
+      code_name: row.code_name,
+      latency: parseLatency(row.latency),
+      voltage: row.voltage === null || row.voltage === undefined ? null : Number(row.voltage),
+      price: row.price === null || row.price === undefined ? null : Number(row.price),
+    }));
   }
 
   async set(

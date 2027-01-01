@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { Product } from "@pc-builder/shared/part";
+import { Product, Products } from "@pc-builder/shared/part";
 import { Roles } from "@pc-builder/shared/user";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
@@ -56,12 +56,15 @@ export default async function PartListPage({
   const options = toSearchParams(await searchParams);
   const page = parsePositive(options.get("page"), 1);
   const limit = parsePositive(options.get("limit"), DEFAULT_PAGE_SIZE);
-  ["part", "page", "limit"].forEach((key) => options.delete(key));
+  ["part", "page", "limit", "group"].forEach((key) => options.delete(key));
   const query = options.toString();
 
-  const response = await fetch(
-    getBackendUrl(`/api/part/${part}?${query}&page=${page}&limit=${limit}`)
-  );
+  const request = new URLSearchParams(options);
+  if (part === Products.RAM) request.set("group", "true");
+  request.set("page", String(page));
+  request.set("limit", String(limit));
+
+  const response = await fetch(getBackendUrl(`/api/part/${part}?${request.toString()}`));
   if (!response.ok) return notFound();
 
   const data = await response.json();

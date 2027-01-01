@@ -36,4 +36,4 @@ export type {
   UpdateAliasDto,
 } from "./mapper/dto";
 export { generateSlug, generateUniqueSlug } from "./slug";
-export { standardName } from "./name";
+export { standardName, variantGroup } from "./name";

@@ -3,6 +3,9 @@ import { ColumnDef } from "@tanstack/react-table";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
+import { I18nProvider } from "@/i18n/client";
+import { clientMessagesOf } from "@/i18n/messages";
+
 import SummaryTable from "./SummaryTable";
 
 const cpuRow: Part.Summary<Products.CPU> = {
@@ -75,5 +78,39 @@ describe("SummaryTable", () => {
   it("shows the empty table message when there is no data", () => {
     render(<SummaryTable part={Products.CPU} data={[]} />);
     expect(screen.getByText("No records found.")).toBeInTheDocument();
+  });
+
+  it("shows the variant count badge only when a row has more than one variant", () => {
+    const groupedRam = {
+      id: "ram-1",
+      part: Products.RAM,
+      name: "Trident Z5 32GB DDR5 6000",
+      slug: "trident-z5-32gb",
+      brand: "G.Skill",
+      series: "Trident Z5",
+      image_url: "https://example.com/ram.png",
+      variants: 3,
+    } as Part.Summary<Products.RAM>;
+    const singleRam = {
+      ...groupedRam,
+      id: "ram-2",
+      name: "Ripjaws S5 32GB DDR5 6000",
+      slug: "ripjaws-s5-32gb",
+      variants: 1,
+    } as Part.Summary<Products.RAM>;
+
+    const { rerender } = render(
+      <SummaryTable part={Products.RAM} data={[groupedRam, singleRam]} />
+    );
+    expect(screen.getByText("3 codes")).toBeInTheDocument();
+    expect(screen.queryByText(/1 code/)).not.toBeInTheDocument();
+
+    rerender(
+      <I18nProvider locale="vi" messages={clientMessagesOf("vi")}>
+        <SummaryTable part={Products.RAM} data={[groupedRam, singleRam]} />
+      </I18nProvider>
+    );
+    expect(screen.getByText("3 mã")).toBeInTheDocument();
+    expect(screen.queryByText(/1 mã/)).not.toBeInTheDocument();
   });
 });
